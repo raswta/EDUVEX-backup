@@ -1,7 +1,9 @@
 /* EDUVEX - Study Room: Library view + keep studying members visible while their app is closed.
    Load AFTER eduvex-polish.js. Duel logic is not touched. */
 (function () {
-  const STUDY_STALE = (PRES_EVERY + PRES_GRACE) * 1000;
+  // Self-contained constants (do not depend on index.html having them)
+  const STUDY_STALE = (3 * 3600 + 10 * 60) * 1000;
+  const ROOM_STALE_MS = 180000;
   const origSync = window.syncRoom, origRender = window.renderRoom;
 
   // ---------- styles ----------
@@ -63,10 +65,16 @@
     }
     const { data, error: selErr } = await sb.from('room_members').select('*');
     window._rd = { raw: (data || []).length, err: selErr ? selErr.message : '' };
-    roomRows = (data || []).filter(m => !m.last_active || Date.now() - new Date(m.last_active) < (m.is_studying ? STUDY_STALE : ROOM_STALE));
+    roomRows = (data || []).filter(m => !m.last_active || Date.now() - new Date(m.last_active) < (m.is_studying ? STUDY_STALE : ROOM_STALE_MS));
+    withMe();
     roomAt = Date.now();
     renderRoom();
   };
+  function withMe() {
+    if (!user || !(running || base > 0) || roomRows.some(m => m.user_id === user.id)) return;
+    roomRows.push({ user_id: user.id, username: $('anon').checked ? 'Anonymous Member' : user.email.split('@')[0],
+      is_studying: running && pState === 'study', live_seconds: base, current_subject: packSubject(), last_active: new Date().toISOString() });
+  }
   window.syncRoom = async function () {
     try { await sync2(); }
     catch (e) { console.error('library sync', e); try { await origSync(); } catch (e2) {} }
@@ -98,6 +106,7 @@
     const body = a => !a.length ? '' : RV() === 'lib'
       ? `<div class="lib-grid">${a.slice().sort((x, y) => (!!y.is_studying - !!x.is_studying) || secs(y) - secs(x)).map(libH).join('')}</div>`
       : a.map(rowH).join('');
+    withMe();
     roomViewUI();
     if (!$('roomTab').classList.contains('hidden')) {
       const A = roomRows.filter(m => ds.has(m.user_id)), B = roomRows.filter(m => !ds.has(m.user_id));
