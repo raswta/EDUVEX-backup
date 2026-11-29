@@ -61,7 +61,8 @@
       }, { onConflict: 'user_id' });
       if (error) { console.error('room', error); if (!window._roomWarned) { window._roomWarned = 1; alert('Could not join the study room: ' + error.message); } }
     }
-    const { data } = await sb.from('room_members').select('*');
+    const { data, error: selErr } = await sb.from('room_members').select('*');
+    window._rd = { raw: (data || []).length, err: selErr ? selErr.message : '' };
     roomRows = (data || []).filter(m => !m.last_active || Date.now() - new Date(m.last_active) < (m.is_studying ? STUDY_STALE : ROOM_STALE));
     roomAt = Date.now();
     renderRoom();
@@ -102,6 +103,8 @@
       const A = roomRows.filter(m => ds.has(m.user_id)), B = roomRows.filter(m => !ds.has(m.user_id));
       $('roomList').innerHTML = (A.length ? `<div class="text-[11px] font-semibold text-rose-300 mb-1.5">⚔️ In duel</div>` + body(A) + (B.length ? '<div class="border-t-2 border-dashed border-slate-800 my-3"></div>' : '') : '')
         + body(B) || empty('fa-users', 'Nobody is studying right now. Start your timer to join the room.', "tab('timerTab')", 'Go to Timer');
+      const rd = window._rd || {};
+      $('roomList').insertAdjacentHTML('beforeend', '<div class="text-[10px] text-slate-600 mt-3">debug · server rows: ' + (rd.raw === undefined ? '?' : rd.raw) + ' · shown: ' + roomRows.length + ' · you in room: ' + inRoom + ' · timer running: ' + running + (rd.err ? ' · error: ' + esc(rd.err) : '') + '</div>');
     }
     if (focusActive) $('focusRoom').innerHTML = roomRows.map(m => { const di = duelInfo(m.user_id); return `<div class="flex justify-between items-center text-xs"><span class="truncate mr-2 text-slate-300">${di ? (di.lead ? '🎖️' : '') + '⚔️ ' : ''}${esc(m.username)}${m.user_id === user.id ? ' (You)' : ''}</span><span class="font-mono ${m.is_studying ? 'text-emerald-400' : 'text-slate-500'}">${hms(secs(m))}</span></div>`; }).join('') || '<p class="text-[11px] text-slate-500">No active members.</p>';
   };
