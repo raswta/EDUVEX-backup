@@ -13,20 +13,16 @@
 .lib-cell{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:12px 6px 10px;border-radius:16px;min-width:0;background:linear-gradient(180deg,rgba(30,41,59,.55),rgba(2,6,23,.55));border:1px solid #1e293b;transition:transform .15s}
 .lib-cell:active{transform:scale(.97)}
 .lib-cell.me{border-color:var(--a5,#3b82f6);box-shadow:0 0 0 1px var(--a5,#3b82f6) inset}
-.lib-cell.lib-on{border-color:rgba(52,211,153,.35)}
+.lib-cell.lib-on{border-color:rgba(127,181,163,.28)}
 .lib-cell.lib-duel{border-color:rgba(251,113,133,.45)}
 .lib-cell svg{width:54px;height:54px}
-.lib-on{color:#34d399}.lib-off{color:#64748b}.lib-duel{color:#fb7185}
-.lib-dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:9999px;background:currentColor}
-.lib-on .lib-dot,.lib-duel .lib-dot{animation:libping 1.6s ease-in-out infinite}
-.lib-off .lib-dot{opacity:.5}
-@keyframes libping{0%,100%{opacity:1}50%{opacity:.3}}
+.lib-on{color:#7fb5a3}.lib-off{color:#64748b}.lib-duel{color:#fb7185}
 .lib-name{font-size:12px;font-weight:600;line-height:1.2;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px}
 .lib-time{font:600 13px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em}
 .lib-sub{font-size:10px;color:#94a3b8;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .lib-pill{margin-top:3px;font-size:9px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:1px 7px;border-radius:9999px;background:currentColor}
 .lib-pill>span{color:#020617}
-.lib-hot svg{animation:libglow 1.6s ease-in-out infinite alternate}
+.lib-hot.lib-duel svg{animation:libglow 1.6s ease-in-out infinite alternate}
 @keyframes libglow{from{filter:drop-shadow(0 0 2px currentColor)}to{filter:drop-shadow(0 0 9px currentColor)}}
 .rv-wrap{display:flex;align-items:center;gap:8px}
 .rv-tg{display:flex;background:#020617;border:1px solid #1e293b;border-radius:8px;padding:2px;font-size:12px}
@@ -111,7 +107,7 @@
     const libH = m => {
       const { sub } = unpackSubject(m.current_subject), s = secs(m), me = m.user_id === user.id, on = !!m.is_studying, di = duelInfo(m.user_id);
       const tier = !on ? 0 : s >= 10800 ? 2 : s >= 3600 ? 1 : 0, duel = ds.has(m.user_id);
-      return `<div class="lib-cell ${on ? (duel ? 'lib-duel' : 'lib-on') : 'lib-off'} ${tier === 2 ? 'lib-hot' : ''} ${me ? 'me' : ''}"><span class="lib-dot"></span>${deskSVG(on, tier)}
+      return `<div class="lib-cell ${on ? (duel ? 'lib-duel' : 'lib-on') : 'lib-off'} ${tier === 2 ? 'lib-hot' : ''} ${me ? 'me' : ''}">${deskSVG(on, tier)}
         <span class="lib-name ${on ? 'text-slate-100' : 'text-slate-400'}">${di ? (di.lead ? '🎖️' : '') + '⚔️ ' : ''}${esc(m.username)}${me ? ' (You)' : ''}</span>
         <span class="lib-time ${on ? 'text-slate-100' : 'text-slate-500'}">${hms(s)}</span>
         ${sub ? `<span class="lib-sub">${esc(sub)}</span>` : ''}
