@@ -9,11 +9,23 @@
   // ---------- styles ----------
   const st = document.createElement('style');
   st.textContent = `
-.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px}
-.lib-cell{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 4px;border-radius:14px;background:rgba(2,6,23,.45);border:1px solid #1e293b;min-width:0}
-.lib-cell.me{border-color:#3b82f6}
-.lib-cell svg{width:56px;height:56px}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.lib-cell{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:12px 6px 10px;border-radius:16px;min-width:0;background:linear-gradient(180deg,rgba(30,41,59,.55),rgba(2,6,23,.55));border:1px solid #1e293b;transition:transform .15s}
+.lib-cell:active{transform:scale(.97)}
+.lib-cell.me{border-color:var(--a5,#3b82f6);box-shadow:0 0 0 1px var(--a5,#3b82f6) inset}
+.lib-cell.lib-on{border-color:rgba(52,211,153,.35)}
+.lib-cell.lib-duel{border-color:rgba(251,113,133,.45)}
+.lib-cell svg{width:54px;height:54px}
 .lib-on{color:#34d399}.lib-off{color:#64748b}.lib-duel{color:#fb7185}
+.lib-dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:9999px;background:currentColor}
+.lib-on .lib-dot,.lib-duel .lib-dot{animation:libping 1.6s ease-in-out infinite}
+.lib-off .lib-dot{opacity:.5}
+@keyframes libping{0%,100%{opacity:1}50%{opacity:.3}}
+.lib-name{font-size:12px;font-weight:600;line-height:1.2;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px}
+.lib-time{font:600 13px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em}
+.lib-sub{font-size:10px;color:#94a3b8;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.lib-pill{margin-top:3px;font-size:9px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:1px 7px;border-radius:9999px;background:currentColor}
+.lib-pill>span{color:#020617}
 .lib-hot svg{animation:libglow 1.6s ease-in-out infinite alternate}
 @keyframes libglow{from{filter:drop-shadow(0 0 2px currentColor)}to{filter:drop-shadow(0 0 9px currentColor)}}
 .rv-wrap{display:flex;align-items:center;gap:8px}
@@ -98,10 +110,12 @@
     };
     const libH = m => {
       const { sub } = unpackSubject(m.current_subject), s = secs(m), me = m.user_id === user.id, on = !!m.is_studying, di = duelInfo(m.user_id);
-      const tier = !on ? 0 : s >= 10800 ? 2 : s >= 3600 ? 1 : 0;
-      return `<div class="lib-cell ${on ? (ds.has(m.user_id) ? 'lib-duel' : 'lib-on') : 'lib-off'} ${tier === 2 ? 'lib-hot' : ''} ${me ? 'me' : ''}">${deskSVG(on, tier)}
-        <span class="text-[11px] font-semibold truncate max-w-full ${on ? 'text-slate-100' : 'text-slate-500'}">${di ? (di.lead ? '🎖️' : '') + '⚔️ ' : ''}${esc(m.username)}${me ? ' (You)' : ''}</span>
-        <span class="font-mono text-[11px] ${on ? 'text-slate-300' : 'text-slate-500'}">${hms(s)}</span>${sub ? `<span class="text-[9px] text-slate-500 truncate max-w-full">${esc(sub)}</span>` : ''}</div>`;
+      const tier = !on ? 0 : s >= 10800 ? 2 : s >= 3600 ? 1 : 0, duel = ds.has(m.user_id);
+      return `<div class="lib-cell ${on ? (duel ? 'lib-duel' : 'lib-on') : 'lib-off'} ${tier === 2 ? 'lib-hot' : ''} ${me ? 'me' : ''}"><span class="lib-dot"></span>${deskSVG(on, tier)}
+        <span class="lib-name ${on ? 'text-slate-100' : 'text-slate-400'}">${di ? (di.lead ? '🎖️' : '') + '⚔️ ' : ''}${esc(m.username)}${me ? ' (You)' : ''}</span>
+        <span class="lib-time ${on ? 'text-slate-100' : 'text-slate-500'}">${hms(s)}</span>
+        ${sub ? `<span class="lib-sub">${esc(sub)}</span>` : ''}
+        <span class="lib-pill"><span>${on ? (duel ? 'Duel' : 'Studying') : 'Resting'}</span></span></div>`;
     };
     const body = a => !a.length ? '' : RV() === 'lib'
       ? `<div class="lib-grid">${a.slice().sort((x, y) => (!!y.is_studying - !!x.is_studying) || secs(y) - secs(x)).map(libH).join('')}</div>`
@@ -112,8 +126,6 @@
       const A = roomRows.filter(m => ds.has(m.user_id)), B = roomRows.filter(m => !ds.has(m.user_id));
       $('roomList').innerHTML = (A.length ? `<div class="text-[11px] font-semibold text-rose-300 mb-1.5">⚔️ In duel</div>` + body(A) + (B.length ? '<div class="border-t-2 border-dashed border-slate-800 my-3"></div>' : '') : '')
         + body(B) || empty('fa-users', 'Nobody is studying right now. Start your timer to join the room.', "tab('timerTab')", 'Go to Timer');
-      const rd = window._rd || {};
-      $('roomList').insertAdjacentHTML('beforeend', '<div class="text-[10px] text-slate-600 mt-3">debug · server rows: ' + (rd.raw === undefined ? '?' : rd.raw) + ' · shown: ' + roomRows.length + ' · you in room: ' + inRoom + ' · timer running: ' + running + (rd.err ? ' · error: ' + esc(rd.err) : '') + '</div>');
     }
     if (focusActive) $('focusRoom').innerHTML = roomRows.map(m => { const di = duelInfo(m.user_id); return `<div class="flex justify-between items-center text-xs"><span class="truncate mr-2 text-slate-300">${di ? (di.lead ? '🎖️' : '') + '⚔️ ' : ''}${esc(m.username)}${m.user_id === user.id ? ' (You)' : ''}</span><span class="font-mono ${m.is_studying ? 'text-emerald-400' : 'text-slate-500'}">${hms(secs(m))}</span></div>`; }).join('') || '<p class="text-[11px] text-slate-500">No active members.</p>';
   };
