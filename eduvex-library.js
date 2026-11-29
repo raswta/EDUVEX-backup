@@ -2,6 +2,7 @@
    Load AFTER eduvex-polish.js. Duel logic is not touched. */
 (function () {
   const STUDY_STALE = (PRES_EVERY + PRES_GRACE) * 1000;
+  const origSync = window.syncRoom, origRender = window.renderRoom;
 
   // ---------- styles ----------
   const st = document.createElement('style');
@@ -47,7 +48,7 @@
   }
 
   // ---------- sync: studying members stay visible while the app is closed ----------
-  window.syncRoom = async function () {
+  const sync2 = async function () {
     if (!user || !navigator.onLine) return;
     if (inRoom) {
       const { error } = await sb.from('room_members').upsert({
@@ -65,9 +66,13 @@
     roomAt = Date.now();
     renderRoom();
   };
+  window.syncRoom = async function () {
+    try { await sync2(); }
+    catch (e) { console.error('library sync', e); try { await origSync(); } catch (e2) {} }
+  };
 
   // ---------- render ----------
-  window.renderRoom = function () {
+  const render2 = function () {
     if (!user) return;
     const el = Math.max(0, Math.min(10, (Date.now() - roomAt) / 1000));
     const secs = m => {
@@ -99,6 +104,15 @@
         + body(B) || empty('fa-users', 'Nobody is studying right now. Start your timer to join the room.', "tab('timerTab')", 'Go to Timer');
     }
     if (focusActive) $('focusRoom').innerHTML = roomRows.map(m => { const di = duelInfo(m.user_id); return `<div class="flex justify-between items-center text-xs"><span class="truncate mr-2 text-slate-300">${di ? (di.lead ? '🎖️' : '') + '⚔️ ' : ''}${esc(m.username)}${m.user_id === user.id ? ' (You)' : ''}</span><span class="font-mono ${m.is_studying ? 'text-emerald-400' : 'text-slate-500'}">${hms(secs(m))}</span></div>`; }).join('') || '<p class="text-[11px] text-slate-500">No active members.</p>';
+  };
+  window.renderRoom = function () {
+    try { render2(); }
+    catch (e) {
+      console.error('library render', e);
+      try { origRender(); } catch (e2) {}
+      const l = document.getElementById('roomList');
+      if (l && !l.querySelector('.rv-err')) l.insertAdjacentHTML('afterbegin', '<div class="rv-err text-[11px] text-red-400 mb-2">Library error: ' + esc(String(e && e.message || e)) + '</div>');
+    }
   };
 
   roomViewUI();
