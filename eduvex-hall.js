@@ -1,5 +1,5 @@
 /* EDUVEX - Pixel "Reading Hall" for the Study Room (third view next to Names / Library).
-   v6: dimmer, smaller shelves, no window, better flowers. v5: study milestones at 3h / 6h / 10h (new look + effects + toast), idle animations
+   v8: cleaner phone layout. v7: calmer motion. v6: dimmer, smaller shelves, no window, better flowers. v5: study milestones at 3h / 6h / 10h (new look + effects + toast), idle animations
    instead of grey-out, more decoration (door, standing lamps, carpet medallion, wall glow).
    Load AFTER eduvex-library.js (and eduvex-lang.js). */
 (function () {
@@ -165,12 +165,12 @@
 .seat.on .ch{animation:hbob 1.2s steps(1) infinite;animation-delay:var(--d,0s)}
 @keyframes hbob{0%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 /* idle variants (stay in colour): nap / chill / stretch */
-.seat.nap .ch{animation:nap 3s steps(1) infinite;animation-delay:var(--d,0s)}
-@keyframes nap{0%{transform:translateY(3px) rotate(-7deg)}50%{transform:translateY(4px) rotate(-3deg)}}
-.seat.chill .ch{animation:sway 1.6s steps(1) infinite;animation-delay:var(--d,0s)}
-@keyframes sway{0%{transform:translateX(-2px) rotate(-4deg)}50%{transform:translateX(2px) rotate(4deg)}}
-.seat.str .ch{animation:strt 2.4s steps(1) infinite;animation-delay:var(--d,0s)}
-@keyframes strt{0%{transform:scale(1,1)}40%{transform:scale(.94,1.12)}60%{transform:scale(.94,1.12) translateY(-1px)}80%{transform:scale(1.06,.94)}}
+.seat.nap .ch{animation:nap 5s steps(1) infinite;animation-delay:var(--d,0s)}
+@keyframes nap{0%{transform:translateY(2px) rotate(-3deg)}50%{transform:translateY(2px) rotate(-2deg)}}
+.seat.chill .ch{animation:sway 4s steps(1) infinite;animation-delay:var(--d,0s)}
+@keyframes sway{0%{transform:translateX(-1px) rotate(-1.5deg)}50%{transform:translateX(1px) rotate(1.5deg)}}
+.seat.str .ch{animation:strt 6s steps(1) infinite;animation-delay:var(--d,0s)}
+@keyframes strt{0%{transform:scale(1,1)}70%{transform:scale(.97,1.05)}85%{transform:scale(1,1)}}
 
 .dk{position:relative;z-index:2;height:15px;margin-top:-9px;width:100%;background:#a8743c;border-top:3px solid #c99660;border-bottom:4px solid #6b4423;box-shadow:0 3px 0 #3b2412}
 .dk::before,.dk::after{content:"";position:absolute;bottom:-12px;width:4px;height:8px;background:#6b4423}
@@ -184,8 +184,8 @@
 @keyframes steam{from{transform:translateY(0);opacity:.9}to{transform:translateY(-8px);opacity:0}}
 .zz{position:absolute;right:2px;top:-4px;z-index:3;font:700 9px 'Pixelify Sans',monospace;color:#dbe4f0}
 .zz.chill{color:#7dd3fc}.zz.str{color:#ffd96a}
-.zz b{position:absolute;animation:zz 2.4s steps(6) infinite}.zz b+b{animation-delay:-1.2s}
-@keyframes zz{from{transform:translate(0,6px);opacity:0}30%{opacity:1}to{transform:translate(6px,-8px);opacity:0}}
+.zz b{position:absolute;animation:zz 4.8s steps(6) infinite}.zz b+b{animation-delay:-2.4s}
+@keyframes zz{from{transform:translate(0,6px);opacity:0}30%{opacity:1}to{transform:translate(4px,-6px);opacity:0}}
 
 /* ---- milestone tiers ---- */
 .bd{position:absolute;right:-3px;top:-8px;z-index:4;font-size:8px;line-height:1;letter-spacing:-1px;text-shadow:1px 1px 0 #0a1020}
@@ -193,7 +193,7 @@
 .t1 .bd::before{content:"★"}.t2 .bd::before{content:"★★"}.t3 .bd::before{content:"★★★"}
 .seat.t1 .chip{border-color:#cd7f32}
 .seat.t2 .chip{border-color:#dfe7f2}
-.seat.t3 .chip{border-color:#ffd54a;animation:gold 1.2s steps(2) infinite}
+.seat.t3 .chip{border-color:#ffd54a;animation:gold 2.4s steps(2) infinite}
 @keyframes gold{50%{box-shadow:0 0 0 1px #ffd54a,0 0 6px 2px rgba(255,213,74,.3)}}
 .seat.t1 .chair{background:#3d6fb5;border-color:#b9ab88}
 .seat.t2 .chair{background:#7a3fb0;border-color:#ffe08a}
@@ -203,20 +203,20 @@
 .seat.t2 .dk{background:#c9a040;border-top-color:#ffe08a;border-bottom-color:#8a6a1c}
 .seat.t3 .dk{background:#ffd54a;border-top-color:#fff1b0;border-bottom-color:#a87a14}
 .seat.t1 .lp{box-shadow:0 -2px 6px 2px rgba(255,210,100,.28)}
-.aura{position:absolute;left:50%;bottom:4px;width:46px;height:46px;margin-left:-23px;z-index:0;background:radial-gradient(circle,rgba(125,211,252,.32) 0 35%,transparent 70%);animation:aur 1.6s steps(3) infinite}
+.aura{position:absolute;left:50%;bottom:4px;width:46px;height:46px;margin-left:-23px;z-index:0;background:radial-gradient(circle,rgba(125,211,252,.32) 0 35%,transparent 70%);animation:aur 2.8s steps(3) infinite}
 .t3 .aura{width:60px;height:60px;margin-left:-30px;bottom:0;background:radial-gradient(circle,rgba(255,213,74,.45) 0 30%,rgba(255,120,30,.25) 52%,transparent 72%)}
-@keyframes aur{0%{transform:scale(.9);opacity:.7}50%{transform:scale(1.08);opacity:1}100%{transform:scale(.9);opacity:.7}}
-.orb{position:absolute;left:50%;top:18px;width:10px;height:6px;margin-left:-5px;z-index:3;background:var(--book) no-repeat center/100% 100%;image-rendering:pixelated;animation:orb 3.2s steps(1) infinite}
-.orb.o2{animation-delay:-1.6s}
+@keyframes aur{0%{transform:scale(.95);opacity:.75}50%{transform:scale(1.03);opacity:1}100%{transform:scale(.95);opacity:.75}}
+.orb{position:absolute;left:50%;top:18px;width:10px;height:6px;margin-left:-5px;z-index:3;background:var(--book) no-repeat center/100% 100%;image-rendering:pixelated;animation:orb 7s steps(1) infinite}
+.orb.o2{animation-delay:-3.5s}
 @keyframes orb{0%{transform:translate(-24px,0)}12.5%{transform:translate(-17px,-10px)}25%{transform:translate(0,-14px)}37.5%{transform:translate(17px,-10px)}50%{transform:translate(24px,0)}62.5%{transform:translate(17px,10px)}75%{transform:translate(0,14px)}87.5%{transform:translate(-17px,10px)}}
-.sk{position:absolute;left:12%;top:10px;width:3px;height:3px;background:#fff;z-index:3;opacity:0;animation:tw 1.4s steps(2) infinite}
+.sk{position:absolute;left:12%;top:10px;width:3px;height:3px;background:#fff;z-index:3;opacity:0;animation:tw 2.8s steps(2) infinite}
 .sk.s2{left:80%;top:26px;animation-delay:-.7s}
 @keyframes tw{50%{opacity:1;box-shadow:0 0 0 1px #ffe9b8}}
 .crw{position:absolute;left:50%;top:-5px;width:18px;height:10px;margin-left:-9px;z-index:4;background:var(--crown) no-repeat center/100% 100%;image-rendering:pixelated}
 .tro{position:absolute;left:50%;top:-12px;width:8px;height:9px;margin-left:22px;background:var(--trophy) no-repeat center/100% 100%;image-rendering:pixelated}
 .fw{position:absolute;left:50%;top:6px;width:2px;height:2px;z-index:5;opacity:0;
   box-shadow:-12px -8px #ff6b8a,12px -8px #ffd96a,0 -16px #7dd3fc,-16px 0 #8aff9a,16px 0 #ff9a4a,-10px 10px #c08aff,10px 10px #ffd96a;
-  animation:fw 2.6s steps(6) infinite}
+  animation:fw 6s steps(6) infinite}
 @keyframes fw{0%{transform:scale(.2);opacity:.75}60%{transform:scale(1);opacity:.75}100%{transform:scale(1.4);opacity:0}}
 
 /* toast when someone hits a milestone */
@@ -228,7 +228,25 @@
 .hall-cat{position:absolute;bottom:6px;left:2%;width:36px;height:25px;background:var(--cat) no-repeat 0 0/72px 25px;image-rendering:pixelated;filter:drop-shadow(2px 0 0 #0a1020) drop-shadow(-2px 0 0 #0a1020) drop-shadow(0 2px 0 #0a1020) drop-shadow(0 -2px 0 #0a1020);animation:catw 50s steps(70) infinite,catf .5s steps(2) infinite}
 @keyframes catf{to{background-position:-72px 0}}
 @keyframes catw{0%{left:2%;transform:scaleX(1)}48%{left:calc(100% - 40px);transform:scaleX(1)}50%{left:calc(100% - 40px);transform:scaleX(-1)}98%{left:2%;transform:scaleX(-1)}100%{left:2%;transform:scaleX(1)}}
-.hall-empty{position:relative;z-index:2;text-align:center;font-size:11px;color:#b9ab88;margin-top:14px;text-shadow:1px 1px 0 #0a1020}`;
+.hall-empty{position:relative;z-index:2;text-align:center;font-size:11px;color:#b9ab88;margin-top:14px;text-shadow:1px 1px 0 #0a1020}
+
+/* ---- phone: fewer decorations, tighter layout ---- */
+@media (max-width:480px){
+  #hallBox{border-width:4px}
+  .hall-frame,.hall-clock,.hall-ivy,.hall-ban,.hall-sc,.hall-lamp,.hall-cat,.cd{display:none}
+  .hall-wall{height:78px}
+  .hall-crest{top:18px}
+  .hall-pillar{width:6px}
+  .hall-pillar::before,.hall-pillar::after{display:none}
+  .hall-floor{padding:10px 12px 34px}
+  .hall-cap{font-size:10px;margin-bottom:18px}
+  .hall-vase{width:24px;height:28px;top:4px}
+  .hall-plant{width:22px;height:27px}
+  .hall-grid{--rug:34px;gap:10px 6px}
+  .chip .sb{display:none}
+  .lp,.sk,.orb.o2{display:none}
+  .tbl{padding-bottom:10px}
+}`;
   document.head.appendChild(st);
   if (!document.getElementById('ev-pixfont')) {
     const k = document.createElement('link'); k.id = 'ev-pixfont'; k.rel = 'stylesheet';
