@@ -10,11 +10,17 @@
   const sp = (rows, pal) => svgUrl(rows[0].length, rows.length, rows.map((s, y) => [...s].map((c, x) => pal[c] ? `<rect x='${x}' y='${y}' width='1' height='1' fill='${pal[c]}'/>` : '').join('')).join(''));
   const COL = ['#b5452a', '#2f5fa8', '#3f8f4a', '#d6a23a', '#7b4aa8', '#c9772e', '#2a8f87'];
 
-  const FLOOR = sp(['aaaaaaaaaaaaaaab', 'acaaaaaaaaaaaaab', 'aaaaaaaaaacaaaab', 'aaaaaaaaaaaaaaab', 'aaacaaaaaaaaaaab', 'aaaaaaaaaaaaaaab', 'aaaaaaaaaaaaaaab', 'bbbbbbbbbbbbbbbb',
-    'baaaaaaaaaaaaaaa', 'baaaaacaaaaaaaaa', 'baaaaaaaaaaaaaaa', 'baaaaaaaaaaacaaa', 'baaaaaaaaaaaaaaa', 'baaaaaaaaacaaaaa', 'baaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb'],
-    { a: '#8a5a32', b: '#6f4426', c: '#9c6b3c' });
+  const FLOOR = (() => {
+    let r = '';
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const d = Math.abs(x - 7.5) + Math.abs(y - 7.5), dc = Math.min(x, 15 - x) + Math.min(y, 15 - y);
+      const c = d <= 1.5 ? '#d4a437' : d <= 3.5 ? '#1f3a7a' : d <= 4.5 ? '#e9d8a6' : d <= 6.5 ? (d > 5.5 && (x + y) % 2 === 0 ? '#7a1219' : '#9b1c24') : d <= 7.5 ? '#e9d8a6' : dc <= 1 ? '#4f78d6' : '#1f3a7a';
+      r += `<rect x='${x}' y='${y}' width='1' height='1' fill='${c}'/>`;
+    }
+    return svgUrl(16, 16, r);
+  })();
   const WALL = sp(Array.from({ length: 16 }, (_, y) => y === 15 ? 'd'.repeat(16) : 'd' + (y === 3 ? 'wwwwwwwwwlwwwww' : y === 10 ? 'wwwlwwwwwwwwwww' : 'w'.repeat(15))),
-    { d: '#3a2414', w: '#4a2f1b', l: '#573822' });
+    { d: '#14244a', w: '#1d3a78', l: '#2a4c94' });
   const SHELF = (() => {
     let r = '', x = 0, i = 0;
     while (x < 48) {
@@ -26,7 +32,18 @@
     return svgUrl(48, 16, r + `<rect y='14' width='48' height='2' fill='#2a170b'/>`);
   })();
   const PLANT = sp(['..g..g..', '.ggggg..', 'gggggggg', '.gggggg.', '..gggg..', '...gg...', '..pppp..', '..pppp..', '...pp...'], { g: '#3f8f4a', p: '#b5651d' });
-  const CAT = sp(['c.c........', 'ccc......c.', 'cecccccccc.', 'ccccccccccc', '.cccccccccc', '.c.c...c.c.', '.d.d...d.d.'], { c: '#e08a3c', d: '#a85a1f', e: '#1a1008' });
+  const CAT = (() => {
+    const fr = (dx, alt) => {
+      const R = (x, y, w, h, c) => `<rect x='${x + dx}' y='${y}' width='${w}' height='${h}' fill='${c}'/>`, o = '#e8923a', d = '#b8641f', w = '#fff3df', k = '#1a1008';
+      return R(3, 4, 9, 5, o) + R(4, 8, 7, 1, w) + R(5, 4, 1, 2, d) + R(7, 4, 1, 3, d) + R(9, 4, 1, 2, d) +
+        R(10, 1, 6, 6, o) + R(10, 0, 2, 2, o) + R(14, 0, 2, 2, o) + R(11, 1, 1, 1, '#f4a6b0') + R(14, 1, 1, 1, '#f4a6b0') +
+        R(12, 3, 1, 1, k) + R(14, 3, 1, 1, k) + R(15, 4, 1, 1, '#f4a6b0') + R(13, 5, 3, 1, w) + R(11, 2, 4, 1, d) +
+        R(2, 6, 2, 2, o) + R(1, 4, 2, 3, o) + R(0, alt ? 1 : 2, 2, 3, o) + R(0, alt ? 1 : 2, 2, 1, d) +
+        (alt ? R(4, 9, 2, 1, o) + R(10, 9, 2, 2, o) + R(7, 9, 2, 2, o) + R(12, 9, 2, 1, o) + R(10, 10, 2, 1, w) + R(7, 10, 2, 1, w)
+             : R(4, 9, 2, 2, o) + R(12, 9, 2, 2, o) + R(7, 9, 2, 1, o) + R(10, 9, 2, 1, o) + R(4, 10, 2, 1, w) + R(12, 10, 2, 1, w));
+    };
+    return svgUrl(32, 11, fr(0, false) + fr(16, true));
+  })();
   const LAMP = sp(['...k...', '..kkk..', '.yyyyy.', 'yyyyyyy', '.yyyyy.'], { k: '#2a170b', y: '#ffd36b' });
   const BOOK = sp(['kkkkkkkkkkkk', 'kwwwwwkwwwwk', 'kwtwtwkwtwwk', 'kwwwwwkwwwwk', 'kwtwwwkwwtwk', 'kkkkkkkkkkkk'], { k: '#3b2412', w: '#f4e8c8', t: '#9a8a6a' });
   const winSvg = night => svgUrl(14, 12,
@@ -37,16 +54,19 @@
 
   const st = document.createElement('style');
   st.textContent = `
-#hallBox{position:relative;overflow:hidden;border:4px solid #2a170b;box-shadow:0 0 0 4px #5a3a1f;background:#2a1d12;image-rendering:pixelated;font-family:'Pixelify Sans',Vazirmatn,Tahoma,monospace}
-.hall-wall{position:relative;height:80px;background:var(--wall);background-size:64px 64px;image-rendering:pixelated;border-bottom:8px solid #1c0f06}
+#hallBox{position:relative;overflow:hidden;border:4px solid #0f1a38;box-shadow:0 0 0 4px #2b4b92;background:#16264d;image-rendering:pixelated;font-family:'Pixelify Sans',Vazirmatn,Tahoma,monospace}
+.hall-wall{position:relative;height:80px;background:var(--wall);background-size:64px 64px;image-rendering:pixelated;border-bottom:8px solid #0f1a38}
 .hall-shelf{position:absolute;left:0;right:0;bottom:0;height:64px;background:var(--shelf) repeat-x;background-size:auto 64px;image-rendering:pixelated}
 .hall-win{position:absolute;top:8px;left:50%;width:56px;height:48px;margin-left:-28px;background:var(--win) no-repeat center/100% 100%;image-rendering:pixelated}
 .lamp{position:absolute;top:0;width:28px;height:36px;background:var(--lamp) no-repeat center bottom/28px 20px,linear-gradient(#2a170b,#2a170b) no-repeat center top/2px 16px;image-rendering:pixelated;animation:lampf 5s steps(1) infinite}
 @keyframes lampf{0%{filter:brightness(1)}88%{filter:brightness(.8)}92%{filter:brightness(1)}}
-.hall-floor{position:relative;overflow:hidden;padding:14px 8px 40px;background:var(--floor);background-size:64px 64px;image-rendering:pixelated}
-.hall-floor::before{content:"";position:absolute;inset:38px 14px 34px;background:#7a2e2e;border:4px solid #c9a24a;outline:4px solid #5a1f1f;opacity:.5}
+.hall-floor{position:relative;overflow:hidden;padding:18px 16px 46px;box-shadow:inset 0 0 0 4px #e9d8a6,inset 0 0 0 8px #7a1219,inset 0 0 0 12px #1f3a7a;background:var(--floor);background-size:64px 64px;image-rendering:pixelated}
+.hall-floor::before{display:none}
 .hall-cap{position:relative;text-align:center;font-size:13px;font-weight:700;color:#ffe3b0;margin-bottom:12px;text-shadow:2px 2px 0 #000}
-.hall-grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:26px 10px}
+.hall-grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:30px 18px}
+.tbl{width:100%;max-width:176px;margin:0 auto;padding-bottom:24px}
+.dl{width:max-content;margin:0 auto 8px;padding:0 8px;font-size:11px;font-weight:700;color:#fff;background:#8c1d2a;border:2px solid #d4a437;box-shadow:2px 2px 0 #000}
+.tbl.duel .dk{background:#8c1d2a;border-top-color:#d4a437;border-bottom-color:#4a0f16}
 .seats{display:flex}
 .seat{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
 .chip{width:calc(100% - 8px);margin:0 4px;padding:2px 4px;background:#2b1a0e;border:2px solid #f2c27a;box-shadow:2px 2px 0 #000;text-align:center;line-height:1.25}
@@ -75,7 +95,8 @@
 .zz b{position:absolute;animation:zz 2.4s steps(6) infinite}.zz b+b{animation-delay:-1.2s}
 @keyframes zz{from{transform:translate(0,8px);opacity:0}30%{opacity:1}to{transform:translate(8px,-10px);opacity:0}}
 .hall-plant{position:absolute;bottom:8px;width:32px;height:44px;background:var(--plant) no-repeat center/100% 100%;image-rendering:pixelated}
-.hall-cat{position:absolute;bottom:4px;left:2%;width:44px;height:28px;background:var(--cat) no-repeat center/100% 100%;image-rendering:pixelated;animation:catw 50s steps(70) infinite}
+.hall-cat{position:absolute;bottom:6px;left:2%;width:48px;height:33px;background:var(--cat) no-repeat 0 0/96px 33px;image-rendering:pixelated;filter:drop-shadow(3px 0 0 #1a1008) drop-shadow(-3px 0 0 #1a1008) drop-shadow(0 3px 0 #1a1008) drop-shadow(0 -3px 0 #1a1008);animation:catw 50s steps(70) infinite,catf .5s steps(2) infinite}
+@keyframes catf{to{background-position:-96px 0}}
 @keyframes catw{0%{left:2%;transform:scaleX(1)}48%{left:calc(100% - 50px);transform:scaleX(1)}50%{left:calc(100% - 50px);transform:scaleX(-1)}98%{left:2%;transform:scaleX(-1)}100%{left:2%;transform:scaleX(1)}}
 .mote{position:absolute;width:3px;height:3px;background:#ffe9b8;opacity:.55;animation:mote 10s steps(20) infinite}
 @keyframes mote{from{transform:translateY(0)}to{transform:translateY(-80px)}}
@@ -144,7 +165,7 @@
     const hb = document.getElementById('rvHall'); if (hb) hb.innerHTML = '<i class="fa-solid fa-building-columns"></i> ' + (fa() ? 'سالن' : 'Hall');
     if (!on || !user || document.getElementById('roomTab').classList.contains('hidden')) return;
 
-    const rows = roomRows.slice().sort((a, b) => (!!b.is_studying - !!a.is_studying) || secs(b) - secs(a));
+    const rows = roomRows.slice().sort((a, b) => (!!b.is_studying - !!a.is_studying) || String(a.user_id).localeCompare(String(b.user_id)));
     const ds = duelIds(), hr = new Date().getHours(), night = hr < 6 || hr >= 18;
     const sig = (fa() ? 'f' : 'e') + (night ? 'n' : 'd') + rows.map(m => { const di = duelInfo(m.user_id); return [m.user_id, m.is_studying ? 1 : 0, m.username, m.current_subject, lvl(m), ds.has(m.user_id) ? 1 : 0, di && di.lead ? 1 : 0].join(','); }).join('|');
     if (box._sig !== sig) {
@@ -158,9 +179,17 @@
           <div class="chw"><i class="chair"></i><img class="ch" src="${PXC[src] || src}" data-pix="${src}" alt="">${onS ? '' : '<span class="zz"><b>z</b><b>z</b></span>'}</div>
           <div class="dk"><i class="bk"></i>${onS ? '<span class="cup"><b></b><b></b></span>' : ''}</div></div>`;
       };
-      const n = Math.max(2, Math.ceil(rows.length / 2));
-      let tables = '';
-      for (let i = 0; i < n; i++) tables += `<div class="seats">${seat(rows[2 * i])}${seat(rows[2 * i + 1])}</div>`;
+      const used = new Set(), T = [], tk = todayK();
+      DU.filter(d => d.status === 'accepted' && d.duel_date === tk && !isDuelFinished(d)).forEach(d => {
+        const a = rows.find(m => m.user_id === d.challenger_id), b = rows.find(m => m.user_id === d.opponent_id);
+        if (!a && !b) return;
+        if (a) used.add(a.user_id); if (b) used.add(b.user_id);
+        T.push({ duel: 1, a, b });
+      });
+      const rest = rows.filter(m => !used.has(m.user_id));
+      for (let i = 0; i < rest.length; i += 2) T.push({ a: rest[i], b: rest[i + 1] });
+      while (T.length < 6) T.push({});
+      const tables = T.map(t => `<div class="tbl ${t.duel ? 'duel' : ''}">${t.duel ? `<div class="dl">⚔️ ${fa() ? 'دوئل' : 'DUEL'}</div>` : ''}<div class="seats">${seat(t.a)}${seat(t.b)}</div></div>`).join('');
       const studying = rows.filter(m => m.is_studying).length;
       const motes = Array.from({ length: 7 }, (_, i) => `<i class="mote" style="left:${(i * 37 + 8) % 96}%;top:${35 + (i * 13) % 55}%;animation-delay:-${(i * 1.4).toFixed(1)}s"></i>`).join('');
       box.innerHTML = `<div class="hall-wall"><div class="hall-shelf"></div><i class="hall-win"></i><i class="lamp" style="left:18%"></i><i class="lamp" style="left:72%"></i></div>
