@@ -1,5 +1,5 @@
 /* EDUVEX - Pixel "Reading Hall" for the Study Room (third view next to Names / Library).
-   v8: cleaner phone layout. v7: calmer motion. v6: dimmer, smaller shelves, no window, better flowers. v5: study milestones at 3h / 6h / 10h (new look + effects + toast), idle animations
+   v9: 'Studying Hall' title, counts everyone present. v8: cleaner phone layout. v7: calmer motion. v6: dimmer, smaller shelves, no window, better flowers. v5: study milestones at 3h / 6h / 10h (new look + effects + toast), idle animations
    instead of grey-out, more decoration (door, standing lamps, carpet medallion, wall glow).
    Load AFTER eduvex-library.js (and eduvex-lang.js). */
 (function () {
@@ -356,10 +356,10 @@
       const rest = rows.filter(m => !used.has(m.user_id));
       for (let i = 0; i < rest.length; i += 2) T.push({ a: rest[i], b: rest[i + 1] });
       const tables = T.map(t => `<div class="tbl ${t.duel ? 'duel' : ''}">${t.duel ? `<div class="dl">⚔️ ${fa() ? 'دوئل' : 'DUEL'}</div>` : ''}<div class="seats">${seat(t.a)}${seat(t.b)}</div></div>`).join('');
-      const studying = rows.filter(m => m.is_studying).length;
+      const studying = rows.length; // everyone in the hall counts, including those on a break
       box.innerHTML = `<div class="hall-wall"><div class="hall-shelf l"></div><div class="hall-shelf r"></div><i class="hall-frame" style="left:9%"></i><i class="hall-frame" style="right:9%"></i><i class="hall-crest"></i><i class="hall-ivy"></i><i class="hall-clock"></i><i class="hall-ban" style="left:35%"></i><i class="hall-ban" style="left:60%"></i><i class="hall-sc" style="left:31%"></i><i class="hall-sc" style="left:67%"></i></div>
         <div class="hall-floor"><i class="hall-pillar l"></i><i class="hall-pillar r"></i><i class="hall-vase" style="left:9%"></i><i class="hall-vase" style="right:9%"></i>
-        <div class="hall-cap">📚 ${fa() ? 'سالن مطالعه' : 'Reading Hall'} · ${studying} ${fa() ? 'نفر در حال مطالعه' : 'studying'}</div>
+        <div class="hall-cap">📚 ${fa() ? 'سالن مطالعه' : 'Studying Hall'} · ${studying} ${fa() ? 'نفر در حال مطالعه' : 'studying'}</div>
         <div class="hall-dais"><i class="cd l"></i><i class="cd r"></i></div>
         <div class="hall-grid"><i class="hall-rug"></i>${tables}</div>${rows.length ? '' : `<div class="hall-empty">${fa() ? 'الان کسی درس نمی‌خواند. کرنومتر را شروع کن!' : 'Nobody is studying right now. Start your timer!'}</div>`}
         <i class="hall-door"></i><i class="hall-lamp" style="left:calc(50% - 60px)"></i><i class="hall-lamp" style="left:calc(50% + 52px)"></i>
