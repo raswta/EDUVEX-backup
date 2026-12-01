@@ -52,6 +52,7 @@
     return svgUrl(32, 11, fr(0, false) + fr(16, true));
   })();
   const BOOK = sp(['kkkkkkkkkkkk', 'kwwwwwkwwwwk', 'kwtwtwkwtwwk', 'kwwwwwkwwwwk', 'kwtwwwkwwtwk', 'kkkkkkkkkkkk'], { k: '#3b2412', w: '#f4e8c8', t: '#9a8a6a' });
+  const VASE = sp(['..r..r..', '.rrr.rrr', '..g..g..', '.gggggg.', '..gggg..', '..bbbb..', '.bbbbbb.', '.bbbbbb.', '..bbbb..'], { r: '#e0485a', g: '#3a8a4a', b: '#5b7fd0' });
   const winSvg = night => svgUrl(14, 12,
     `<rect width='14' height='12' fill='#5a3a1c'/><rect x='1' y='1' width='12' height='10' fill='${night ? '#14213d' : '#6fa8d8'}'/>` +
     (night ? `<rect x='3' y='3' width='1' height='1' fill='#fff'/><rect x='9' y='7' width='1' height='1' fill='#fff'/><rect x='4' y='8' width='1' height='1' fill='#cfd8ff'/><rect x='10' y='2' width='2' height='2' fill='#f5f0c8'/>`
@@ -62,8 +63,8 @@
   st.textContent = `
 #hallBox{position:relative;overflow:hidden;border:6px solid #0a1020;box-shadow:inset 0 0 0 3px #e8d9b0;background:#1d3f86;image-rendering:pixelated;font-family:'Pixelify Sans',Vazirmatn,Tahoma,monospace}
 .hall-wall{position:relative;height:96px;background:var(--wall);background-size:64px 64px;image-rendering:pixelated;border-bottom:6px solid #0a1020;box-shadow:0 3px 0 #e8d9b0}
-.hall-shelf{position:absolute;bottom:0;width:30%;height:64px;background:var(--shelf) repeat-x;background-size:auto 64px;image-rendering:pixelated;border-top:4px solid #5a3a1c}
-.hall-shelf.l{left:6%}.hall-shelf.r{right:6%}
+.hall-shelf{position:absolute;bottom:0;width:26%;height:64px;background:var(--shelf) repeat-x;background-size:auto 64px;image-rendering:pixelated;border-top:4px solid #5a3a1c}
+.hall-shelf.l{left:3%}.hall-shelf.r{right:3%}
 .hall-win{position:absolute;top:14px;left:50%;width:56px;height:48px;margin-left:-28px;background:var(--win) no-repeat center/100% 100%;image-rendering:pixelated}
 .hall-floor{position:relative;overflow:hidden;padding:18px 16px 46px;background:var(--floor);background-size:64px 64px;image-rendering:pixelated}
 .hall-cap{position:relative;z-index:2;text-align:center;font-size:13px;font-weight:700;color:#e8d9b0;margin-bottom:14px;text-shadow:2px 2px 0 #0a1020}
@@ -104,7 +105,18 @@
 .hall-cat{position:absolute;bottom:6px;left:2%;width:48px;height:33px;background:var(--cat) no-repeat 0 0/96px 33px;image-rendering:pixelated;filter:drop-shadow(2px 0 0 #0a1020) drop-shadow(-2px 0 0 #0a1020) drop-shadow(0 2px 0 #0a1020) drop-shadow(0 -2px 0 #0a1020);animation:catw 50s steps(70) infinite,catf .5s steps(2) infinite}
 @keyframes catf{to{background-position:-96px 0}}
 @keyframes catw{0%{left:2%;transform:scaleX(1)}48%{left:calc(100% - 50px);transform:scaleX(1)}50%{left:calc(100% - 50px);transform:scaleX(-1)}98%{left:2%;transform:scaleX(-1)}100%{left:2%;transform:scaleX(1)}}
-.hall-empty{position:relative;z-index:2;text-align:center;font-size:12px;color:#e8d9b0;margin-top:14px;text-shadow:1px 1px 0 #0a1020}`;
+.hall-empty{position:relative;z-index:2;text-align:center;font-size:12px;color:#e8d9b0;margin-top:14px;text-shadow:1px 1px 0 #0a1020}
+.hall-ban{position:absolute;top:0;width:18px;height:52px;background:linear-gradient(90deg,#e8d9b0 0 2px,#8a1c28 2px calc(100% - 2px),#e8d9b0 calc(100% - 2px));clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
+.hall-ban::after{content:"";position:absolute;left:5px;top:14px;width:8px;height:8px;background:#ffd96a;transform:rotate(45deg)}
+.hall-sc{position:absolute;top:40px;width:8px;height:14px;background:#5a3a1c;box-shadow:0 2px 0 #0a1020}
+.hall-sc::before{content:"";position:absolute;left:2px;top:-7px;width:4px;height:6px;background:#ffd96a;box-shadow:0 0 8px 3px rgba(255,200,90,.45);animation:flick 1.4s steps(2) infinite}
+@keyframes flick{50%{height:5px;top:-6px}}
+.hall-pillar{position:absolute;top:0;bottom:0;width:10px;z-index:1;background:linear-gradient(90deg,#0a1020 0 2px,#e8d9b0 2px 4px,#9fb4e0 4px 8px,#0a1020 8px)}
+.hall-pillar.l{left:0}.hall-pillar.r{right:0}
+.hall-dais{position:relative;z-index:2;width:46%;max-width:240px;height:20px;margin:0 auto 18px;background:repeating-linear-gradient(#c99660 0 4px,#6b4423 4px 8px);border:3px solid #0a1020;box-shadow:0 0 0 2px #e8d9b0}
+.hall-vase{position:absolute;top:12px;width:32px;height:36px;z-index:2;background:var(--vase) no-repeat center/100% 100%;image-rendering:pixelated}
+.hall-rug{background:linear-gradient(90deg,#e8d9b0 0 3px,#4a0e13 3px 6px,transparent 6px calc(100% - 6px),#4a0e13 calc(100% - 6px) calc(100% - 3px),#e8d9b0 calc(100% - 3px)),linear-gradient(45deg,#a8283a 25%,transparent 25%) 0 0/16px 16px,linear-gradient(-45deg,#a8283a 25%,transparent 25%) 0 0/16px 16px,#6e1620!important;top:-16px!important}
+.hall-rug::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:6px;background:repeating-linear-gradient(90deg,#e8d9b0 0 2px,transparent 2px 4px)}`;
   document.head.appendChild(st);
   if (!document.getElementById('ev-pixfont')) {
     const k = document.createElement('link'); k.id = 'ev-pixfont'; k.rel = 'stylesheet';
@@ -122,7 +134,7 @@
   const rl = document.getElementById('roomList');
   let box = document.getElementById('hallBox');
   if (rl && !box) { box = document.createElement('div'); box.id = 'hallBox'; box.style.display = 'none'; rl.parentNode.insertBefore(box, rl); }
-  if (box) [['--floor', FLOOR], ['--wall', WALL], ['--shelf', SHELF], ['--plant', PLANT], ['--cat', CAT], ['--book', BOOK]].forEach(([k, v]) => box.style.setProperty(k, v));
+  if (box) [['--floor', FLOOR], ['--wall', WALL], ['--shelf', SHELF], ['--plant', PLANT], ['--cat', CAT], ['--book', BOOK], ['--vase', VASE]].forEach(([k, v]) => box.style.setProperty(k, v));
 
   // turn the character PNGs into real low-res pixel art (cached)
   const PXC = {};
@@ -193,14 +205,14 @@
       const rest = rows.filter(m => !used.has(m.user_id));
       // each table seats ONE person so tables line up in two tidy columns beside the carpet
       rest.forEach(m => T.push({ a: m }));
-      while (T.length < 4) T.push({});
+      while (T.length < 8) T.push({});
       if (T.length % 2) T.push({});
       const tables = T.map(t => `<div class="tbl ${t.duel ? 'duel' : ''}">${t.duel ? `<div class="dl">⚔️ ${fa() ? 'دوئل' : 'DUEL'}</div>` : ''}<div class="seats">${seat(t.a)}${t.duel ? seat(t.b) : ''}</div></div>`).join('');
       const studying = rows.filter(m => m.is_studying).length;
-      box.innerHTML = `<div class="hall-wall"><div class="hall-shelf l"></div><div class="hall-shelf r"></div><i class="hall-win"></i></div>
-        <div class="hall-floor"><div class="hall-cap">📚 ${fa() ? 'سالن مطالعه' : 'Reading Hall'} · ${studying} ${fa() ? 'نفر در حال مطالعه' : 'studying'}</div>
-        <div class="hall-grid"><i class="hall-rug"></i>${tables}</div>${rows.length ? '' : `<div class="hall-empty">${fa() ? 'الان کسی درس نمی‌خواند. کرنومتر را شروع کن!' : 'Nobody is studying right now. Start your timer!'}</div>`}
-        <i class="hall-plant" style="left:4px"></i><i class="hall-plant" style="right:4px"></i><i class="hall-cat"></i></div>`;
+      box.innerHTML = `<div class="hall-wall"><div class="hall-shelf l"></div><div class="hall-shelf r"></div><i class="hall-win"></i><i class="hall-ban" style="left:35%"></i><i class="hall-ban" style="left:60%"></i><i class="hall-sc" style="left:31%"></i><i class="hall-sc" style="left:67%"></i></div>
+        <div class="hall-floor"><i class="hall-pillar l"></i><i class="hall-pillar r"></i><i class="hall-vase" style="left:9%"></i><i class="hall-vase" style="right:9%"></i><div class="hall-cap">📚 ${fa() ? 'سالن مطالعه' : 'Reading Hall'} · ${studying} ${fa() ? 'نفر در حال مطالعه' : 'studying'}</div>
+        <div class="hall-dais"></div><div class="hall-grid"><i class="hall-rug"></i>${tables}</div>${rows.length ? '' : `<div class="hall-empty">${fa() ? 'الان کسی درس نمی‌خواند. کرنومتر را شروع کن!' : 'Nobody is studying right now. Start your timer!'}</div>`}
+        <i class="hall-plant" style="left:14px"></i><i class="hall-plant" style="right:14px"></i><i class="hall-cat"></i></div>`;
       box.style.setProperty('--win', winSvg(night));
       box.querySelectorAll('img[data-pix]').forEach(pixImg);
     }
