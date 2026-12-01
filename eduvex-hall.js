@@ -304,7 +304,7 @@
     const cur = view(), on = cur === 'hall';
     box.style.display = on ? '' : 'none'; if (rl) rl.style.display = on ? 'none' : '';
     ['List', 'Lib', 'Hall'].forEach(k => { const b = document.getElementById('rv' + k); if (b) b.classList.toggle('on', cur === k.toLowerCase()); });
-    const hb = document.getElementById('rvHall'); if (hb) hb.innerHTML = '<i class="fa-solid fa-building-columns"></i> ' + (fa() ? 'سالن' : 'Hall');
+    const hb = document.getElementById('rvHall'); if (hb) hb.innerHTML = '<i class="fa-solid fa-building-columns"></i> ' + (fa() ? ' سالن مطالعه' : 'Hall');
     if (!on || !user || document.getElementById('roomTab').classList.contains('hidden')) return;
 
     const rows = roomRows.slice().sort((a, b) => (!!b.is_studying - !!a.is_studying) || secs(b) - secs(a));
