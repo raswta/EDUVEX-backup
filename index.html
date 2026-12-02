@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261202-5">
+<meta name="build" content="20261202-8">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -460,7 +460,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
   <div>
     <p class="lbl"><i class="fa-solid fa-bell mr-1"></i> Stopwatch reminders</p>
     <button id="pushBtn" onclick="pushToggle()" class="btn"></button>
-    <p class="text-[11px] text-slate-500 mt-2">If you forget the stopwatch is running, you get a message after 10 minutes and again after 30 minutes. Nothing more after that.</p>
+    <p class="text-[11px] text-slate-500 mt-2">If you forget the stopwatch is running, you get a message after 10 minutes and again after 30 minutes. You also get a nudge at 10:00 AM if you have not started studying yet, and when you rest for more than an hour.</p>
     <p id="pushInfo" class="text-[11px] text-slate-400 mt-2"></p>
     <button onclick="pushTest()" class="btn bg-slate-800 hover:bg-slate-700 mt-2"><i class="fa-solid fa-paper-plane mr-1"></i> Send test notification</button>
   </div>
@@ -592,6 +592,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     <details class="gd"><summary><i class="fa-solid fa-khanda text-rose-400"></i> Duel</summary><div>
       <p>In Study Room choose a person, a day (today up to 3 days ahead) and press <b>Send duel</b>. If they accept, whoever studies <b>more with the stopwatch</b> that day wins. Manual entries do not count.</p>
       <p>A person can only be in one duel per day. You can cancel a duel with the cross while it is running.</p>
+      <p>While you are in a duel today, your real username shows in the Study Room even if <b>Anonymous Name</b> is on.</p>
       <p>The two duelists see a bar at the top of every tab while the duel is on. Everyone else can watch it in the Study Room.</p>
       <p>The duel ends when both players press Finish &amp; Save, or at 3:00 AM. The result then stays visible for up to 12 hours. The winner sees it on every tab, and anyone can close it with the cross.</p></div></details>
 
@@ -635,14 +636,15 @@ const DAY = 864e5;
 const DAYS = ['Saturday (Shanbeh)','Sunday (Yekshanbeh)','Monday (Doshanbeh)','Tuesday (Seshanbeh)','Wednesday (Chaharshanbeh)','Thursday (Panjshanbeh)','Friday (Jomeh)'];
 const DAYSF = ['Shanbeh','Yekshanbeh','Doshanbeh','Seshanbeh','Chaharshanbeh','Panjshanbeh','Jomeh'];
 const DAYSE = ['Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'];
-const COLORS = ['#3b82f6','#10b981','#f59e0b','#8b5cf6','#ec4899','#ef4444','#14b8a6','#a855f7'];
+const SUBJ_COLORS = { 'mathematics': '#3a6fc8', 'maths': '#3a6fc8', 'math': '#3a6fc8', 'physics': '#1f9a68', 'biology': '#c2413b', 'chemistry': '#6f4bc4', 'general study': '#a8823a', 'other': '#64748b' };
+const COLOR_POOL = ['#c7762b','#b04a86','#3f9aa8','#8a9a2f','#5b6fd6','#a4685a','#7a8cae','#9a6fb0','#b8903a'];
 const empty = (ic, t, act, lbl) => `<div class="emp"><i class="fa-solid ${ic}"></i><span>${t}</span>${act ? `<button onclick="${act}" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg text-[11px] font-medium">${lbl}</button>` : ''}</div>`;
 const LS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 
 let user = null, running = false, base = 0, lastTick = 0, tInt = null, roomInt = null;
 let inRoom = false, pomo = false, pState = 'study', pLeft = 0, alerted = {};
 let roomLeft = false;
-const ROOM_STALE = 180000;
+const ROOM_STALE = 180000, ROOM_STALE_STUDY = 15 * 60e3;
 let wChart = null, mChart = null, starts = [];
 let segs = {}, tops = {}, tseg = {}, curSub = 'General Study', runId = null;
 let focusActive = false, wakeLock = null, roomRows = [], roomAt = 0, pushErr = '', presenceSecs = 0, askOpen = false;
@@ -652,7 +654,12 @@ let goalType = localStorage.getItem('ev_goal_type') || 'daily';
 let goalVal = parseFloat(localStorage.getItem('ev_goal_val')) || (goalType === 'weekly' ? 70 : 10);
 let D = { sessions: [], classes: [], exams: [], grades: [], tests: [], days: [] };
 
-const color = s => COLORS[subjects.indexOf(s) % COLORS.length] || '#64748b';
+const color = s => {
+  const n = String(s || '').trim().toLowerCase();
+  if (SUBJ_COLORS[n]) return SUBJ_COLORS[n];
+  let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return COLOR_POOL[h % COLOR_POOL.length];
+};
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const dayIdx = d => (d.getDay() + 1) % 7;
 function weekStart(d) { const x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate() - dayIdx(x)); return x; }
@@ -1356,7 +1363,7 @@ function toggleTimer() {
     } else if (inRoom) syncRoom();
   } else {
     running = false; clearInterval(tInt); askOpen = false; modal('presence', 0); actAt = Date.now();
-    pushClear();
+    pushClear().then(pushRestSchedule);
     if (inRoom) syncRoom();
   }
   ui(); persist(); renderStreak(); remotePush(); duelsPush();
@@ -1564,6 +1571,21 @@ async function pushSchedule() {
     if (jobs.length) { const { error } = await sb.from('push_jobs').insert(jobs); if (error) throw error; }
   } catch (e) { console.error('push schedule', e); }
 }
+async function pushRestSchedule() {
+  try {
+    if (!pushOn() || !user || !navigator.onLine) return;
+    const { error } = await sb.from('push_jobs').insert({ user_id: user.id, minutes: -2, fire_at: new Date(Date.now() + 3600e3).toISOString() });
+    if (error) throw error;
+  } catch (e) { console.error('push rest', e); }
+}
+async function pushOffDevice() {
+  try {
+    if (!pushSupported() || !user || !navigator.onLine) return;
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = reg ? await reg.pushManager.getSubscription() : null;
+    if (sub) await sb.from('push_subs').delete().eq('endpoint', sub.endpoint);
+  } catch (e) { console.error('push off', e); }
+}
 function pushFlush() { if (localStorage.getItem('ev_push_clear') && !running) pushClear(); }
 function pushUI() {
   const on = localStorage.getItem('ev_push') === 'on';
@@ -1595,14 +1617,14 @@ async function pushTest() {
 }
 async function notifAnswer(yes) {
   modal('notif', 0);
-  if (!yes) { localStorage.setItem('ev_push', 'off'); pushUI(); return; }
+  if (!yes) { localStorage.setItem('ev_push', 'off'); pushOffDevice(); pushUI(); return; }
   const ok = await pushEnable();
   localStorage.setItem('ev_push', ok ? 'on' : 'off'); pushUI();
   if (!ok) alert('Reminders could not be turned on. Please allow notifications for this site in your device settings. On iPhone/iPad, open EDUVEX from the Home Screen icon.');
   else { if (pushErr) alert('Reminders are on, but this device could not be registered for background messages (' + pushErr + '). They will only appear while the app is open.'); if (running) pushSchedule(); }
 }
 function pushToggle() {
-  if (localStorage.getItem('ev_push') === 'on') { localStorage.setItem('ev_push', 'off'); pushClear(); pushUI(); }
+  if (localStorage.getItem('ev_push') === 'on') { localStorage.setItem('ev_push', 'off'); pushClear(); pushOffDevice(); pushUI(); }
   else notifAnswer(true);
 }
 
@@ -2426,9 +2448,10 @@ async function syncRoom() {
   if (!user || !navigator.onLine) return;
   if (!await freshAuth()) return;
   if (inRoom) {
+    const inDuel = duelIds().has(user.id);
     const row = {
       user_id: user.id,
-      username: $('anon').checked ? 'Anonymous Member' : user.email.split('@')[0],
+      username: ($('anon').checked && !inDuel) ? 'Anonymous Member' : user.email.split('@')[0],
       is_studying: running && pState === 'study',
       live_seconds: base,
       current_subject: packSubject(),
@@ -2444,14 +2467,14 @@ async function syncRoom() {
     }
   }
   const { data } = await sb.from('room_members').select('*');
-  roomRows = (data || []).filter(m => !m.last_active || Date.now() - new Date(m.last_active) < ROOM_STALE); roomAt = Date.now();
+  roomRows = (data || []).filter(m => !m.last_active || Date.now() - new Date(m.last_active) < (m.is_studying ? ROOM_STALE_STUDY : ROOM_STALE)); roomAt = Date.now();
   renderRoom();
 }
 const hms = s => { s = Math.max(0, Math.floor(s)); const p = n => String(n).padStart(2, '0'); return `${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`; };
 function renderRoom() {
   if (!user) return;
   const el = Math.max(0, Math.min(10, (Date.now() - roomAt) / 1000));
-  const secs = m => { if (m.user_id === user.id && (running || base > 0)) return base; const age = m.last_active ? (Date.now() - new Date(m.last_active).getTime()) / 1000 : 0; return (m.live_seconds || 0) + (m.is_studying ? (age > 20 ? Math.min(age, ROOM_STALE / 1000) : el) : 0); };
+  const secs = m => { if (m.user_id === user.id && (running || base > 0)) return base; const age = m.last_active ? (Date.now() - new Date(m.last_active).getTime()) / 1000 : 0; return (m.live_seconds || 0) + (m.is_studying ? (age > 20 ? Math.min(age, ROOM_STALE_STUDY / 1000) : el) : 0); };
   const ds = duelIds();
   const rowH = m => {
     const { sub, cls } = unpackSubject(m.current_subject);
@@ -2562,7 +2585,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.addEventListener('online', () => { status(); refresh(); });
   window.addEventListener('offline', status);
   ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, presenceTouch, { passive: true }));
-  document.addEventListener('visibilitychange', async () => { if (!document.hidden) { await freshAuth(); if (running) tick(); if (inRoom) syncRoom(); duelsPush(); autoSaveForgotten(); checkUpdate(false); if (focusActive) wakeOn(); } });
+  document.addEventListener('visibilitychange', async () => { if (document.hidden) { if (inRoom) syncRoom(); return; } if (!document.hidden) { await freshAuth(); if (running) tick(); if (inRoom) syncRoom(); duelsPush(); autoSaveForgotten(); checkUpdate(false); if (focusActive) wakeOn(); } });
   window.addEventListener('storage', e => { if ((e.key === 'ev_timer_done' || e.key === 'ev_timer_finished_at') && runId && (e.newValue === runId || isStale(runId))) abandon(); });
   checkUpdate(true);
   let session = null, slow = false;
@@ -2584,7 +2607,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 <script src="eduvex-polish.js?v=4"></script>
 <script src="eduvex-library.js?v=8"></script>
 <script src="eduvex-hall.js?v=9"></script>
-<script src="eduvex-lang.js?v=1"></script>
 
 
 </body>
