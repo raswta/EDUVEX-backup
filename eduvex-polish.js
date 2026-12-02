@@ -5,7 +5,7 @@
   if (window.__evPolish) return; window.__evPolish = 1;
 
   /* ---------- 0) Update notice for THIS file (the old "new version" bar only watches index.html) ---------- */
-  var ADDON_BUILD = '2026-11-25.2';
+  var ADDON_BUILD = '2026-12-02.1';
   var selfSrc = (document.currentScript && document.currentScript.src) || '';
   var lastAddChk = 0;
   async function checkAddon(auto) {
@@ -60,13 +60,13 @@ html:not([data-theme]) body .card{background-color:var(--card);border-color:var(
 body .card>h3:first-child,body .card h4{font-size:.95rem;font-weight:800;letter-spacing:-.01em;margin-bottom:.8rem}
 
 /* tabs */
-#tabBar{position:sticky;z-index:30;gap:.5rem;padding:.65rem .2rem;margin:0 -.2rem;background:rgba(10,17,34,.93);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);scrollbar-width:none;scroll-snap-type:x proximity;border-bottom:2px dashed rgba(148,163,184,.25)}
+#tabBar{position:sticky;z-index:30;gap:.35rem;padding:.5rem .2rem;margin:0 -.2rem;background:rgba(10,17,34,.93);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);scrollbar-width:none;scroll-snap-type:x proximity;border-bottom:2px dashed rgba(148,163,184,.25)}
 html[data-theme] #tabBar{background:rgba(var(--s950r),.93)}
 #tabBar::-webkit-scrollbar{display:none}
-body .tab-btn{padding:.5rem 1rem;border:2px solid transparent;border-radius:.7rem;font-weight:700;font-size:.8rem;scroll-snap-align:start;transition:transform .08s,box-shadow .08s}
+body .tab-btn{padding:.3rem .65rem;border:2px solid transparent;border-radius:.6rem;font-weight:700;font-size:.72rem;scroll-snap-align:start;transition:transform .08s,box-shadow .08s}
 body .tab-btn:not(.on){border-color:rgba(148,163,184,.22);background:rgba(15,23,42,.55)}
 body .tab-btn:not(.on):hover{color:#e2e8f0;border-color:rgba(148,163,184,.45)}
-body .tab-btn.on{border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+body .tab-btn.on{border-color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
 
 /* inputs + buttons */
 body .inp{border-width:2px;border-radius:.7rem;padding:.62rem .8rem;min-height:2.7rem}
