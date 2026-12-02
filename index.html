@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261202-1">
+<meta name="build" content="20261202-5">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -30,7 +30,7 @@ body{font-family:Inter,system-ui,sans-serif}
 .card{@apply bg-slate-900 border border-slate-800 rounded-2xl p-5}
 .inp{@apply w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-blue-500}
 .btn{@apply w-full text-white py-2.5 rounded-lg text-sm font-medium transition}
-.tab-btn{@apply px-4 py-2 text-sm font-medium rounded-lg text-slate-400 whitespace-nowrap}
+.tab-btn{@apply px-3 py-1.5 text-xs font-medium rounded-lg text-slate-400 whitespace-nowrap}
 .tab-btn.on{@apply bg-blue-600 text-white}
 .row{@apply flex justify-between items-center bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-xs}
 .lbl{@apply block text-xs text-slate-400 mb-1}
@@ -785,12 +785,15 @@ async function rows(table, cacheOnly) {
       return { data, error };
     };
     let res = await fetchAll();
+    let authOk = true;
     if (!res.error && !res.data.length && r.length) {
-      try { await Promise.race([sb.auth.getSession(), new Promise(x => setTimeout(x, 3000))]); } catch (e) {}
-      await new Promise(x => setTimeout(x, 800));
+      authOk = await freshAuth(true);
+      await new Promise(x => setTimeout(x, 500));
       res = await fetchAll();
     }
-    if (res.error) console.error('load ' + table, res.error); else { r = res.data || []; localStorage.setItem(key, JSON.stringify(r)); }
+    if (res.error) console.error('load ' + table, res.error);
+    else if (!authOk && !res.data.length && r.length) console.warn('empty result with bad session, keeping cached ' + table);
+    else { r = res.data || []; localStorage.setItem(key, JSON.stringify(r)); }
   }
   const all = [...r, ...Q().filter(i => i.table === table && i.row.user_id === user.id).map(i => ({ ...i.row, _local: 1, _qi: Q().indexOf(i) }))];
   if (table !== 'study_tests') return all;
@@ -808,7 +811,22 @@ function delQ(t, i) {
   if (!confirm('Delete this item?')) return;
   const q = Q(); if (q[i] && q[i].table === t) q.splice(i, 1); setQ(q); refresh();
 }
-let refreshSeq = 0, dataLoaded = false;
+let refreshSeq = 0, dataLoaded = false, guardAt = 0;
+async function sessionGuard() {
+  if (!user || !navigator.onLine || Date.now() - guardAt < 60000) return true;
+  guardAt = Date.now();
+  try {
+    const { data, error } = await sb.auth.getUser();
+    if (error || !data || !data.user) {
+      if (error && !/jwt|token|session|unauthor|401|403|not found/i.test((error.message || '') + (error.status || ''))) return true;
+      try { await sb.auth.signOut(); } catch (e) {}
+      alert('Your login expired. Please sign in again. Your data is safe on the server.');
+      location.reload();
+      return false;
+    }
+  } catch (e) { console.error('guard', e); }
+  return true;
+}
 const TABLES = ['study_sessions', 'classes', 'exams', 'exam_grades', 'study_tests'];
 function applyData(got, days) {
   [D.sessions, D.classes, D.exams, D.grades, D.tests] = got; D.days = days;
@@ -835,7 +853,8 @@ async function refresh() {
   const my = ++refreshSeq;
   try {
     await sync(); pushFlush();
-    try { await Promise.race([sb.auth.getSession(), new Promise(x => setTimeout(x, 4000))]); } catch (e) {}
+    try { await Promise.race([freshAuth(), new Promise(x => setTimeout(x, 6000))]); } catch (e) {}
+    if (!await sessionGuard()) return;
     const got = await Promise.all(TABLES.map(t => rows(t)));
     let days; const oldDays = LS('ev_days_' + user.id, []);
     try {
@@ -1371,7 +1390,7 @@ function topicList(v) {
   return [{ t: v, s: 0 }];
 }
 function togglePomo() { pomo = $('pomoOn').checked; $('pomoSet').classList.toggle('hidden', !pomo); pLeft = 0; pState = 'study'; draw(); }
-async function finishTimer(at) {
+async function finishTimer(at, dedupe) {
   const when = at instanceof Date ? at : new Date();
   modal('confirm', 0);
   clearInterval(tInt); running = false; askOpen = false; presenceSecs = 0; modal('presence', 0); localStorage.removeItem('ev_timer');
@@ -1384,7 +1403,11 @@ async function finishTimer(at) {
   localStorage.removeItem('ev_timer');
   ui(); $('swStatus').textContent = 'Finished & Saved!';
   for (const [subject, secs] of parts)
-    if (secs >= 15) { const tp = topicPack(topics, tsg, subject, secs); await save('study_sessions', { subject, duration_minutes: Math.max(1, Math.round(secs / 60)), type: 'stopwatch', created_at: when.toISOString(), ...(tp ? { topic: tp } : {}) }); }
+    if (secs >= 15) {
+      const mins = Math.max(1, Math.round(secs / 60));
+      if (dedupe && D.sessions.some(x => x.type !== 'manual' && x.subject === subject && dayKey(x.created_at) === dayKey(when) && Math.abs((+x.duration_minutes || 0) - mins) <= 1)) continue;
+      const tp = topicPack(topics, tsg, subject, secs); await save('study_sessions', { subject, duration_minutes: mins, type: 'stopwatch', created_at: when.toISOString(), ...(tp ? { topic: tp } : {}) });
+    }
   localStorage.removeItem('ev_timer');
   await leaveRoom();
   await refresh();
@@ -1439,10 +1462,15 @@ async function autoSaveForgotten() {
   if (actAt >= cut.getTime()) return false;
   autoBusy = true;
   try {
+    if (navigator.onLine) {
+      await remotePull();
+      if (!(base > 0)) return false;
+      await refresh();
+    }
     const dKey = toYMD(new Date(actAt - AUTO_HOUR * 3600e3));
     const at = toYMD(new Date(actAt)) === dKey ? new Date(actAt) : new Date(dKey + 'T23:59:00');
     modal('presStop', 0);
-    await finishTimer(at);
+    await finishTimer(at, true);
     $('swStatus').textContent = 'Auto-saved to ' + fmtY(ymd(dKey));
     notify('EDUVEX', 'Your paused stopwatch was saved automatically to ' + fmtY(ymd(dKey)) + '.', 'ev-autosave');
     return true;
