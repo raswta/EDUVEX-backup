@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261201-1">
+<meta name="build" content="20261202-1">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -511,7 +511,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
 <div id="repModal" class="modal"><div class="w-full max-w-3xl max-h-[92vh] flex flex-col gap-3">
   <div class="flex gap-3"><button id="repDl" onclick="downloadPdf()" class="btn bg-blue-600 hover:bg-blue-500"><i class="fa-solid fa-download mr-1"></i> Download PDF</button>
     <button onclick="modal('repModal',0)" class="btn bg-slate-800 hover:bg-slate-700">Close</button></div>
-  <div class="overflow-auto rounded-xl bg-white"><div id="rep" class="rep"></div></div>
+  <div id="repBox" class="overflow-auto rounded-xl bg-white mx-auto max-w-full"><div id="repSizer" style="overflow:hidden"><div id="rep" class="rep" style="transform-origin:0 0"></div></div></div>
 </div></div>
 <div id="presence" class="modal"><div class="card max-w-sm w-full text-center space-y-4">
   <div class="text-amber-400 text-5xl"><i class="fa-solid fa-user-clock"></i></div>
@@ -1809,7 +1809,7 @@ async function openReport() {
     h += '<h2>Study hours per day</h2><canvas id="repC1" width="730" height="260"></canvas>';
     if (tests) h += '<h2>Tests per day</h2><canvas id="repC2" width="730" height="260"></canvas>';
   }
-  $('rep').innerHTML = h; modal('repModal', 1); repName = `EDUVEX-${kind}-${keys[0]}`;
+  $('rep').innerHTML = h; modal('repModal', 1); fitRep(); repName = `EDUVEX-${kind}-${keys[0]}`;
   if (repC1) repC1.destroy(); if (repC2) repC2.destroy(); repC1 = repC2 = null;
   if (kind === 'daily') return;
   const labels = days.map(d => kind === 'weekly' ? [(CAL === 'shamsi' ? DAYSF : DAYSE)[dayIdx(d)], fmt(d)] : kind === 'range' ? fmt(d) : pc(d).d);
@@ -1821,12 +1821,29 @@ async function openReport() {
   if (tests) repC2 = new Chart($('repC2'), { type: 'bar', options: opt('tests', { precision: 0 }),
     data: { labels, datasets: names.filter(n => sub[n].tests).map(n => ({ label: n, backgroundColor: color(n), data: keys.map(k => tst.filter(t => t.subject === n && t.test_date === k).reduce((a, t) => a + +t.count, 0)) })) } });
 }
+function fitRep(reset) {
+  const rep = $('rep'), sz = $('repSizer'), box = $('repBox');
+  if (!rep || !sz || !box) return;
+  rep.style.transform = ''; sz.style.width = ''; sz.style.height = '';
+  if (reset) return;
+  const W = 794, H = rep.offsetHeight || 1;
+  const availW = Math.min(window.innerWidth - 32, 768);
+  const availH = window.innerHeight * 0.92 - 70;
+  const sc = Math.min(1, availW / W, availH / H);
+  if (sc < 1) {
+    rep.style.transform = `scale(${sc})`;
+    sz.style.width = (W * sc) + 'px'; sz.style.height = (H * sc) + 'px';
+  }
+}
+window.addEventListener('resize', () => { if ($('repModal').classList.contains('show')) fitRep(); });
 async function downloadPdf() {
   const btn = $('repDl'), old = btn.innerHTML;
   btn.disabled = true; btn.textContent = 'Preparing...';
   try {
     await Promise.all([loadScript(H2C), loadScript(JSPDF)]);
+    fitRep(true);
     const canvas = await html2canvas($('rep'), { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+    fitRep();
     const pdf = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
     const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), pagePx = Math.floor(canvas.width * ph / pw);
     for (let y = 0, p = 0; y < canvas.height; y += pagePx, p++) {
@@ -1836,7 +1853,7 @@ async function downloadPdf() {
       pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pw, part.height * pw / canvas.width);
     }
     pdf.save(repName + '.pdf');
-  } catch (e) { console.error(e); alert('Could not create the PDF: ' + e.message); }
+  } catch (e) { console.error(e); fitRep(); alert('Could not create the PDF: ' + e.message); }
   btn.disabled = false; btn.innerHTML = old;
 }
 
