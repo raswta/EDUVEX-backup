@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261205-1">
+<meta name="build" content="20261207-1">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -862,6 +862,7 @@ async function refresh() {
     await sync(); pushFlush();
     try { await Promise.race([freshAuth(), new Promise(x => setTimeout(x, 6000))]); } catch (e) {}
     if (!await sessionGuard()) return;
+    await restSync();
     const got = await Promise.all(TABLES.map(t => rows(t)));
     let days; const oldDays = LS('ev_days_' + user.id, []);
     try {
@@ -1091,6 +1092,25 @@ setInterval(() => { if (user) renderGoal(); }, 30000);
 
 // ---------- Streak ----------
 const restDay = () => { const v = localStorage.getItem('ev_restday'); return v === null || v === '' ? -1 : +v; };
+
+let restAt = 0;
+async function restSave(v) {
+  if (!user || !navigator.onLine) return;
+  const { data, error } = await sb.auth.updateUser({ data: { rest_day: +v } });
+  if (error) console.error('rest save', error); else if (data && data.user) user = data.user;
+}
+async function restSync() {
+  if (!user || !navigator.onLine || Date.now() - restAt < 30000) return;
+  restAt = Date.now();
+  try {
+    const { data } = await sb.auth.getUser();
+    if (data && data.user) user = data.user;
+    const m = user.user_metadata || {};
+    if (m.rest_day !== undefined && m.rest_day !== null) {
+      if (String(m.rest_day) !== String(restDay())) { localStorage.setItem('ev_restday', String(m.rest_day)); lastLB = -1; renderStreak(); }
+    } else if (localStorage.getItem('ev_restday') !== null) await restSave(restDay());
+  } catch (e) { console.error('restSync', e); }
+}
 function fireState() {
   const todayKey = dayKey(new Date()), rest = restDay(), cutK = toYMD(addDays(winStart(), 1)), m = {};
   (D.days || []).forEach(r => { if (r.day < cutK) m[r.day] = +r.minutes || 0; });
@@ -1133,7 +1153,7 @@ function renderStreak() {
   $('streakNum').textContent = f.cur;
   $('streakBtn').className = 'w-24 shrink-0 rounded-2xl border bg-slate-900 flex flex-col items-center justify-center py-2 transition ' + (f.blaze ? 'border-orange-500/60 fire-glow' : f.studiedToday ? 'border-amber-500/40' : 'border-slate-800');
   checkStreakPerks(); renderThemes();
-  if (f.cur !== lastLB) { lastLB = f.cur; pushStreak(f.cur); }
+  if (f.cur !== lastLB && dataLoaded) { lastLB = f.cur; pushStreak(f.cur); }
 }
 const THEMES = { blue: '#3b82f6', pink: '#c2678f', purple: '#8e6cc9', green: '#4f9d78' };
 function renderThemes() {
@@ -1162,7 +1182,7 @@ function openStreak() {
   $('restDay').value = String(restDay());
   modal('streakModal', 1);
 }
-function setRestDay() { localStorage.setItem('ev_restday', $('restDay').value); renderStreak(); openStreak(); }
+function setRestDay() { const v = $('restDay').value; localStorage.setItem('ev_restday', v); restSave(v); lastLB = -1; renderStreak(); openStreak(); }
 
 // ---------- Focus mode ----------
 async function wakeOn() { try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
@@ -2690,7 +2710,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 <script src="eduvex-polish.js?v=4"></script>
 <script src="eduvex-library.js?v=8"></script>
-<script src="eduvex-hall.js?v=9"></script>
+<script src="eduvex-hall.js?v=10"></script>
 
 
 </body>
