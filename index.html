@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261207-1">
+<meta name="build" content="20261207-2">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -434,7 +434,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
   <div class="text-xs text-slate-400">Best streak: <b id="streakBest" class="text-slate-200">0</b> days</div>
   <div class="text-left">
     <label class="lbl">Day off (rest day)</label>
-    <select id="restDay" onchange="setRestDay()" class="inp"></select>
+    <span class="block text-[11px] text-slate-400 mb-1">This week</span><select id="restDay" onchange="setRestDay(0)" class="inp"></select><span class="block text-[11px] text-slate-400 mt-2 mb-1">Next week</span><select id="restDayNext" onchange="setRestDay(1)" class="inp"></select>
     <p class="text-[11px] text-slate-500 mt-2">On your day off, not studying (or not reaching your goal) will not break the streak. If you study that day it still counts. When you reach your daily goal, the character glows.</p>
   </div>
   <button onclick="modal('streakModal',0)" class="btn bg-blue-600 hover:bg-blue-500">Got it!</button>
@@ -1091,12 +1091,18 @@ function renderGoal() {
 setInterval(() => { if (user) renderGoal(); }, 30000);
 
 // ---------- Streak ----------
-const restDay = () => { const v = localStorage.getItem('ev_restday'); return v === null || v === '' ? -1 : +v; };
-
+const restMap = () => LS('ev_restmap', {});
+const restDefault = () => { const v = localStorage.getItem('ev_restday'); return v === null || v === '' ? -1 : +v; };
+const restFor = d => { const m = restMap(), k = wkKey(d); return k in m ? +m[k] : restDefault(); };
+const restDay = () => restFor(logicalNow());
+const restSetLocal = m => localStorage.setItem('ev_restmap', JSON.stringify(m));
+const rj = o => JSON.stringify(Object.entries(o || {}).sort());
 let restAt = 0;
-async function restSave(v) {
+async function restSave() {
   if (!user || !navigator.onLine) return;
-  const { data, error } = await sb.auth.updateUser({ data: { rest_day: +v } });
+  const cut = toYMD(addDays(weekStart(logicalNow()), -140)), m = restMap();
+  Object.keys(m).forEach(k => { if (k < cut) delete m[k]; }); restSetLocal(m);
+  const { data, error } = await sb.auth.updateUser({ data: { rest_map: m, rest_day: restDefault() } });
   if (error) console.error('rest save', error); else if (data && data.user) user = data.user;
 }
 async function restSync() {
@@ -1105,11 +1111,24 @@ async function restSync() {
   try {
     const { data } = await sb.auth.getUser();
     if (data && data.user) user = data.user;
-    const m = user.user_metadata || {};
-    if (m.rest_day !== undefined && m.rest_day !== null) {
-      if (String(m.rest_day) !== String(restDay())) { localStorage.setItem('ev_restday', String(m.rest_day)); lastLB = -1; renderStreak(); }
-    } else if (localStorage.getItem('ev_restday') !== null) await restSave(restDay());
+    const md = user.user_metadata || {}; let ch = false;
+    if (md.rest_map && typeof md.rest_map === 'object' && rj(md.rest_map) !== rj(restMap())) { restSetLocal(md.rest_map); ch = true; }
+    if (md.rest_day !== undefined && md.rest_day !== null && String(md.rest_day) !== String(restDefault())) { localStorage.setItem('ev_restday', String(md.rest_day)); ch = true; }
+    if (ch) { lastLB = -1; renderStreak(); }
+    else if (md.rest_map === undefined && md.rest_day === undefined && (localStorage.getItem('ev_restday') !== null || Object.keys(restMap()).length)) await restSave();
   } catch (e) { console.error('restSync', e); }
+}
+function restFill() {
+  const names = CAL === 'shamsi' ? DAYSF : DAYSE, ws = weekStart(logicalNow()), today = logicalNow(); today.setHours(0, 0, 0, 0);
+  [0, 1].forEach(w => {
+    const el = $(w ? 'restDayNext' : 'restDay'); if (!el) return;
+    const wk = addDays(ws, 7 * w), cur = restFor(wk);
+    el.innerHTML = '<option value="-1">No day off</option>' + names.map((n, i) => {
+      const gd = (i + 6) % 7, past = !w && addDays(wk, i) < today && gd !== cur;
+      return '<option value="' + gd + '"' + (past ? ' disabled' : '') + '>' + n + (past ? ' (passed)' : '') + '</option>';
+    }).join('');
+    el.value = String(cur);
+  });
 }
 function fireState() {
   const todayKey = dayKey(new Date()), rest = restDay(), cutK = toYMD(addDays(winStart(), 1)), m = {};
@@ -1123,7 +1142,7 @@ function fireState() {
     const k = toYMD(d), st = m[k] || 0, mins = st > 0 ? st + classMins(d) : 0;
     const need = cur >= 7 ? 300 : cur >= 2 ? 180 : 0;
     if (mins > need) { cur++; best = Math.max(best, cur); }
-    else if (k !== todayKey && d.getDay() !== rest) cur = 0;
+    else if (k !== todayKey && d.getDay() !== restFor(d)) cur = 0;
   }
   const days = { [todayKey]: (m[todayKey] || 0) > 0 || running || base > 0 };
   const t0 = dayStart();
@@ -1178,11 +1197,10 @@ function openStreak() {
   $('streakNote').textContent = f.blaze ? 'You reached your goal today. Your character is glowing!'
     : f.studiedToday ? 'You studied today. Reach your daily goal to make your character glow.'
     : restDay() === logicalNow().getDay() ? 'Today is your day off. Your streak is safe.' : 'Start studying to cheer your character up.';
-  $('restDay').innerHTML = '<option value="-1">No day off</option>' + names.map((n, i) => `<option value="${(i + 6) % 7}">${n}</option>`).join('');
-  $('restDay').value = String(restDay());
+  restFill();
   modal('streakModal', 1);
 }
-function setRestDay() { const v = $('restDay').value; localStorage.setItem('ev_restday', v); restSave(v); lastLB = -1; renderStreak(); openStreak(); }
+function setRestDay(w) { const el = $(w ? 'restDayNext' : 'restDay'), m = restMap(); m[wkKey(addDays(weekStart(logicalNow()), 7 * (+w || 0)))] = +el.value; restSetLocal(m); restSave(); lastLB = -1; renderStreak(); openStreak(); }
 
 // ---------- Focus mode ----------
 async function wakeOn() { try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
