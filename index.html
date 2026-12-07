@@ -1,60 +1,65 @@
-<!DOCTYPE html>
-<html lang="en" class="dark">
-<head>
+<!DOCTYPE html><html lang="en" class="dark">
+<meta <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261205-1">
-<link rel="icon" type="image/png" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
+name="viewport" content="width=device-width, initial-scale=1.0">
+icon" type="image/png" href="icon.png">
+<l<title>EDUVEX - Live Study Planner</title>
+<meta name="build" content="20261207-1">
+<link rel=
+"ink rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f172a">
 <style>
-body{background:#020617;color:#e2e8f0;margin:0}
+set:0;z-index:100;display:flex;flex-direction:cbody{background:#020617;color:#e2e8f0;margin:0}
 .hidden{display:none}
 .modal{display:none}
 .modal.show{display:flex}
-#boot{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:#020617;color:#94a3b8;font:600 14px system-ui,sans-serif}
+#boot{position:fixed;i
+nolumn;gap:12px;align-items:center;justify-content:center;background:#020617;color:#94a3b8;font:600 14px system-ui,sans-serif}
 #boot b{font-size:26px;letter-spacing:.04em;color:#e2e8f0}
 </style>
-<meta name="mobile-web-app-capable" content="yes">
+app-status-bar-style" content="black-translucent"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="EDUVEX">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web
+-
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<style type="text/tailwindcss">
+w-full text-white py-2.5 rounde<style type="text/tailwindcss">
 body{font-family:Inter,system-ui,sans-serif}
 .card{@apply bg-slate-900 border border-slate-800 rounded-2xl p-5}
 .inp{@apply w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-blue-500}
-.btn{@apply w-full text-white py-2.5 rounded-lg text-sm font-medium transition}
+.btn{@apply
+ d-lg text-sm font-medium transition}
 .tab-btn{@apply px-3 py-1.5 text-xs font-medium rounded-lg text-slate-400 whitespace-nowrap}
 .tab-btn.on{@apply bg-blue-600 text-white}
 .row{@apply flex justify-between items-center bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-xs}
 .lbl{@apply block text-xs text-slate-400 mb-1}
-.modal{display:none;@apply fixed inset-0 bg-slate-950/80 z-50 items-center justify-center p-4}
+width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 14px}
+.rep th{background:#eef2.modal{display:none;@apply fixed inset-0 bg-slate-950/80 z-50 items-center justify-center p-4}
 .modal.show{display:flex}
 .rep{background:#fff;color:#0f172a;font-family:Inter,system-ui,sans-serif;width:794px;padding:32px}
 .rep h1{font-size:22px;font-weight:700}
 .rep h2{font-size:14px;font-weight:700;margin:16px 0 4px}
-.rep table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 14px}
-.rep th{background:#eef2ff;text-align:left;padding:6px 8px;font-weight:600}
+.rep table
+{ff;text-align:left;padding:6px 8px;font-weight:600}
 .rep td{border-bottom:1px solid #e2e8f0;padding:6px 8px;vertical-align:top}
 .rep .box{flex:1;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px}
 .rep .box b{display:block;font-size:20px}
 .fire-off{color:#475569}
 .fire-on{color:#f59e0b;filter:drop-shadow(0 0 4px rgba(245,158,11,.55))}
 .fire-blaze{color:#f97316;animation:blaze .8s ease-in-out infinite alternate}
-@keyframes blaze{0%{transform:scale(1) rotate(-3deg);filter:drop-shadow(0 0 6px #f97316) drop-shadow(0 0 14px #ef4444)}100%{transform:scale(1.28) rotate(3deg);filter:drop-shadow(0 0 14px #fbbf24) drop-shadow(0 0 30px #ef4444)}}
+lock{--w:min(11.5vw,9.5rem);--h:calc(var(--w)*1.45);display:flex;align-items:center;justify-content:center;gap:min(1vw,.6rem)}
+#focusClock.nosec{--w:min(17vw,13.5rem)}
+#focusClock .fl{position:relative;width:var(--w);height:var@keyframes blaze{0%{transform:scale(1) rotate(-3deg);filter:drop-shadow(0 0 6px #f97316) drop-shadow(0 0 14px #ef4444)}100%{transform:scale(1.28) rotate(3deg);filter:drop-shadow(0 0 14px #fbbf24) drop-shadow(0 0 30px #ef4444)}}
 .fire-glow{animation:glowbox 1.2s ease-in-out infinite alternate}
 @keyframes glowbox{from{box-shadow:0 0 6px rgba(249,115,22,.35)}to{box-shadow:0 0 22px rgba(239,68,68,.65)}}
 </style>
 <style>
-#focusClock{--w:min(11.5vw,9.5rem);--h:calc(var(--w)*1.45);display:flex;align-items:center;justify-content:center;gap:min(1vw,.6rem)}
-#focusClock.nosec{--w:min(17vw,13.5rem)}
-#focusClock .fl{position:relative;width:var(--w);height:var(--h);perspective:700px;font:700 calc(var(--w)*1.15)/var(--h) ui-monospace,Menlo,Consolas,monospace;color:#f1f5f9}
+#focus
+C(--h);perspective:700px;font:700 calc(var(--w)*1.15)/var(--h) ui-monospace,Menlo,Consolas,monospace;color:#f1f5f9}
 #focusClock .fl>div{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:#1e293b;text-align:center;backface-visibility:hidden}
 #focusClock .fl .t{top:0;border-radius:10px 10px 0 0;border-bottom:1px solid #020617}
 #focusClock .fl .b{bottom:0;border-radius:0 0 10px 10px}
@@ -62,15 +67,16 @@ body{font-family:Inter,system-ui,sans-serif}
 #focusClock .fl .b span{position:relative;top:-100%}
 #focusClock .fl .ft{transform-origin:bottom;animation:ftA .22s ease-in forwards;z-index:2}
 #focusClock .fl .fb{transform-origin:top;transform:rotateX(90deg);animation:fbA .22s .22s ease-out forwards;z-index:2}
-@keyframes ftA{to{transform:rotateX(-90deg)}}@keyframes fbA{to{transform:rotateX(0)}}
+20;--s900r:23,17,38}
+html[data-theme="green"]{--a3:#8fc4a8;--a4:#66ad88;--a5:#3f8262;@keyframes ftA{to{transform:rotateX(-90deg)}}@keyframes fbA{to{transform:rotateX(0)}}
 #focusClock.nosec .sec{display:none}
 #focusClock .fc{width:calc(var(--w)*.32);display:flex;align-items:center;justify-content:center;font:700 calc(var(--w)*.9)/1 ui-monospace,monospace;color:#475569}
 </style>
 <style>
 html[data-theme]{--bgc:#0f172a}
 html[data-theme="pink"]{--a3:#d79ab5;--a4:#c9759a;--a5:#a14f73;--a6:#8a3d5f;--a7:#6f2f4a;--ar:161,79,115;--s950:#12080d;--s900:#1f0f18;--s800:#2e1824;--s700:#3d2231;--sb:#33192a;--s950r:18,8,13;--s900r:31,15,24}
-html[data-theme="purple"]{--a3:#b8a0e0;--a4:#9a7fd0;--a5:#7556b3;--a6:#5f4396;--a7:#4a3378;--ar:117,86,179;--s950:#0d0914;--s900:#171126;--s800:#231b38;--s700:#302648;--sb:#2a2142;--s950r:13,9,20;--s900r:23,17,38}
-html[data-theme="green"]{--a3:#8fc4a8;--a4:#66ad88;--a5:#3f8262;--a6:#2f6b4f;--a7:#245640;--ar:63,130,98;--s950:#08100c;--s900:#0f1d16;--s800:#182a21;--s700:#22392d;--sb:#1d3128;--s950r:8,16,12;--s900r:15,29,22}
+html[data-theme="purple"]{--a3:#b8a0e0;--a4:#9a7fd0;--a5:#7556b3;--a6:#5f4396;--a7:#4a3378;--ar:117,86,179;--s950:#0d0914;--s900:#171126;--s800:#231b38;--s700:#302648;--sb:#2a2142;--s950r:13,9
+,--a6:#2f6b4f;--a7:#245640;--ar:63,130,98;--s950:#08100c;--s900:#0f1d16;--s800:#182a21;--s700:#22392d;--sb:#1d3128;--s950r:8,16,12;--s900r:15,29,22}
 html[data-theme] .bg-slate-950,html[data-theme] .inp{background-color:var(--s950)!important}
 html[data-theme] .bg-slate-900,html[data-theme] .card{background-color:var(--s900)!important}
 html[data-theme] .bg-slate-800{background-color:var(--s800)!important}
@@ -79,15 +85,16 @@ html[data-theme] .bg-slate-950\/80{background-color:rgba(var(--s950r),.8)!import
 html[data-theme] .bg-slate-900\/70{background-color:rgba(var(--s900r),.7)!important}
 html[data-theme] .border-slate-800,html[data-theme] .card,html[data-theme] .inp{border-color:var(--sb)!important}
 html[data-theme] .text-blue-300{color:var(--a3)!important}
-html[data-theme] .text-blue-400,html[data-theme] .text-blue-500,html[data-theme] .text-blue-700,html[data-theme] .text-violet-300{color:var(--a4)!important}
+ckground-color:rgba(var(--ar),.1)!important}
+html[data-theme] .border-blue-500,html[data-theme] .inp:focus{border-color:var(--a5)!important}
+html[data-themehtml[data-theme] .text-blue-400,html[data-theme] .text-blue-500,html[data-theme] .text-blue-700,html[data-theme] .text-violet-300{color:var(--a4)!important}
 html[data-theme] .bg-blue-600,html[data-theme] .bg-indigo-600{background-color:var(--a6)!important}
 html[data-theme] .bg-blue-500,html[data-theme] .hover\:bg-blue-500:hover,html[data-theme] .hover\:bg-blue-600:hover,html[data-theme] .hover\:bg-indigo-500:hover{background-color:var(--a5)!important}
 html[data-theme] .bg-blue-600\/20,html[data-theme] .bg-violet-600\/20{background-color:rgba(var(--ar),.2)!important}
 html[data-theme] .hover\:bg-blue-600\/30:hover,html[data-theme] .hover\:bg-violet-600\/30:hover{background-color:rgba(var(--ar),.3)!important}
 html[data-theme] .bg-blue-500\/15{background-color:rgba(var(--ar),.15)!important}
-html[data-theme] .bg-blue-500\/10{background-color:rgba(var(--ar),.1)!important}
-html[data-theme] .border-blue-500,html[data-theme] .inp:focus{border-color:var(--a5)!important}
-html[data-theme] .border-blue-500\/40{border-color:rgba(var(--ar),.4)!important}
+html[data-theme] .bg-blue-500\/10{b
+a] .border-blue-500\/40{border-color:rgba(var(--ar),.4)!important}
 html[data-theme] .border-blue-500\/30{border-color:rgba(var(--ar),.3)!important}
 html[data-theme] .from-blue-400,html[data-theme] .from-blue-500,html[data-theme] .from-blue-600,html[data-theme] .hover\:from-blue-500:hover{--tw-gradient-from:var(--a5)!important}
 html[data-theme] .to-indigo-500,html[data-theme] .to-indigo-600,html[data-theme] .to-violet-500,html[data-theme] .hover\:to-indigo-500:hover{--tw-gradient-to:var(--a7)!important}
@@ -96,7 +103,10 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
 .gd summary{cursor:pointer;list-style:none;padding:10px 12px;font-weight:600;color:#e2e8f0;display:flex;align-items:center;gap:8px;font-size:12px}
 .gd summary::-webkit-details-marker{display:none}
 .gd summary::after{content:"\f078";font-family:"Font Awesome 6 Free";font-weight:900;margin-left:auto;font-size:10px;color:#64748b;transition:transform .2s}
-.gd[open] summary::after{transform:rotate(180deg)}
+e</button>
+</div>
+
+<header class="bg-slate-900 bor.gd[open] summary::after{transform:rotate(180deg)}
 .gd>div{padding:0 12px 12px;display:flex;flex-direction:column;gap:6px}
 .emp{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:14px 10px;color:#94a3b8;font-size:11px}
 .emp i{font-size:20px;color:#475569}
@@ -109,10 +119,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
 <div id="boot"><b>EDUVEX</b><span>Loading…</span></div>
 
 <div id="updBar" class="hidden flex fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] bg-blue-600 text-white text-sm rounded-xl shadow-lg px-4 py-3 items-center gap-3">
-  <span>A new version is ready</span><button onclick="applyUpdate()" class="bg-white text-blue-700 font-semibold px-3 py-1 rounded-lg">Update</button>
-</div>
-
-<header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-40 px-4 py-3 flex justify-between items-center">
+  <span>A new version is ready</span><button onclick="applyUpdate()" class="bg-white text-blue-700 font-semibold px-3 py-1 rounded-lg">Upda
+tder-b border-slate-800 sticky top-0 z-40 px-4 py-3 flex justify-between items-center">
   <div class="flex items-center gap-3">
     <span class="text-xl font-bold bg-gradient-to-r from-blue-400 to-indigo-500 bg-clip-text text-transparent">EDUVEX</span>
   </div>
@@ -122,7 +130,10 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     <button onclick="modal('install',1)" class="bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 px-3 py-1.5 rounded-lg text-xs font-medium"><i class="fa-solid fa-mobile-screen-button mr-1"></i> Add App</button>
     <button onclick="focusOn()" class="p-2 rounded-lg bg-violet-600/20 text-violet-300 hover:bg-violet-600/30" title="Focus mode"><i class="fa-solid fa-expand"></i></button>
     <button onclick="modal('guide',1)" class="p-2 rounded-lg bg-blue-600/20 text-blue-400 hover:bg-blue-600/30"><i class="fa-solid fa-lightbulb"></i></button>
-    <button onclick="modal('settings',1);renderSubjects()" class="p-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700" title="Settings"><i class="fa-solid fa-gear"></i></button>
+retch">
+  <div class="card !p-3 space-y-2 flex-1 min-w-0">
+    <div class="flex flex-wrap justify-between items-center gap-2 text-xs">
+      <div class="flex flex-wrap items-center gap-2"    <button onclick="modal('settings',1);renderSubjects()" class="p-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700" title="Settings"><i class="fa-solid fa-gear"></i></button>
   </div>
 </header>
 
@@ -143,10 +154,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
 
 <div id="app" class="hidden space-y-6">
 
-  <div class="flex gap-3 items-stretch">
-  <div class="card !p-3 space-y-2 flex-1 min-w-0">
-    <div class="flex flex-wrap justify-between items-center gap-2 text-xs">
-      <div class="flex flex-wrap items-center gap-2">
+  <div class="flex gap-3 items-s
+t>
         <select id="goalType" class="bg-slate-950 border border-slate-800 rounded px-2 py-1">
           <option value="daily">Daily Goal:</option><option value="weekly">Weekly Goal:</option>
         </select>
@@ -168,7 +177,14 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
   <div id="duelBar" class="hidden space-y-2"></div>
 
   <div id="remBar" class="hidden card !p-3 flex items-center justify-between gap-3 border-blue-500/40">
-    <div class="min-w-0"><div class="text-[10px] text-blue-300"><i class="fa-solid fa-mobile-screen mr-1"></i> Stopwatch on another device</div><div class="flex items-baseline gap-2"><span id="remTime" class="font-mono text-xl font-bold">00:00:00</span><span id="remSub" class="text-[11px] text-slate-400 truncate"></span></div></div>
+a-t="chartsTab" onclick="tab('chartsTab')">Charts &amp; Grades</button>
+    <button class="tab-btn" data-t="todoTab" onclick="tab('todoTab')">To-Do</button>
+    <button class="tab-btn" data-t="moreTab" onclick="tab('moreTab')">More</button>
+  </div>
+
+  <!-- TIMER -->
+  <div id="timerTab" class="tab space-y-6">
+    <div class="grid m    <div class="min-w-0"><div class="text-[10px] text-blue-300"><i class="fa-solid fa-mobile-screen mr-1"></i> Stopwatch on another device</div><div class="flex items-baseline gap-2"><span id="remTime" class="font-mono text-xl font-bold">00:00:00</span><span id="remSub" class="text-[11px] text-slate-400 truncate"></span></div></div>
     <div class="flex gap-2 shrink-0"><button id="remPause" onclick="remToggle()" class="btn bg-blue-600 hover:bg-blue-500 !py-1.5 !px-3 text-xs"></button><button onclick="remFinish()" class="btn bg-emerald-600 hover:bg-emerald-500 !py-1.5 !px-3 text-xs"><i class="fa-solid fa-check mr-1"></i> Finish</button></div>
   </div>
 
@@ -177,14 +193,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     <button class="tab-btn" data-t="plannerTab" onclick="tab('plannerTab')">Exams &amp; Classes</button>
     <button class="tab-btn" data-t="testsTab" onclick="tab('testsTab')">Tests</button>
     <button class="tab-btn" data-t="roomTab" onclick="tab('roomTab')"><span class="flex items-center gap-1.5">Study Room <span class="flex h-2 w-2 relative"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span></span></button>
-    <button class="tab-btn" data-t="chartsTab" onclick="tab('chartsTab')">Charts &amp; Grades</button>
-    <button class="tab-btn" data-t="todoTab" onclick="tab('todoTab')">To-Do</button>
-    <button class="tab-btn" data-t="moreTab" onclick="tab('moreTab')">More</button>
-  </div>
-
-  <!-- TIMER -->
-  <div id="timerTab" class="tab space-y-6">
-    <div class="grid md:grid-cols-2 gap-6">
+    <button class="tab-btn" da
+td:grid-cols-2 gap-6">
       <div class="card">
         <div class="flex justify-between items-center mb-3">
           <h3 class="text-sm font-semibold text-slate-400"><i class="fa-solid fa-stopwatch text-blue-500 mr-1"></i> General Study Timer</h3>
@@ -207,7 +217,11 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
         <div id="swBreak" class="text-xs text-slate-400 space-y-1 mb-3"></div>
         <div class="flex gap-2">
           <button id="startBtn" onclick="toggleTimer()" class="btn bg-blue-500 hover:bg-blue-600 flex-1">Start</button>
-          <button id="finishBtn" onclick="modal('confirm',1)" disabled class="btn bg-slate-800 text-slate-500 flex-1">Finish &amp; Save</button>
+tton>
+      <div id="examsList" class="space-y-3 max-h-96 overflow-y-auto"></div>
+    </div>
+    <div class="card space-y-3">
+      <h3 class="t          <button id="finishBtn" onclick="modal('confirm',1)" disabled class="btn bg-slate-800 text-slate-500 flex-1">Finish &amp; Save</button>
         </div>
       </div>
       <div class="card space-y-3">
@@ -232,11 +246,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
       <select id="exSubject" class="inp"></select>
       <div id="exDate" class="grid grid-cols-3 gap-2"></div>
       <textarea id="exTopics" placeholder="Topics" class="inp"></textarea>
-      <button onclick="saveExam()" class="btn bg-blue-600 hover:bg-blue-500">Add Exam</button>
-      <div id="examsList" class="space-y-3 max-h-96 overflow-y-auto"></div>
-    </div>
-    <div class="card space-y-3">
-      <h3 class="text-sm font-semibold text-slate-400">Weekly Classes</h3>
+      <button onclick="saveExam()" class="btn bg-blue-600 hover:bg-blue-500">Add Exam</b
+uext-sm font-semibold text-slate-400">Weekly Classes</h3>
       <p class="text-[11px] text-slate-500">Classes repeat every week. If a class time changes, edit it (pen): the change counts from this week on and past weeks keep their old time.</p>
       <input id="clTitle" placeholder="Class title" class="inp">
       <select id="clSubject" class="inp"></select>
@@ -265,7 +276,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
       <div class="flex flex-wrap gap-2 items-center justify-between">
         <h3 class="text-sm font-semibold text-slate-400">Tests chart</h3>
         <select id="testView" onchange="renderTestsChart()" class="bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs">
-          <option value="daily">Daily (by subject)</option><option value="weekly">Weekly (day by day)</option></select>
+font-semibold text-slate-400">Active Members</h4>
+        <button onclick="syncRoom();loadLB();duelsLoad()" class="bg-s          <option value="daily">Daily (by subject)</option><option value="weekly">Weekly (day by day)</option></select>
       </div>
       <div id="testsSum" class="text-xs text-blue-400 font-mono"></div>
       <div class="relative h-[260px]"><canvas id="testsChart"></canvas></div>
@@ -289,8 +301,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
       </div>
     </div>
     <div class="card">
-      <div class="flex justify-between items-center mb-3"><h4 class="text-sm font-semibold text-slate-400">Active Members</h4>
-        <button onclick="syncRoom();loadLB();duelsLoad()" class="bg-slate-800 px-3 py-1 rounded-lg text-xs"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
+      <div class="flex justify-between items-center mb-3"><h4 class="text-sm
+ late-800 px-3 py-1 rounded-lg text-xs"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
       <div id="roomDuels" class="mb-3 space-y-2"></div>
       <div id="roomList" class="space-y-2"></div>
     </div>
@@ -330,7 +342,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
   <!-- CHARTS -->
   <div id="chartsTab" class="tab hidden space-y-6">
     <div class="card !p-4 flex flex-wrap gap-3 items-center text-xs">
-      <span class="font-medium">Review Archive:</span>
+></div><div class="card md:col-span-2"><h3 class="text      <span class="font-medium">Review Archive:</span>
       <select id="weekSel" onchange="renderCharts()" class="bg-slate-950 border border-slate-800 rounded px-2 py-1"></select>
       <select id="monthSel" onchange="renderCharts()" class="bg-slate-950 border border-slate-800 rounded px-2 py-1"></select>
       <span id="monthRange" class="text-blue-400 font-mono"></span>
@@ -353,7 +365,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     </div>
     <div class="grid md:grid-cols-2 gap-6">
       <div class="card"><h3 class="text-sm font-semibold text-slate-400 mb-2">Weekly (Saturday to Friday)</h3><div class="relative h-[260px]"><canvas id="weeklyChart"></canvas></div></div>
-      <div class="card"><h3 class="text-sm font-semibold text-slate-400 mb-2">Monthly (day by day)</h3><div class="relative h-[260px]"><canvas id="monthlyChart"></canvas></div></div><div class="card md:col-span-2"><h3 class="text-sm font-semibold text-slate-400 mb-2">Exams chart (% per subject &amp; total)</h3><div class="overflow-x-auto"><div id="examWrap" class="relative h-[320px]"><canvas id="examChart"></canvas></div></div><div id="gradeSum" class="mt-3 space-y-2"></div></div>
+      <div class="card"><h3 class="text-sm font-semibold text-slate-400 mb-2">Monthly (day by day)</h3><div class="relative h-[260px]"><canvas id="monthlyChart"></canvas></di
+v-sm font-semibold text-slate-400 mb-2">Exams chart (% per subject &amp; total)</h3><div class="overflow-x-auto"><div id="examWrap" class="relative h-[320px]"><canvas id="examChart"></canvas></div></div><div id="gradeSum" class="mt-3 space-y-2"></div></div>
     </div>
   </div>
 
@@ -381,7 +394,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
         <div id="repPerBox"><label class="lbl">Period</label><select id="repPeriod" class="inp"></select></div>
         <div id="repRangeBox" class="hidden col-span-2"><label class="lbl">From → To</label><div class="space-y-2"><div class="flex items-center gap-2"><span class="text-[11px] text-slate-400 w-9 shrink-0">From</span><div id="repFrom" class="grid grid-cols-3 gap-1.5 flex-1"></div></div><div class="flex items-center gap-2"><span class="text-[11px] text-slate-400 w-9 shrink-0">To</span><div id="repTo" class="grid grid-cols-3 gap-1.5 flex-1"></div></div></div></div>
       </div>
-      <label class="flex items-center gap-2 text-xs cursor-pointer"><input type="checkbox" id="repClasses" checked> Include classes in hours and charts</label>
+us" class="hidden fixed inset-0 z-[45] bg-slate-950 flex flex-col items-center justify-center p-3 sm:p-6 gap-6 sm:gap-8">
+  <div class="flex flex-wrap items-ce      <label class="flex items-center gap-2 text-xs cursor-pointer"><input type="checkbox" id="repClasses" checked> Include classes in hours and charts</label>
       <label id="repTodoBox" class="hidden flex items-center gap-2 text-xs cursor-pointer"><input type="checkbox" id="repTodo"> Include today's to-do list</label>
       <button onclick="openReport()" class="btn bg-blue-600 hover:bg-blue-500"><i class="fa-solid fa-eye mr-1"></i> Preview summary</button>
     </div>
@@ -409,8 +423,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
   Made by <a href="https://raswta.carrd.co" target="_blank" class="text-blue-400 font-semibold">raswta</a> · v7
 </footer>
 
-<div id="focus" class="hidden fixed inset-0 z-[45] bg-slate-950 flex flex-col items-center justify-center p-3 sm:p-6 gap-6 sm:gap-8">
-  <div class="flex flex-wrap items-center justify-center gap-6 sm:gap-8 w-full">
+<div id="fo
+cnter justify-center gap-6 sm:gap-8 w-full">
     <div id="focusClock"></div>
     <div id="focusRoomBox" class="w-56 max-w-full bg-slate-900/70 border border-slate-800 rounded-2xl p-3">
       <div class="text-[11px] text-slate-400 mb-2 flex items-center gap-1.5"><i class="fa-solid fa-users"></i> Study Room</div>
@@ -434,7 +448,9 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
   <div class="text-xs text-slate-400">Best streak: <b id="streakBest" class="text-slate-200">0</b> days</div>
   <div class="text-left">
     <label class="lbl">Day off (rest day)</label>
-    <select id="restDay" onchange="setRestDay()" class="inp"></select>
+-paper-plane mr-1"></i> Send test notification</button>
+  </div>
+  <di    <select id="restDay" onchange="setRestDay()" class="inp"></select>
     <p class="text-[11px] text-slate-500 mt-2">On your day off, not studying (or not reaching your goal) will not break the streak. If you study that day it still counts. When you reach your daily goal, the character glows.</p>
   </div>
   <button onclick="modal('streakModal',0)" class="btn bg-blue-600 hover:bg-blue-500">Got it!</button>
@@ -462,9 +478,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     <button id="pushBtn" onclick="pushToggle()" class="btn"></button>
     <p class="text-[11px] text-slate-500 mt-2">If you forget the stopwatch is running, you get a message after 10 minutes and again after 30 minutes. You also get a nudge at 10:00 AM if you have not started studying yet, and when you rest for more than an hour.</p>
     <p id="pushInfo" class="text-[11px] text-slate-400 mt-2"></p>
-    <button onclick="pushTest()" class="btn bg-slate-800 hover:bg-slate-700 mt-2"><i class="fa-solid fa-paper-plane mr-1"></i> Send test notification</button>
-  </div>
-  <div>
+    <button onclick="pushTest()" class="btn bg-slate-800 hover:bg-slate-700 mt-2"><i class="fa-solid f
+av>
     <p class="lbl"><i class="fa-solid fa-key mr-1"></i> Change password</p>
     <div class="space-y-2">
       <div class="relative"><input id="cpOld" type="password" class="inp !pr-9" placeholder="Current password" autocomplete="current-password"><button type="button" onclick="togglePw('cpOld',this)" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 px-1" title="Show / hide"><i class="fa-solid fa-eye"></i></button></div>
@@ -488,7 +503,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
   <button onclick="modal('offInfo',0)" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
   <h3 class="text-base font-bold text-blue-400">Connection Status Info</h3>
   <p class="text-xs text-slate-300 leading-relaxed">When you are <b>Offline</b> you cannot join the live study room, but your sessions, timers and manual entries are saved on this device. As soon as you reconnect, everything syncs to your account automatically.</p>
-  <button onclick="modal('offInfo',0)" class="btn bg-blue-600 hover:bg-blue-500">Got it!</button>
+er-400 text-5xl"><i class="fa-solid fa-user-clock"></i></div>
+  <h3 class="text-xl font-bold">Are  <button onclick="modal('offInfo',0)" class="btn bg-blue-600 hover:bg-blue-500">Got it!</button>
 </div></div>
 <div id="install" class="modal"><div class="card max-w-md w-full space-y-4 relative">
   <button onclick="modal('install',0)" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
@@ -514,8 +530,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
   <div id="repBox" class="overflow-auto rounded-xl bg-white mx-auto max-w-full"><div id="repSizer" style="overflow:hidden"><div id="rep" class="rep" style="transform-origin:0 0"></div></div></div>
 </div></div>
 <div id="presence" class="modal"><div class="card max-w-sm w-full text-center space-y-4">
-  <div class="text-amber-400 text-5xl"><i class="fa-solid fa-user-clock"></i></div>
-  <h3 class="text-xl font-bold">Are you still studying?</h3>
+  <div class="text-am
+b you still studying?</h3>
   <p class="text-sm text-slate-300 leading-relaxed">Your stopwatch has been running for a long time without any activity. Tap the button within <b id="presLeft" class="text-amber-300 font-mono">10:00</b> to keep it going. If you do not, it will pause and the waiting time will not be counted.</p>
   <button onclick="presenceYes()" class="btn bg-emerald-600 hover:bg-emerald-500">Yes, I am still studying</button>
 </div></div>
@@ -542,7 +558,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
   <div class="flex gap-3">
     <button id="onbBack" onclick="onbBack()" class="btn bg-slate-800 hover:bg-slate-700">Back</button>
     <button id="onbNext" onclick="onbNext()" class="btn bg-blue-600 hover:bg-blue-500">Next</button>
-  </div>
+<p>Forgo  </div>
 </div></div>
 <div id="guide" class="modal"><div class="card max-w-xl w-full space-y-3 text-xs text-slate-300 leading-relaxed max-h-[85vh] overflow-y-auto relative">
   <button onclick="modal('guide',0)" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
@@ -564,7 +580,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
       <p><b>Two devices:</b> if the stopwatch runs on another device, a blue bar appears at the top where you can pause, resume or finish it from here.</p></div></details>
 
     <details class="gd"><summary><i class="fa-solid fa-pen-to-square text-orange-400"></i> Manual time entry</summary><div>
-      <p>Forgot the stopwatch? Enter the subject, minutes, a short reason and the date, then <b>Save Entry</b>.</p>
+     
+ t the stopwatch? Enter the subject, minutes, a short reason and the date, then <b>Save Entry</b>.</p>
       <p>Manual entries are marked "Manual entry ( not by stop watch )", show with a <b>yellow border</b> in charts, and <b>never count</b> for streaks or duels.</p>
       <p>To remove any log, tap the trash icon next to it in <b>Saved Study Logs</b>.</p></div></details>
 
@@ -587,7 +604,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
       <p>When you start the timer you join the live room automatically and everyone can see who is studying and for how long. You leave when you finish.</p>
       <p><b>Privacy:</b> keep <b>Anonymous Name</b>, <b>Hide Subject</b> and <b>Hide Class Time</b> ticked to share nothing but your time.</p>
       <p>At a 30-day streak you also get <b>Join Room / Leave Room</b> buttons. You cannot join while offline.</p>
-      <p>The <b>Leaderboard</b> ranks people by streak. Tap its header to open or close it.</p></div></details>
+  <p><b>Calendar:</b> switch every date on the site between Shamsi and Gregorian.</p>
+      <p><b>Subjects:</b>      <p>The <b>Leaderboard</b> ranks people by streak. Tap its header to open or close it.</p></div></details>
 
     <details class="gd"><summary><i class="fa-solid fa-khanda text-rose-400"></i> Duel</summary><div>
       <p>In Study Room choose a person, a day (today up to 3 days ahead) and press <b>Send duel</b>. If they accept, whoever studies <b>more with the stopwatch</b> that day wins. Manual entries do not count.</p>
@@ -613,8 +631,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
 
     <details class="gd"><summary><i class="fa-solid fa-gear text-slate-300"></i> Settings &amp; reminders</summary><div>
       <p><b>Theme:</b> blue is default, other colours unlock at a 15-day streak.</p>
-      <p><b>Calendar:</b> switch every date on the site between Shamsi and Gregorian.</p>
-      <p><b>Subjects:</b> add, rename or delete. A deleted subject keeps its recorded time under "Other".</p>
+   
+  add, rename or delete. A deleted subject keeps its recorded time under "Other".</p>
       <p><b>Reminders:</b> if you forget the stopwatch is running you get a message after 10 minutes and again after 30 minutes. On iPhone/iPad this only works if you added EDUVEX to the Home Screen and opened it from that icon.</p>
       <p><b>Password:</b> you can change it here. There is <b>no password recovery</b>, so keep it safe.</p></div></details>
 
@@ -647,7 +665,8 @@ let roomLeft = false;
 const ROOM_STALE = 180000, ROOM_STALE_STUDY = 15 * 60e3;
 let wChart = null, mChart = null, starts = [];
 let segs = {}, tops = {}, tseg = {}, curSub = 'General Study', runId = null;
-let focusActive = false, wakeLock = null, roomRows = [], roomAt = 0, pushErr = '', presenceSecs = 0, askOpen = false;
++ 1 }, (_, i) => now.y - i) : [now.y - 1, now.y, now.y + 1, now.y + 2];
+  const years = [...new Set([...yr, t.y])].solet focusActive = false, wakeLock = null, roomRows = [], roomAt = 0, pushErr = '', presenceSecs = 0, askOpen = false;
 const PRES_EVERY = 3 * 3600, PRES_GRACE = 10 * 60;
 let subjects = LS('ev_subjects', ['General Study','Physics','Mathematics','Chemistry','Biology']);
 let goalType = localStorage.getItem('ev_goal_type') || 'daily';
@@ -696,8 +715,8 @@ function fromJ(y, m, d) {
 const fromC = (y, m, d) => CAL === 'shamsi' ? fromJ(y, m, d) : new Date(y, m - 1, Math.min(d, new Date(y, m, 0).getDate()), 12);
 function mkPicker(id, date, back) {
   const t = pc(date || new Date()), now = pc(new Date()), c = 'class="inp !px-1.5"';
-  const yr = back ? Array.from({ length: back + 1 }, (_, i) => now.y - i) : [now.y - 1, now.y, now.y + 1, now.y + 2];
-  const years = [...new Set([...yr, t.y])].sort();
+  const yr = back ? Array.from({ length: back
+ rt();
   $(id).innerHTML =
     `<select ${c}>${years.map(y => `<option ${y === t.y ? 'selected' : ''}>${y}</option>`).join('')}</select>` +
     `<select ${c}>${MN().map((n, i) => `<option value="${i + 1}" ${i + 1 === t.m ? 'selected' : ''}>${n}</option>`).join('')}</select>` +
@@ -746,7 +765,7 @@ function status() {
   const on = navigator.onLine;
   $('conn').className = 'px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 border ' + (on ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25' : 'bg-amber-500/10 text-amber-400 border-amber-500/25');
   $('connDot').className = 'h-2 w-2 rounded-full ' + (on ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500');
-  $('connText').textContent = on ? 'Online' : 'Offline';
+f (!user || !navigator.onLine || Date.now() - guardAt <   $('connText').textContent = on ? 'Online' : 'Offline';
 }
 
 // ---------- Data layer ----------
@@ -820,7 +839,8 @@ function delQ(t, i) {
 }
 let refreshSeq = 0, dataLoaded = false, guardAt = 0;
 async function sessionGuard() {
-  if (!user || !navigator.onLine || Date.now() - guardAt < 60000) return true;
+  
+i60000) return true;
   guardAt = Date.now();
   try {
     const { data, error } = await sb.auth.getUser();
@@ -862,6 +882,7 @@ async function refresh() {
     await sync(); pushFlush();
     try { await Promise.race([freshAuth(), new Promise(x => setTimeout(x, 6000))]); } catch (e) {}
     if (!await sessionGuard()) return;
+    await restSync();
     const got = await Promise.all(TABLES.map(t => rows(t)));
     let days; const oldDays = LS('ev_days_' + user.id, []);
     try {
@@ -881,7 +902,9 @@ const ONB = [
   { ic: 'fa-bullseye', t: 'Set your goal', d: 'At the top, choose Daily or Weekly, type your target hours (12.5 means 12 hours 30 minutes) and press Save Goal. The bar fills as you study.' },
   { ic: 'fa-stopwatch', t: 'Start the timer', d: 'Pick a subject, optionally add a topic, then press Start. Press Finish & Save when you are done. Starting the timer also puts you in the live Study Room.', go: 'timerTab' },
   { ic: 'fa-calendar-check', t: 'Exams & classes', d: 'Add your exams to get a countdown. Add your weekly classes once and they count toward your daily study hours automatically.', go: 'plannerTab' },
-  { ic: 'fa-fire', t: 'Streak & duels', d: 'Study every day to grow your streak. Tap the character at the top to choose a day off. In the Study Room you can challenge anyone to a duel.', go: 'roomTab' },
+t remotePull(); if (running) remotePush(); } }, 60000);
+  window.addEventListener('online', remotePull); document.addEventListener('visibilitychange', () => { if (!document.hidden) remotePull(); });
+  in  { ic: 'fa-fire', t: 'Streak & duels', d: 'Study every day to grow your streak. Tap the character at the top to choose a day off. In the Study Room you can challenge anyone to a duel.', go: 'roomTab' },
   { ic: 'fa-lightbulb', t: 'Need help later?', d: 'Tap the lightbulb icon at the top any time to open the full guide. You can replay this tour from there.' }
 ];
 let onbI = 0;
@@ -941,9 +964,8 @@ function onLogin() {
     if (Date.now() - pullLast >= (busy ? 9500 : 59500)) remotePull();
   }, 5000);
   setTimeout(() => { if (running) remotePush(); }, 4000);
-  setInterval(async () => { if (user && running) { await remotePull(); if (running) remotePush(); } }, 60000);
-  window.addEventListener('online', remotePull); document.addEventListener('visibilitychange', () => { if (!document.hidden) remotePull(); });
-  initCollapse(); onbMaybe();
+  setInterval(async () => { if (user && running) { awa
+iitCollapse(); onbMaybe();
   duelFillDays(); duelUsers(); duelsLoad();
   setInterval(() => {
     if (!user || document.hidden) return;
@@ -1007,7 +1029,7 @@ function initCollapse() {
     h.style.cursor = 'pointer'; h.insertAdjacentHTML('beforeend', ' <i class="fa-solid fa-chevron-down ml-1 text-[10px]" style="transition:transform .2s"></i>');
     const ap = () => { const o = localStorage.getItem(key) === '1'; [...c.children].forEach(x => { if (x !== h) x.style.display = o ? 'none' : ''; }); h.lastElementChild.style.transform = o ? 'rotate(-90deg)' : ''; };
     h.onclick = () => { localStorage.setItem(key, localStorage.getItem(key) === '1' ? '0' : '1'); ap(); }; ap();
-  });
+Date(  });
 }
 
 // ---------- Collapsible Leaderboard Drawer ----------
@@ -1079,7 +1101,8 @@ function renderGoal() {
     mins = sum(D.sessions.filter(s => new Date(s.created_at) >= t0), s => s.duration_minutes) + classMins(now) + live;
   } else {
     const ws = weekStart(now); ws.setHours(DAY_CUT, 0, 0, 0); const wk = wkKey(now);
-    mins = sum(D.sessions.filter(s => new Date(s.created_at) >= ws), s => s.duration_minutes)
+    mins = sum(D.sessions.filter(s => new
+ s.created_at) >= ws), s => s.duration_minutes)
          + sum(D.classes.filter(c => clActive(c, wk)), c => c.duration_minutes) + live;
   }
   const h = mins / 60, pct = Math.min(100, Math.round(h / goalVal * 100));
@@ -1091,6 +1114,25 @@ setInterval(() => { if (user) renderGoal(); }, 30000);
 
 // ---------- Streak ----------
 const restDay = () => { const v = localStorage.getItem('ev_restday'); return v === null || v === '' ? -1 : +v; };
+
+let restAt = 0;
+async function restSave(v) {
+  if (!user || !navigator.onLine) return;
+  const { data, error } = await sb.auth.updateUser({ data: { rest_day: +v } });
+  if (error) console.error('rest save', error); else if (data && data.user) user = data.user;
+}
+async function restSync() {
+  if (!user || !navigator.onLine || Date.now() - restAt < 30000) return;
+  restAt = Date.now();
+  try {
+    const { data } = await sb.auth.getUser();
+    if (data && data.user) user = data.user;
+    const m = user.user_metadata || {};
+    if (m.rest_day !== undefined && m.rest_day !== null) {
+      if (String(m.rest_day) !== String(restDay())) { localStorage.setItem('ev_restday', String(m.rest_day)); lastLB = -1; renderStreak(); }
+    } else if (localStorage.getItem('ev_restday') !== null) await restSave(restDay());
+  } catch (e) { console.error('restSync', e); }
+}
 function fireState() {
   const todayKey = dayKey(new Date()), rest = restDay(), cutK = toYMD(addDays(winStart(), 1)), m = {};
   (D.days || []).forEach(r => { if (r.day < cutK) m[r.day] = +r.minutes || 0; });
@@ -1133,14 +1175,14 @@ function renderStreak() {
   $('streakNum').textContent = f.cur;
   $('streakBtn').className = 'w-24 shrink-0 rounded-2xl border bg-slate-900 flex flex-col items-center justify-center py-2 transition ' + (f.blaze ? 'border-orange-500/60 fire-glow' : f.studiedToday ? 'border-amber-500/40' : 'border-slate-800');
   checkStreakPerks(); renderThemes();
-  if (f.cur !== lastLB) { lastLB = f.cur; pushStreak(f.cur); }
+  if (f.cur !== lastLB && dataLoaded) { lastLB = f.cur; pushStreak(f.cur); }
 }
 const THEMES = { blue: '#3b82f6', pink: '#c2678f', purple: '#8e6cc9', green: '#4f9d78' };
 function renderThemes() {
   const row = $('themeRow'); if (!row) return;
   const cur = localStorage.getItem('ev_theme') || 'blue', ok = fireState().best >= 15;
   row.innerHTML = Object.entries(THEMES).map(([k, c]) => `<button onclick="setTheme('${k}')" title="${k}" class="thc ${cur === k ? 'on' : ''} ${k !== 'blue' && !ok ? 'lk' : ''}" style="background:${c}">${k !== 'blue' && !ok ? '<i class="fa-solid fa-lock text-[10px] text-white absolute inset-0 flex items-center justify-center"></i>' : ''}</button>`).join('');
-  $('themeNote').classList.toggle('hidden', ok);
+-400' : 'bg-blue-500/10 text-blue-400'}">${s.typ  $('themeNote').classList.toggle('hidden', ok);
 }
 function setTheme(k) {
   if (k !== 'blue' && fireState().best < 15) return $('themeNote').classList.remove('hidden');
@@ -1162,7 +1204,7 @@ function openStreak() {
   $('restDay').value = String(restDay());
   modal('streakModal', 1);
 }
-function setRestDay() { localStorage.setItem('ev_restday', $('restDay').value); renderStreak(); openStreak(); }
+function setRestDay() { const v = $('restDay').value; localStorage.setItem('ev_restday', v); restSave(v); lastLB = -1; renderStreak(); openStreak(); }
 
 // ---------- Focus mode ----------
 async function wakeOn() { try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
@@ -1180,7 +1222,8 @@ function renderLists() {
     : `<span class="text-[10px] text-amber-400 ml-3">pending sync</span><button onclick="delQ('${t}',${x._qi})" class="text-red-400 hover:text-red-300 ml-2" title="Delete"><i class="fa-solid fa-trash"></i></button>`;
   $('sessionsList').innerHTML = D.sessions.slice(0, 40).map(s => `
     <div class="row"><div><span class="font-medium">${esc(s.subject)}</span>
-    <span class="ml-2 px-1.5 py-0.5 rounded text-[10px] ${s.type === 'manual' ? 'bg-orange-500/10 text-orange-400' : 'bg-blue-500/10 text-blue-400'}">${s.type === 'manual' ? 'Manual entry ( not by stop watch )' : 'Stopwatch'}</span>
+    <span class="ml-2 px-1.5 py-0.5 rounded text-[10px] ${s.type === 'manual' ? 'bg-orange-500/10 text-orang
+ee === 'manual' ? 'Manual entry ( not by stop watch )' : 'Stopwatch'}</span>
     ${s.reason ? `<span class="block text-[10px] text-slate-400 mt-0.5">Reason: ${esc(s.reason)}</span>` : ''}</div>
     <div class="flex items-center"><span class="font-mono text-slate-300">${s.duration_minutes} min · ${fmt(shiftD(s.created_at))}</span>${trash('study_sessions', s)}</div></div>`).join('') || empty('fa-stopwatch', 'No study logs yet. Press Start on the timer to record your first session, or add one manually.');
   const today = logicalNow(); today.setHours(0, 0, 0, 0);
@@ -1214,7 +1257,7 @@ function renderLists() {
 
 // ---------- Stopwatch ----------
 const isStale = id => !!id && parseInt(id) <= (+localStorage.getItem('ev_timer_finished_at') || 0);
-let actAt = 0;
+alse; draw(); let actAt = 0;
 let runDay = '';
 function rollover(d) {
   const k = dayKey(new Date());
@@ -1278,7 +1321,8 @@ function remNow(st) {
 let remWas = false;
 function remBar() {
   const el = $('remBar'); if (!el) return;
-  if (!remote || (remote.running && Date.now() - remote.lastTick > 6 * 3600e3)) { el.classList.add('hidden'); if (remWas) { remWas = false; draw(); } return; }
+  if (!remote || (remote.running && Date.now() - remote.lastTick > 6 * 3600e3)) { el.classList.add('hidden'); if (remWas) { remWas = 
+f} return; }
   remWas = true; if (!running && !base) draw();
   const n = remNow(remote), h = Math.floor(n.base / 3600), m = Math.floor(n.base % 3600 / 60), sc = n.base % 60;
   $('remTime').textContent = [h, m, sc].map(x => String(x).padStart(2, '0')).join(':');
@@ -1332,7 +1376,10 @@ function draw() {
 }
 function ui() {
   $('startBtn').textContent = running ? 'Pause' : (base ? 'Resume' : 'Start');
-  $('startBtn').className = 'btn flex-1 ' + (running ? 'bg-amber-600' : 'bg-blue-500 hover:bg-blue-600');
+pic cleared', true);
+}
+function flashTopic(msg, ok) {
+  $('swTopicNow').innerHTML = `<span class="${ok ?   $('startBtn').className = 'btn flex-1 ' + (running ? 'bg-amber-600' : 'bg-blue-500 hover:bg-blue-600');
   $('finishBtn').disabled = base === 0 && !running;
   $('finishBtn').className = 'btn flex-1 ' + ($('finishBtn').disabled ? 'bg-slate-800 text-slate-500' : 'bg-emerald-600 hover:bg-emerald-500');
   draw();
@@ -1400,10 +1447,8 @@ function applyTopic() {
   if (v) tops[curSub] = v; else delete tops[curSub];
   persist(); remotePush();
   try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
-  flashTopic(v ? `✓ Topic changed to "${v}"` : '✓ Topic cleared', true);
-}
-function flashTopic(msg, ok) {
-  $('swTopicNow').innerHTML = `<span class="${ok ? 'text-emerald-400' : 'text-amber-400'} font-medium">${esc(msg)}</span>`;
+  flashTopic(v ? `✓ Topic changed to "${v}"` : '✓ T
+o'text-emerald-400' : 'text-amber-400'} font-medium">${esc(msg)}</span>`;
   clearTimeout(flashTopic.t); flashTopic.t = setTimeout(showTopic, 2000);
 }
 function topicPack(tp, ts, subject, secs) {
@@ -1472,7 +1517,7 @@ function presenceExpire() {
   let cut = lost;
   base -= cut;
   for (const k of [curSub, ...Object.keys(segs)]) { if (cut <= 0) break; const t = Math.min(segs[k] || 0, cut); if (t) { segs[k] -= t; cut -= t; } }
-  clearInterval(tInt); running = false; askOpen = false; presenceSecs = 0; modal('presence', 0);
+) => localStorage.getItem('ev_push') === 'on' && pushSupported() && Notification.permission ===   clearInterval(tInt); running = false; askOpen = false; presenceSecs = 0; modal('presence', 0);
   pushClear();
   $('presStopMsg').textContent = `It was paused because you did not confirm that you were still studying. The last ${hm(lost / 60)} of waiting time was not counted. Press Resume to continue, or Finish & Save to keep your time.`;
   modal('presStop', 1);
@@ -1554,7 +1599,8 @@ function freshAuth(force) {
 // ---------- Reminders ----------
 const b64u = s => Uint8Array.from(atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const pushSupported = () => 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
-const pushOn = () => localStorage.getItem('ev_push') === 'on' && pushSupported() && Notification.permission === 'granted';
+const pushOn = 
+('granted';
 async function pushEnsure() {
   const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('service worker not ready')), 6000))]);
   let sub = await reg.pushManager.getSubscription();
@@ -1632,7 +1678,7 @@ async function pushTest() {
   try {
     await pushEnsure();
     const { error } = await sb.from('push_jobs').insert({ user_id: user.id, minutes: 0, fire_at: new Date().toISOString() });
-    if (error) throw error;
+Deleting it also removes it    if (error) throw error;
     alert('Test sent. It should arrive within a minute, even if you close the app.');
   } catch (e) { alert('Test failed: ' + ((e && e.message) || e)); }
   pushInfo();
@@ -1705,7 +1751,8 @@ async function stopClass(id) {
   refresh();
 }
 async function delOldClass(id) {
-  if (!confirm('This class already ended. Deleting it also removes it from the past weeks it counted in (goal, streak, charts). Delete anyway?')) return;
+  if (!confirm('This class already ended.
+  from the past weeks it counted in (goal, streak, charts). Delete anyway?')) return;
   const { error } = await sb.from('classes').delete().eq('id', id).eq('user_id', user.id);
   if (error) return alert('Error: ' + error.message);
   refresh();
@@ -1763,7 +1810,11 @@ function renderExamChart() {
   const labels = ex.map(g => [fmt(ymd(g.grade_date)), g.title.length > 14 ? g.title.slice(0, 13) + '…' : g.title]);
   const subs = [...new Set(ex.flatMap(g => gp(g).map(p => p.subject)))];
   const find = (g, n) => gp(g).find(x => x.subject === n);
-  const sets = subs.map(n => ({ label: n, data: ex.map(g => { const p = find(g, n); return p ? gpct(p.score, p.max) : null; }),
+;
+}
+function todoAdd() {
+  const v = $('tdIn').value.trim(); if (!v) return;
+  const t = todoLoad(); t.items.push({ id: Date.no  const sets = subs.map(n => ({ label: n, data: ex.map(g => { const p = find(g, n); return p ? gpct(p.score, p.max) : null; }),
     raw: ex.map(g => { const p = find(g, n); return p ? `${p.score}/${p.max}` : ''; }),
     borderColor: color(n), backgroundColor: color(n), borderWidth: 2, pointRadius: 5, pointHoverRadius: 7, tension: .15, spanGaps: true }));
   sets.push({ label: 'Total %', data: ex.map(g => gpct(g.score, g.max_score)), raw: ex.map(g => `${g.score}/${g.max_score}`),
@@ -1801,11 +1852,8 @@ function todoRender() {
     <button onclick="todoEdit('${x.id}')" class="text-blue-400 ml-2" title="Edit"><i class="fa-solid fa-pen"></i></button>
     <button onclick="todoDel('${x.id}')" class="text-red-400 ml-3" title="Delete"><i class="fa-solid fa-trash"></i></button></div>`).join('') || empty('fa-list-check', 'Nothing planned for today. Type a task above and press +.');
   const d = t.items.filter(x => x.done).length;
-  $('tdCount').textContent = t.items.length ? `${d} / ${t.items.length} done` : '';
-}
-function todoAdd() {
-  const v = $('tdIn').value.trim(); if (!v) return;
-  const t = todoLoad(); t.items.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: v, done: false });
+  $('tdCount').textContent = t.items.length ? `${d} / ${t.items.length} done` : '
+'w().toString(36) + Math.random().toString(36).slice(2, 5), t: v, done: false });
   $('tdIn').value = ''; todoSave(t);
 }
 function todoToggle(id) { const t = todoLoad(), x = t.items.find(i => i.id === id); if (x) x.done = !x.done; todoSave(t); }
@@ -1866,7 +1914,7 @@ const _ls = {};
 const loadScript = src => _ls[src] || (_ls[src] = new Promise((ok, no) => {
   const el = document.createElement('script'); el.src = src; el.onload = ok;
   el.onerror = () => { delete _ls[src]; no(new Error('Could not load a library. Please check your internet.')); };
-  document.head.appendChild(el);
+<tr><td><span style="display:inl  document.head.appendChild(el);
 }));
 let repC1 = null, repC2 = null, repName = 'EDUVEX-summary';
 function fillPeriods() {
@@ -1915,7 +1963,8 @@ async function openReport() {
   else {
     const anyTopic = names.some(n => sub[n].topics.size);
     h += `<table><tr><th>Subject</th><th>Study</th>${withCl ? '<th>Classes</th><th>Total</th>' : ''}<th>Tests</th>${anyTopic ? '<th>Topics</th>' : ''}</tr>` +
-      names.map(n => { const r = sub[n]; return `<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${color(n)};margin-right:6px"></span>${esc(n)}</td><td>${hm(r.study)}</td>${withCl ? `<td>${hm(r.cls)}</td><td>${hm(r.study + r.cls)}</td>` : ''}<td>${r.tests || '-'}</td>${anyTopic ? `<td>${esc([...r.topics].map(([t, sc]) => kind === 'daily' && sc > 0 ? `${t} (${hm(sc / 60)})` : t).join(', ')) || '-'}</td>` : ''}</tr>`; }).join('') + '</table>';
+      names.map(n => { const r = sub[n]; return 
+`ine-block;width:9px;height:9px;border-radius:50%;background:${color(n)};margin-right:6px"></span>${esc(n)}</td><td>${hm(r.study)}</td>${withCl ? `<td>${hm(r.cls)}</td><td>${hm(r.study + r.cls)}</td>` : ''}<td>${r.tests || '-'}</td>${anyTopic ? `<td>${esc([...r.topics].map(([t, sc]) => kind === 'daily' && sc > 0 ? `${t} (${hm(sc / 60)})` : t).join(', ')) || '-'}</td>` : ''}</tr>`; }).join('') + '</table>';
   }
   const manualSessions = ses.filter(s => s.type === 'manual');
   if (manualSessions.length) {
@@ -1958,7 +2007,7 @@ function fitRep(reset) {
   const rep = $('rep'), sz = $('repSizer'), box = $('repBox');
   if (!rep || !sz || !box) return;
   rep.style.transform = ''; sz.style.width = ''; sz.style.height = '';
-  if (reset) return;
+rn new Date(y, m - 1  if (reset) return;
   const W = 794, H = rep.offsetHeight || 1;
   const availW = Math.min(window.innerWidth - 32, 768);
   const availH = window.innerHeight * 0.92 - 70;
@@ -2043,7 +2092,8 @@ function threeAmAfterDate(dateStr) {
 // Finish & Save pressed BEFORE the duel day began), so it is ignored.
 function duelDayStartMs(d) {
   const [y, m, day] = String(d.duel_date).split('-').map(Number);
-  return new Date(y, m - 1, day, DAY_CUT, 0, 0, 0).getTime();
+  ret
+u, day, DAY_CUT, 0, 0, 0).getTime();
 }
 
 function getFinMarker(d, side) {
@@ -2162,7 +2212,7 @@ function isTicking(uid) {
 function leadOf(d) {
   if (d.duel_date > todayK()) return '';
   const a = duSecs(d, 'c'), b = duSecs(d, 'o');
-  return a > b ? 'c' : b > a ? 'o' : '';
+t</button><button onclick="duelAnswer('$  return a > b ? 'c' : b > a ? 'o' : '';
 }
 
 const duTime = (d, side) => d.duel_date > todayK() ? '--:--:--' : hms(duSecs(d, side));
@@ -2250,7 +2300,8 @@ function duelRow(d, bar) {
 }
 
 const reqRow = d => `<div class="rounded-xl border-2 border-rose-500/50 bg-slate-950 p-2.5 text-xs flex items-center justify-between gap-2 flex-wrap"><span>⚔️ <b>${esc(d.challenger_name)}</b> challenged you · ${fmtY(ymd(d.duel_date))}</span>
-  <span class="flex gap-2"><button onclick="duelAnswer('${d.id}',true)" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1 rounded-lg font-medium">Accept</button><button onclick="duelAnswer('${d.id}',false)" class="bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-lg">Decline</button></span></div>`;
+  <span class="flex gap-2"><button onclick="duelAnswer('${d.id}',true)" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1 rounded-lg font-medium">Acce
+p{d.id}',false)" class="bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-lg">Decline</button></span></div>`;
 
 const outRow = d => `<div class="rounded-xl border-2 border-slate-800 bg-slate-950 p-2.5 text-xs flex items-center justify-between gap-2"><span>You → <b>${esc(d.opponent_name)}</b> · ${fmtY(ymd(d.duel_date))} · waiting…</span>
   <button onclick="duelDel('${d.id}')" class="text-slate-400 hover:text-red-400" title="Cancel"><i class="fa-solid fa-xmark"></i></button></div>`;
@@ -2342,7 +2393,7 @@ async function duelsLoad(force) {
     const inc = DU.filter(d => d.status === 'pending' && d.opponent_id === user.id && d.duel_date >= todayK());
     if (duelSeen === null) duelSeen = new Set(inc.map(d => d.id));
     else inc.forEach(d => { if (!duelSeen.has(d.id)) { duelSeen.add(d.id); notify('EDUVEX', `${d.challenger_name} challenged you to a duel!`, 'ev-duel-' + d.id); } });
-    duSig = ''; duelsRender();
+rn alert('You need to be onlin    duSig = ''; duelsRender();
     duelsPush();
   } catch (e) { console.error('duels', e); }
   finally { duelBusy = false; }
@@ -2445,7 +2496,8 @@ function duelFillDays() {
 
 async function duelSend() {
   if (!user) return;
-  if (!navigator.onLine) return alert('You need to be online to send a duel.');
+  if (!navigator.onLine) ret
+ue to send a duel.');
   const whoEl = $('duelWho'), dayEl = $('duelDay');
   if (!whoEl || !dayEl) return alert('Duel form not ready.');
   const who = whoEl.value;
@@ -2543,7 +2595,7 @@ async function syncRoom() {
     let { error } = await sb.from('room_members').upsert(row, { onConflict: 'user_id' });
     if (error && authErr(error) && await freshAuth(true)) {
       ({ error } = await sb.from('room_members').upsert({ ...row, user_id: user.id }, { onConflict: 'user_id' }));
-    }
+ointB    }
     if (error) {
       console.error('room', error);
       if (!authErr(error) && !syncRoom.warned) { syncRoom.warned = 1; alert('Could not join the study room: ' + error.message); }
@@ -2600,7 +2652,8 @@ function dailySets(days, mode, showCl) {
   } else {
     const man = day.map(ss => ss.some(s => s.type === 'manual'));
     sets.push({ label: 'Total Hours', data: day.map(hrs), borderColor: ACC(), backgroundColor: `rgba(${ACCRGB()},.2)`, fill: true, tension: .2,
-      pointBorderColor: man.map(m => m ? YEL : ACC()), pointBorderWidth: man.map(m => m ? 3 : 1), pointRadius: man.map(m => m ? 6 : 3) });
+      pointBorderColor: man.map(m => m ? YEL : ACC()), 
+porderWidth: man.map(m => m ? 3 : 1), pointRadius: man.map(m => m ? 6 : 3) });
     if (man.some(Boolean)) sets.push({ label: LEG, data: [], borderColor: YEL, backgroundColor: 'transparent', borderWidth: 3 });
   }
   if (showCl) sets.push({ type: 'line', label: 'Classes', data: days.map(d => +(classMins(d) / 60).toFixed(2)),
@@ -2690,7 +2743,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 <script src="eduvex-polish.js?v=4"></script>
 <script src="eduvex-library.js?v=8"></script>
-<script src="eduvex-hall.js?v=9"></script>
+<script src="eduvex-hall.js?v=10"></script>
 
 
 </body>
