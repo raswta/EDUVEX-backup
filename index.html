@@ -481,7 +481,15 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
   <div><label class="lbl">Subject</label><select id="ceSubject" class="inp"></select></div>
   <div><label class="lbl">Day</label><select id="ceDay" class="inp"></select></div>
   <div><label class="lbl">Duration (minutes)</label><input id="ceDur" type="number" class="inp"></div>
-  <p class="text-[11px] text-slate-400">The change counts from <b>this week</b> on. Past weeks keep the old time.</p>
+  <div class="border border-amber-500/30 bg-amber-500/5 rounded-xl p-2.5 space-y-2">
+    <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" id="ceCancel" onchange="ceCancelUI()"> <span><b>This week's session is cancelled</b></span></label>
+    <div id="ceMakeBox" class="hidden space-y-1">
+      <label class="lbl">Makeup date (optional, within the next 14 days)</label>
+      <select id="ceMake" class="inp"></select>
+      <p class="text-[10px] text-slate-400">Only this week is cancelled. Its time is removed from this week's goal, streak and charts. The makeup counts on its own date.</p>
+    </div>
+  </div>
+  <p class="text-[11px] text-slate-400">Changes to title, day or duration count from <b>this week</b> on. Past weeks keep the old time.</p>
   <div class="flex gap-3"><button onclick="modal('clEdit',0)" class="btn bg-slate-800 hover:bg-slate-700">Cancel</button><button onclick="clEditSave()" class="btn bg-emerald-600 hover:bg-emerald-500">Save</button></div>
 </div></div>
 <div id="offInfo" class="modal"><div class="card max-w-sm w-full space-y-4 relative">
@@ -577,6 +585,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     <details class="gd"><summary><i class="fa-solid fa-calendar-check text-emerald-400"></i> Exams &amp; Classes</summary><div>
       <p><b>Exams:</b> add a title, subject, date and topics to get a countdown card. It turns amber at 7 days and red at 3 days, and shows "passed" afterwards.</p>
       <p><b>Weekly classes</b> repeat every week and are added to your study hours automatically. Choose whether a class starts this week or next week.</p>
+      <p><b>One week cancelled?</b> Tap the pen on the class and tick <b>This week's session is cancelled</b>. You can also pick a makeup date within the next 14 days (shown in Shamsi and Gregorian). Only this week is affected; the class continues as normal next week.</p>
       <p>Class time changed? Tap the pen: the change counts from this week on and past weeks keep the old time. The trash icon removes the class from this week on, so your history stays correct.</p></div></details>
 
     <details class="gd"><summary><i class="fa-solid fa-list-check text-blue-400"></i> Tests</summary><div>
@@ -726,7 +735,45 @@ function setCal(k) {
 // ---------- Weekly classes ----------
 const wkKey = d => toYMD(weekStart(d));
 const clActive = (c, wk) => (!c.start_date || c.start_date <= wk) && (!c.end_date || c.end_date >= wk);
-const classesOn = d => { const wk = wkKey(d), dw = d.getDay(); return D.classes.filter(c => +c.day_of_week === dw && clActive(c, wk)); };
+// --- Cancelled-this-week + makeup (stored as { "<classId>|<weekKey>": "<makeup YYYY-MM-DD or empty>" }) ---
+const clxMap = () => LS('ev_clx', {});
+const clxKey = (id, wk) => id + '|' + wk;
+const clxSkipped = (c, wk) => c.id !== undefined && clxKey(c.id, wk) in clxMap();
+function clxMakeups(dk) {
+  const m = clxMap(), out = [];
+  for (const k in m) {
+    if (!m[k] || m[k] !== dk) continue;
+    const id = k.slice(0, k.lastIndexOf('|')), c = D.classes.find(x => x.id !== undefined && String(x.id) === id);
+    if (c) out.push({ ...c, _makeup: true });
+  }
+  return out;
+}
+const clxWeekMakeups = ws => { let o = []; for (let i = 0; i < 7; i++) o = o.concat(clxMakeups(toYMD(addDays(ws, i)))); return o; };
+let clxAt = 0;
+async function clxSave() {
+  if (!user) return;
+  localStorage.setItem('ev_clx_dirty', '1');
+  if (!navigator.onLine) return;
+  try {
+    const { data, error } = await sb.auth.updateUser({ data: { class_skips: clxMap() } });
+    if (error) console.error('clx save', error);
+    else { localStorage.removeItem('ev_clx_dirty'); if (data && data.user) user = data.user; }
+  } catch (e) { console.error('clx save', e); }
+}
+async function clxSync() {
+  if (!user || !navigator.onLine || Date.now() - clxAt < 30000) return;
+  clxAt = Date.now();
+  try {
+    if (localStorage.getItem('ev_clx_dirty')) { await clxSave(); return; }
+    const { data } = await sb.auth.getUser();
+    if (data && data.user) user = data.user;
+    const md = (user && user.user_metadata) || {};
+    if (md.class_skips && typeof md.class_skips === 'object') {
+      if (JSON.stringify(Object.entries(md.class_skips).sort()) !== JSON.stringify(Object.entries(clxMap()).sort())) localStorage.setItem('ev_clx', JSON.stringify(md.class_skips));
+    } else if (Object.keys(clxMap()).length) await clxSave();
+  } catch (e) { console.error('clxSync', e); }
+}
+const classesOn = d => { const wk = wkKey(d), dw = d.getDay(); return D.classes.filter(c => +c.day_of_week === dw && clActive(c, wk) && !clxSkipped(c, wk)).concat(clxMakeups(toYMD(d))); };
 const classMins = d => classesOn(d).reduce((a, c) => a + (+c.duration_minutes || 0), 0);
 
 // ---------- UI helpers ----------
@@ -863,6 +910,7 @@ async function refresh() {
     try { await Promise.race([freshAuth(), new Promise(x => setTimeout(x, 6000))]); } catch (e) {}
     if (!await sessionGuard()) return;
     await restSync();
+    await clxSync();
     const got = await Promise.all(TABLES.map(t => rows(t)));
     let days; const oldDays = LS('ev_days_' + user.id, []);
     try {
@@ -1081,7 +1129,8 @@ function renderGoal() {
   } else {
     const ws = weekStart(now); ws.setHours(DAY_CUT, 0, 0, 0); const wk = wkKey(now);
     mins = sum(D.sessions.filter(s => new Date(s.created_at) >= ws), s => s.duration_minutes)
-         + sum(D.classes.filter(c => clActive(c, wk)), c => c.duration_minutes) + live;
+         + sum(D.classes.filter(c => clActive(c, wk) && !clxSkipped(c, wk)), c => c.duration_minutes)
+         + sum(clxWeekMakeups(weekStart(now)), c => c.duration_minutes) + live;
   }
   const h = mins / 60, pct = Math.min(100, Math.round(h / goalVal * 100));
   $('goalText').textContent = `${h.toFixed(1)} / ${goalVal} hrs (${pct}%)`;
@@ -1241,7 +1290,7 @@ function renderLists() {
   const isEnded = c => !!c.end_date && c.end_date < wkNow;
   const cl = D.classes.slice().sort((a, b) => (isEnded(a) - isEnded(b)) || (((+a.day_of_week + 1) % 7) - ((+b.day_of_week + 1) % 7)));
   $('classesList').innerHTML = cl.map(c => {
-    const ended = isEnded(c), info = (c.start_date ? ` · from ${fmt(ymd(c.start_date))}` : '') + (c.end_date ? ` · until ${fmt(addDays(ymd(c.end_date), 6))}` : '');
+    const ended = isEnded(c), info = (c.start_date ? ` · from ${fmt(ymd(c.start_date))}` : '') + (c.end_date ? ` · until ${fmt(addDays(ymd(c.end_date), 6))}` : '') + (!ended && c.id ? clxInfo(c) : '');
     const acts = !c.id ? trash('classes', c)
       : ended ? `<button onclick="delOldClass('${c.id}')" class="text-red-400 hover:text-red-300 ml-3" title="Delete from history"><i class="fa-solid fa-trash"></i></button>`
       : `<button onclick="editClass('${c.id}')" class="text-blue-400 hover:text-blue-300 ml-3" title="Edit (from this week on)"><i class="fa-solid fa-pen"></i></button>
@@ -1705,10 +1754,28 @@ async function saveClass() {
   $('clTitle').value = ''; refresh();
 }
 const findClass = id => D.classes.find(x => x.id !== undefined && String(x.id) === String(id));
+function clxLabel(d) {
+  const p = pj(d), i = dayIdx(d);
+  return `${DAYSE[i].slice(0, 3)} ${d.getDate()} ${GM[d.getMonth()].slice(0, 3)}  |  ${DAYSF[i]} ${p.d} ${PM[p.m - 1]}`;
+}
+function ceFillMake(sel) {
+  const t = logicalNow(); t.setHours(12, 0, 0, 0);
+  let h = '<option value="">No makeup (just cancelled)</option>', has = !sel;
+  for (let i = 0; i <= 14; i++) {
+    const d = addDays(t, i), k = toYMD(d); if (k === sel) has = true;
+    h += `<option value="${k}">${i === 0 ? 'Today · ' : ''}${clxLabel(d)}</option>`;
+  }
+  if (!has) h += `<option value="${sel}">${clxLabel(ymd(sel))}</option>`;
+  $('ceMake').innerHTML = h; $('ceMake').value = sel || '';
+}
+function ceCancelUI() { $('ceMakeBox').classList.toggle('hidden', !$('ceCancel').checked); }
+const clxInfo = c => { const m = clxMap(), k = clxKey(c.id, wkKey(logicalNow())); return k in m ? ' · cancelled this week' + (m[k] ? ' · makeup ' + fmt(ymd(m[k])) : '') : ''; };
 function editClass(id) {
   const c = findClass(id); if (!c) return;
   fillSubjects();
   $('ceId').value = c.id; $('ceTitle').value = c.title; $('ceSubject').value = c.subject; $('ceDay').value = String(+c.day_of_week); $('ceDur').value = c.duration_minutes;
+  const ck = clxKey(c.id, wkKey(logicalNow())), cm = clxMap();
+  $('ceCancel').checked = ck in cm; ceFillMake(cm[ck] || ''); ceCancelUI();
   modal('clEdit', 1);
 }
 async function clEditSave() {
@@ -1718,18 +1785,34 @@ async function clEditSave() {
   if (!navigator.onLine) return alert('You need to be online to edit a class.');
   const row = { title, subject: $('ceSubject').value, day_of_week: +$('ceDay').value, duration_minutes: parseInt($('ceDur').value) || 60 };
   const wk = wkKey(logicalNow()), prev = toYMD(addDays(weekStart(logicalNow()), -7));
-  if (c.start_date && c.start_date >= wk) {
-    const { error } = await sb.from('classes').update(row).eq('id', c.id).eq('user_id', user.id);
-    if (error) return alert('Error: ' + error.message);
-  } else {
-    const r1 = await sb.from('classes').update({ end_date: prev }).eq('id', c.id).eq('user_id', user.id);
-    if (r1.error) return alert('Error: ' + r1.error.message);
-    const r2 = await sb.from('classes').insert({ ...row, user_id: user.id, start_date: wk });
-    if (r2.error) {
-      await sb.from('classes').update({ end_date: c.end_date || null }).eq('id', c.id).eq('user_id', user.id);
-      return alert('Error: ' + r2.error.message);
+  const changed = row.title !== c.title || row.subject !== c.subject || row.day_of_week !== +c.day_of_week || row.duration_minutes !== +c.duration_minutes;
+  let cid = c.id, newId;
+  if (changed) {
+    if (c.start_date && c.start_date >= wk) {
+      const { error } = await sb.from('classes').update(row).eq('id', c.id).eq('user_id', user.id);
+      if (error) return alert('Error: ' + error.message);
+    } else {
+      const r1 = await sb.from('classes').update({ end_date: prev }).eq('id', c.id).eq('user_id', user.id);
+      if (r1.error) return alert('Error: ' + r1.error.message);
+      const r2 = await sb.from('classes').insert({ ...row, user_id: user.id, start_date: wk }).select();
+      if (r2.error) {
+        await sb.from('classes').update({ end_date: c.end_date || null }).eq('id', c.id).eq('user_id', user.id);
+        return alert('Error: ' + r2.error.message);
+      }
+      newId = r2.data && r2.data[0] && r2.data[0].id;
+      if (newId !== undefined && newId !== null) cid = newId;
     }
   }
+  // cancelled this week / makeup
+  const cm = clxMap(), before = JSON.stringify(cm);
+  if (cid !== c.id) {
+    for (const k of Object.keys(cm)) {
+      const i = k.lastIndexOf('|');
+      if (k.slice(0, i) === String(c.id) && k.slice(i + 1) >= wk) { cm[clxKey(cid, k.slice(i + 1))] = cm[k]; delete cm[k]; }
+    }
+  }
+  if ($('ceCancel').checked) cm[clxKey(cid, wk)] = $('ceMake').value || ''; else delete cm[clxKey(cid, wk)];
+  if (JSON.stringify(cm) !== before) { localStorage.setItem('ev_clx', JSON.stringify(cm)); clxSave(); }
   modal('clEdit', 0); refresh();
 }
 async function stopClass(id) {
