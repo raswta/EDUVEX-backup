@@ -381,7 +381,7 @@
       box.innerHTML = `<div class="hall-wall"><div class="hall-shelf l"></div><div class="hall-shelf r"></div><i class="hall-frame" style="left:9%"></i><i class="hall-frame" style="right:9%"></i><i class="hall-crest"></i><i class="hall-ivy"></i><i class="hall-clock"></i><i class="hall-ban" style="left:35%"></i><i class="hall-ban" style="left:60%"></i><i class="hall-sc" style="left:31%"></i><i class="hall-sc" style="left:67%"></i></div>
         <div class="hall-floor"><i class="hall-pillar l"></i><i class="hall-pillar r"></i><i class="hall-vase" style="left:9%"></i><i class="hall-vase" style="right:9%"></i>
         <div class="hall-cap">📚 ${fa() ? 'سالن مطالعه' : 'Studying Hall'} · ${studying} ${fa() ? 'نفر در حال مطالعه' : 'studying'}</div>
-        <div class="hall-dais"><i class="cd l"></i><i class="cd r"></i></div>
+        <div style="position:relative;z-index:5;text-align:center;font-size:9px;color:#9fb4e0;margin:-14px 0 8px;word-break:break-all">dbg skin=${typeof skinFor} special=${typeof SPECIAL !== 'undefined' ? SPECIAL.size : '-'} names=${rows.map(m => m.username).join(',')}</div><div class="hall-dais"><i class="cd l"></i><i class="cd r"></i></div>
         <div class="hall-grid"><i class="hall-rug"></i>${tables}</div>${rows.length ? '' : `<div class="hall-empty">${fa() ? 'الان کسی درس نمی‌خواند. کرنومتر را شروع کن!' : 'Nobody is studying right now. Start your timer!'}</div>`}
         <i class="hall-door"></i><i class="hall-lamp" style="left:calc(50% - 60px)"></i><i class="hall-lamp" style="left:calc(50% + 52px)"></i>
         <i class="hall-plant" style="left:14px"></i><i class="hall-plant" style="right:14px"></i><i class="hall-cat"></i></div>`;
