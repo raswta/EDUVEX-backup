@@ -911,6 +911,7 @@ async function refresh() {
     if (!await sessionGuard()) return;
     await restSync();
     await clxSync();
+    loadSpecial();
     const got = await Promise.all(TABLES.map(t => rows(t)));
     let days; const oldDays = LS('ev_days_' + user.id, []);
     try {
@@ -1203,7 +1204,25 @@ function fireState() {
 
 const SIMG = { angry: 'streak/angry.png', calm: 'streak/calm.png', spark: 'streak/spark.png', black: 'streak/black.png', red: 'streak/red.png' };
 const levelOf = n => n >= 60 ? 'red' : n >= 30 ? 'black' : n >= 15 ? 'spark' : n >= 1 ? 'calm' : 'angry';
-const streakImg = f => SIMG[f.studiedToday ? levelOf(Math.max(1, f.cur)) : 'angry'];
+// --- special sprout characters (users listed by hand in the Supabase table special_chars) ---
+let SPECIAL = new Set(LS('ev_special', []));
+const SPIMG = { calm: 'streak/calm_sprout.png', spark: 'streak/spark_sprout.png' };
+const skinFor = (name, k) => (SPIMG[k] && SPECIAL.has(String(name || '').trim().toLowerCase())) ? SPIMG[k] : SIMG[k];
+const myName = () => (user && user.email) ? user.email.split('@')[0] : '';
+let specAt = 0;
+async function loadSpecial() {
+  if (!user || !navigator.onLine || Date.now() - specAt < 60000) return;
+  specAt = Date.now();
+  try {
+    const { data, error } = await sb.from('special_chars').select('username');
+    if (error) return console.error('special_chars', error);
+    const ns = new Set((data || []).map(r => String(r.username || '').trim().toLowerCase()));
+    if (JSON.stringify([...ns].sort()) === JSON.stringify([...SPECIAL].sort())) return;
+    SPECIAL = ns; localStorage.setItem('ev_special', JSON.stringify([...ns]));
+    try { renderStreak(); } catch (e) {} try { renderLB(); } catch (e) {}
+  } catch (e) { console.error('special_chars', e); }
+}
+const streakImg = f => skinFor(myName(), f.studiedToday ? levelOf(Math.max(1, f.cur)) : 'angry');
 const LVLS = [['angry', 'Not started today'], ['calm', '1-14 days'], ['spark', '15 days'], ['black', '30 days'], ['red', '60 days']];
 let lastLB = -1;
 
@@ -1241,7 +1260,7 @@ const ACCRGB = () => getComputedStyle(document.documentElement).getPropertyValue
 function openStreak() {
   const f = fireState(), names = CAL === 'shamsi' ? DAYSF : DAYSE;
   $('streakBig').src = streakImg(f);
-  $('streakLevels').innerHTML = LVLS.map(([k, t]) => `<div class="flex-1 flex flex-col items-center text-center"><img src="${SIMG[k]}" class="w-12 h-12 object-contain" alt=""><span class="text-[9px] leading-tight text-slate-400 mt-1">${t}</span></div>`).join('');
+  $('streakLevels').innerHTML = LVLS.map(([k, t]) => `<div class="flex-1 flex flex-col items-center text-center"><img src="${skinFor(myName(), k)}" class="w-12 h-12 object-contain" alt=""><span class="text-[9px] leading-tight text-slate-400 mt-1">${t}</span></div>`).join('');
   $('streakCount').textContent = f.cur; $('streakBest').textContent = f.best;
   $('streakNote').textContent = f.blaze ? 'You reached your goal today. Your character is glowing!'
     : f.studiedToday ? 'You studied today. Reach your daily goal to make your character glow.'
@@ -2130,7 +2149,7 @@ function renderLB() {
   const el = $('lbList'); if (!el || !lbData) return;
   el.innerHTML = lbData.map((m, i) => `<div class="row ${m.user_id === user.id ? '!border-blue-500' : ''}">
     <div class="flex items-center gap-2 flex-wrap min-w-0"><span class="w-5 text-slate-400 font-mono">${i + 1}</span>
-    <img src="${SIMG[levelOf(m.streak)]}" class="w-9 h-9 object-contain" alt=""><b class="truncate">${esc(m.username)}</b>${m.user_id === user.id ? ' (You)' : ''}${duBadge(m.user_id)}</div>
+    <img src="${skinFor(m.username, levelOf(m.streak))}" class="w-9 h-9 object-contain" alt=""><b class="truncate">${esc(m.username)}</b>${m.user_id === user.id ? ' (You)' : ''}${duBadge(m.user_id)}</div>
     <span class="font-mono text-sm text-amber-300 shrink-0 ml-2">${m.streak} day${m.streak === 1 ? '' : 's'}</span></div>`).join('') || empty('fa-trophy', 'No streaks on the board yet. Study today to be the first!');
 }
 
