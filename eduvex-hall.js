@@ -342,7 +342,7 @@
     const rows = roomRows.slice().sort((a, b) => (!!b.is_studying - !!a.is_studying) || String(a.user_id).localeCompare(String(b.user_id)));
     const ds = duelIds(), hr = new Date().getHours(), night = hr < 6 || hr >= 18;
     const tiers = {}; rows.forEach(m => { tiers[m.user_id] = tierOf(secs(m)); });
-    const sig = (fa() ? 'f' : 'e') + (night ? 'n' : 'd') + rows.map(m => { const di = duelInfo(m.user_id); return [m.user_id, m.is_studying ? 1 : 0, m.username, m.current_subject, lvl(m), ds.has(m.user_id) ? 1 : 0, di && di.lead ? 1 : 0, tiers[m.user_id]].join(','); }).join('|');
+    const sig = (fa() ? 'f' : 'e') + (night ? 'n' : 'd') + rows.map(m => { const di = duelInfo(m.user_id); return [m.user_id, m.is_studying ? 1 : 0, m.username, m.current_subject, (typeof skinFor === 'function' ? skinFor(m.username, lvl(m)) : lvl(m)), ds.has(m.user_id) ? 1 : 0, di && di.lead ? 1 : 0, tiers[m.user_id]].join(','); }).join('|');
     if (box._sig !== sig) {
       box._sig = sig;
 
@@ -358,7 +358,7 @@
       let k = 0;
       const seat = m => {
         if (!m) return '<div class="seat empty"><div class="chip">.</div><div class="chw"><i class="chair"></i></div><div class="dk"></div></div>';
-        const onS = !!m.is_studying, me = m.user_id === user.id, di = duelInfo(m.user_id), s = secs(m), sub = unpackSubject(m.current_subject).sub, src = SIMG[lvl(m)];
+        const onS = !!m.is_studying, me = m.user_id === user.id, di = duelInfo(m.user_id), s = secs(m), sub = unpackSubject(m.current_subject).sub, src = (typeof skinFor === 'function' ? skinFor(m.username, lvl(m)) : SIMG[lvl(m)]);
         const tr = tiers[m.user_id], v = hv(m.user_id), vc = ['nap', 'chill', 'str'][v], lu = up.has(m.user_id);
         const idle = [['z', 'z'], ['♪', '♫'], ['✦', '✧']][v];
         return `<div class="seat ${onS ? 'on' : 'off ' + vc} t${tr} ${lu ? 'lvup' : ''} ${ds.has(m.user_id) ? 'duel' : ''} ${me ? 'me' : ''}" style="--d:-${(k++ * 0.37).toFixed(2)}s">
@@ -398,6 +398,6 @@
       if (m) { const t = hms(secs(m)); if (el.textContent !== t) el.textContent = t; }
     });
   }
-  Object.values(SIMG).forEach(s => pixLoad(s, () => { if (box && box._sig) { box._sig = ''; try { hall(); } catch (e) {} } }));
+  Object.values(SIMG).concat(typeof SPIMG !== 'undefined' ? Object.values(SPIMG) : []).forEach(s => pixLoad(s, () => { if (box && box._sig) { box._sig = ''; try { hall(); } catch (e) {} } }));
   hall();
 })();
