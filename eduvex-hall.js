@@ -161,6 +161,7 @@
 .seat.empty .chair{opacity:.5}
 .ch{position:relative;z-index:1;width:40px;height:40px;image-rendering:pixelated;animation-delay:var(--d,0s);transform-origin:50% 100%;filter:drop-shadow(1px 0 0 #0a1020) drop-shadow(-1px 0 0 #0a1020) drop-shadow(0 1px 0 #0a1020) drop-shadow(0 -1px 0 #0a1020)}
 
+.ch.sp{width:54px;height:54px}
 /* studying: bob */
 .seat.on .ch{animation:hbob 1.2s steps(1) infinite;animation-delay:var(--d,0s)}
 @keyframes hbob{0%{transform:translateY(0)}50%{transform:translateY(-2px)}}
@@ -342,7 +343,7 @@
     const rows = roomRows.slice().sort((a, b) => (!!b.is_studying - !!a.is_studying) || String(a.user_id).localeCompare(String(b.user_id)));
     const ds = duelIds(), hr = new Date().getHours(), night = hr < 6 || hr >= 18;
     const tiers = {}; rows.forEach(m => { tiers[m.user_id] = tierOf(secs(m)); });
-    const sig = (fa() ? 'f' : 'e') + (night ? 'n' : 'd') + rows.map(m => { const di = duelInfo(m.user_id); return [m.user_id, m.is_studying ? 1 : 0, m.username, m.current_subject, (typeof skinFor === 'function' ? skinFor(m.username, lvl(m)) : lvl(m)), ds.has(m.user_id) ? 1 : 0, di && di.lead ? 1 : 0, tiers[m.user_id]].join(','); }).join('|');
+    const sig = (fa() ? 'f' : 'e') + (night ? 'n' : 'd') + rows.map(m => { const di = duelInfo(m.user_id); return [m.user_id, m.is_studying ? 1 : 0, m.username, m.current_subject, (typeof skinFor === 'function' ? skinFor(m.user_id === user.id ? myName() : m.username, lvl(m)) : lvl(m)), ds.has(m.user_id) ? 1 : 0, di && di.lead ? 1 : 0, tiers[m.user_id]].join(','); }).join('|');
     if (box._sig !== sig) {
       box._sig = sig;
 
@@ -358,12 +359,12 @@
       let k = 0;
       const seat = m => {
         if (!m) return '<div class="seat empty"><div class="chip">.</div><div class="chw"><i class="chair"></i></div><div class="dk"></div></div>';
-        const onS = !!m.is_studying, me = m.user_id === user.id, di = duelInfo(m.user_id), s = secs(m), sub = unpackSubject(m.current_subject).sub, src = (typeof skinFor === 'function' ? skinFor(m.username, lvl(m)) : SIMG[lvl(m)]);
+        const onS = !!m.is_studying, me = m.user_id === user.id, di = duelInfo(m.user_id), s = secs(m), sub = unpackSubject(m.current_subject).sub, src = (typeof skinFor === 'function' ? skinFor(m.user_id === user.id ? myName() : m.username, lvl(m)) : SIMG[lvl(m)]);
         const tr = tiers[m.user_id], v = hv(m.user_id), vc = ['nap', 'chill', 'str'][v], lu = up.has(m.user_id);
         const idle = [['z', 'z'], ['♪', '♫'], ['✦', '✧']][v];
         return `<div class="seat ${onS ? 'on' : 'off ' + vc} t${tr} ${lu ? 'lvup' : ''} ${ds.has(m.user_id) ? 'duel' : ''} ${me ? 'me' : ''}" style="--d:-${(k++ * 0.37).toFixed(2)}s">
           <div class="chip">${tr ? '<i class="bd"></i>' : ''}<div class="nm">${di ? (di.lead ? '🎖️' : '') + '⚔️ ' : ''}${esc(m.username)}${me ? (fa() ? ' (تو)' : ' (You)') : ''}</div><div class="tm" data-uid="${esc(m.user_id)}">${hms(s)}</div>${sub ? `<div class="sb">${esc(sub)}</div>` : ''}</div>
-          <div class="chw">${tr >= 2 ? '<i class="aura"></i><i class="orb"></i><i class="orb o2"></i>' : ''}<i class="chair"></i><img class="ch" src="${PXC[src] || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='}" data-pix="${src}" alt="">${tr >= 3 ? '<i class="crw"></i>' : ''}${tr >= 1 ? '<i class="sk"></i><i class="sk s2"></i>' : ''}${tr >= 3 || lu ? '<i class="fw"></i>' : ''}${onS ? '' : `<span class="zz ${vc}"><b>${idle[0]}</b><b>${idle[1]}</b></span>`}</div>
+          <div class="chw">${tr >= 2 ? '<i class="aura"></i><i class="orb"></i><i class="orb o2"></i>' : ''}<i class="chair"></i><img class="ch${src.indexOf('_sprout') > -1 ? ' sp' : ''}" src="${PXC[src] || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='}" data-pix="${src}" alt="">${tr >= 3 ? '<i class="crw"></i>' : ''}${tr >= 1 ? '<i class="sk"></i><i class="sk s2"></i>' : ''}${tr >= 3 || lu ? '<i class="fw"></i>' : ''}${onS ? '' : `<span class="zz ${vc}"><b>${idle[0]}</b><b>${idle[1]}</b></span>`}</div>
           <div class="dk"><i class="lp"></i><i class="bk"></i>${onS || v === 1 ? '<span class="cup"><b></b><b></b></span>' : ''}${tr >= 3 ? '<i class="tro"></i>' : ''}</div></div>`;
       };
       // duelists share one desk; everyone else is paired two per desk. Desks exist only for people who are here.
