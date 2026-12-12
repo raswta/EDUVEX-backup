@@ -1206,7 +1206,7 @@ const SIMG = { angry: 'streak/angry.png', calm: 'streak/calm.png', spark: 'strea
 const levelOf = n => n >= 60 ? 'red' : n >= 30 ? 'black' : n >= 15 ? 'spark' : n >= 1 ? 'calm' : 'angry';
 // --- special sprout characters (users listed by hand in the Supabase table special_chars) ---
 let SPECIAL = new Set(LS('ev_special', []));
-const SPIMG = { calm: 'streak/calm_sprout.png', spark: 'streak/spark_sprout.png' };
+const SPIMG = { calm: 'streak/calm_sprout.png?v=2', spark: 'streak/spark_sprout.png?v=2' };
 const skinFor = (name, k) => (SPIMG[k] && SPECIAL.has(String(name || '').trim().toLowerCase())) ? SPIMG[k] : SIMG[k];
 const myName = () => (user && user.email) ? user.email.split('@')[0] : '';
 let specAt = 0;
@@ -1219,7 +1219,7 @@ async function loadSpecial() {
     const ns = new Set((data || []).map(r => String(r.username || '').trim().toLowerCase()));
     if (JSON.stringify([...ns].sort()) === JSON.stringify([...SPECIAL].sort())) return;
     SPECIAL = ns; localStorage.setItem('ev_special', JSON.stringify([...ns]));
-    try { renderStreak(); } catch (e) {} try { renderLB(); } catch (e) {}
+    try { renderStreak(); } catch (e) {} try { renderLB(); } catch (e) {} try { renderRoom(); } catch (e) {}
   } catch (e) { console.error('special_chars', e); }
 }
 const streakImg = f => skinFor(myName(), f.studiedToday ? levelOf(Math.max(1, f.cur)) : 'angry');
@@ -2830,7 +2830,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 <script src="eduvex-polish.js?v=4"></script>
 <script src="eduvex-library.js?v=8"></script>
-<script src="eduvex-hall.js?v=11"></script>
+<script src="eduvex-hall.js?v=12"></script>
 
 
 </body>
