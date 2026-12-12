@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261207-2">
+<meta name="build" content="20261212-2">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -1206,7 +1206,7 @@ const SIMG = { angry: 'streak/angry.png', calm: 'streak/calm.png', spark: 'strea
 const levelOf = n => n >= 60 ? 'red' : n >= 30 ? 'black' : n >= 15 ? 'spark' : n >= 1 ? 'calm' : 'angry';
 // --- special sprout characters (users listed by hand in the Supabase table special_chars) ---
 let SPECIAL = new Set(LS('ev_special', []));
-const SPIMG = { calm: 'streak/calm_sprout.png?v=2', spark: 'streak/spark_sprout.png?v=2' };
+const SPIMG = { calm: 'streak/calm_sprout.png?v=3', spark: 'streak/spark_sprout.png?v=3' };
 const skinFor = (name, k) => (SPIMG[k] && SPECIAL.has(String(name || '').trim().toLowerCase())) ? SPIMG[k] : SIMG[k];
 const myName = () => (user && user.email) ? user.email.split('@')[0] : '';
 let specAt = 0;
@@ -2830,7 +2830,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 <script src="eduvex-polish.js?v=4"></script>
 <script src="eduvex-library.js?v=8"></script>
-<script src="eduvex-hall.js?v=12"></script>
+<script src="eduvex-hall.js?v=13"></script>
 
 
 </body>
