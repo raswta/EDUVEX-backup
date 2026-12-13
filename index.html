@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261213-13-bots-v3-v4-v5-v6">
+<meta name="build" content="20261213-13-bots-v3-v4-v5-v6-v7">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -2451,11 +2451,11 @@ function evBotSecs(uid, key) {
   if (!(i >= 0) || p.length < 3) return 0;
   var dn = (+p[0]) * 372 + (+p[1] - 1) * 31 + (+p[2]), tk = todayK();
   if (key > tk) return 0;
-  var CY = [[50, 10], [60, 15], [45, 10], [55, 12]];
+  var CY = [[50, 10], [60, 15], [45, 10], [55, 12], [52, 8], [40, 10], [60, 10], [48, 12], [55, 15]];
   var startS = (360 + botHash(i * 977 + dn) % 150) * 60, endS = (1200 + botHash(i * 1301 + dn * 3) % 210) * 60, sinceMid = endS;
   if (key === tk) { var now = Date.now(), lg = new Date(now - DAY_CUT * 3600e3), mid = new Date(lg.getFullYear(), lg.getMonth(), lg.getDate()).getTime(); sinceMid = Math.min(endS, (now - mid) / 1000); }
   var e = sinceMid - startS; if (e <= 0) return 0;
-  var S = CY[i % 4][0] * 60, R = CY[i % 4][1] * 60, full = Math.floor(e / (S + R)), rem = e % (S + R);
+  var S = CY[i % CY.length][0] * 60, R = CY[i % CY.length][1] * 60, full = Math.floor(e / (S + R)), rem = e % (S + R);
   return Math.floor(full * S + Math.min(rem, S));
 }
 function evBotSave() {
@@ -2798,20 +2798,21 @@ const BOTS = [
   { n: 'nik8',  cyc: 3 * 3600 + 20 * 60, ph: 15400, seg: 2900, st: 5,  subs: ['Physics', 'Mathematics', 'General Study'] },
   { n: 'lube',   cyc: 6 * 3600 + 40 * 60, ph: 6100,  seg: 3700, st: 6, subs: ['Chemistry', 'Biology', 'Physics', 'Mathematics', 'General Study'] }
 ];
+/*ev-bots-extra*/ BOTS.push({ n: 'mahii', st: 9, subs: ['Biology', 'Chemistry', 'Mathematics', 'General Study'] }, { n: 'Muslim Catholic', st: 4, subs: ['Physics', 'Mathematics', 'Biology'] }, { n: 'dannnnn', st: 12, anon: true, subs: ['Mathematics', 'Physics', 'Chemistry', 'General Study'] }, { n: 'Rust', st: 3, anon: true, subs: ['Chemistry', 'Biology', 'General Study'] }, { n: 'poison tree', st: 7, anon: true, subs: ['Biology', 'Physics', 'Mathematics', 'Chemistry'] });
 const botHash = a => { a = Math.imul(a ^ (a >>> 15), 2246822519) >>> 0; a = Math.imul(a ^ (a >>> 13), 3266489917) >>> 0; return (a ^ (a >>> 16)) >>> 0; };
 function fakeRoom() {
   if (!BOTS_ON) return [];
   var now = Date.now(), iso = new Date(now).toISOString(), lg = new Date(now - DAY_CUT * 3600e3);
   var mid = new Date(lg.getFullYear(), lg.getMonth(), lg.getDate()).getTime(), sinceMid = (now - mid) / 1000;
   var dn = lg.getFullYear() * 372 + lg.getMonth() * 31 + lg.getDate();
-  var CY = [[50, 10], [60, 15], [45, 10], [55, 12]], out = [];
+  var CY = [[50, 10], [60, 15], [45, 10], [55, 12], [52, 8], [40, 10], [60, 10], [48, 12], [55, 15]], out = [];
   BOTS.forEach(function (b, i) {
     var startS = (360 + botHash(i * 977 + dn) % 150) * 60, endS = (1200 + botHash(i * 1301 + dn * 3) % 210) * 60;
     var e = sinceMid - startS; if (e < 0 || sinceMid > endS) return;
-    var S = CY[i % 4][0] * 60, R = CY[i % 4][1] * 60, full = Math.floor(e / (S + R)), rem = e % (S + R);
+    var S = CY[i % CY.length][0] * 60, R = CY[i % CY.length][1] * 60, full = Math.floor(e / (S + R)), rem = e % (S + R);
     var live = full * S + Math.min(rem, S), studying = rem < S, seg = Math.floor(e / 5400);
     var sub = b.subs[botHash(i * 7919 + dn * 131 + seg) % b.subs.length];
-    out.push({ user_id: 'bot-' + (i + 1), username: BOT_MARK + b.n, is_studying: studying, live_seconds: Math.floor(live), current_subject: sub, last_active: iso, fakeStreak: b.st });
+    out.push({ user_id: 'bot-' + (i + 1), username: b.anon ? 'Anonymous Member' : BOT_MARK + b.n, is_studying: studying, live_seconds: Math.floor(live), current_subject: sub, last_active: iso, fakeStreak: b.st });
   });
   return out;
 }
