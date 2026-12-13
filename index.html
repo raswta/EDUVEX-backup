@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261213-4">
+<meta name="build" content="20261213-5">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -2054,7 +2054,7 @@ async function openReport() {
   const sum = k => names.reduce((a, n) => a + sub[n][k], 0), study = sum('study'), cls = sum('cls'), tests = sum('tests');
   const box = (t, v) => `<div class="box"><span style="font-size:11px;color:#64748b">${t}</span><b>${v}</b></div>`;
   const range = days.length > 1 ? `${fmtY(days[0])} - ${fmtY(days[days.length - 1])}` : fmtY(days[0]);
-  let h = `<h1><img src="${REP_LOGO}" style="height:46px;width:auto;vertical-align:middle;margin-right:10px" alt=""><span style="vertical-align:middle">EDUVEX Study Summary</span></h1><div style="color:#334155;font-size:21px;font-weight:600;margin:6px 0 16px">${esc(label.split(' · ')[0])} · ${esc(range)} · ${esc(user.email.split('@')[0])}</div><div style="text-align:center;padding:14px 10px 8px;margin-bottom:16px;border-radius:14px;background:#eef2ff"><div style="font-size:13px;font-weight:700;color:#475569;letter-spacing:.08em;text-transform:uppercase">${withCl ? 'Total time (study + classes)' : 'Total study time'}</div><div style="font-size:56px;line-height:76px;height:76px;font-weight:800;color:#1d4ed8">${hm(withCl ? study + cls : study)}</div></div>`;
+  let h = `<h1 style="display:flex;align-items:center;gap:10px;margin:0"><img src="${REP_LOGO}" style="display:block;height:38px;width:auto;flex:none" alt=""><span>EDUVEX Study Summary</span></h1><div style="color:#334155;font-size:21px;font-weight:600;margin:6px 0 16px">${esc(label.split(' · ')[0])} · ${esc(range)} · ${esc(user.email.split('@')[0])}</div><div style="text-align:center;padding:14px 10px 8px;margin-bottom:16px;border-radius:14px;background:#eef2ff"><div style="font-size:13px;font-weight:700;color:#475569;letter-spacing:.08em;text-transform:uppercase">${withCl ? 'Total time (study + classes)' : 'Total study time'}</div><div style="font-size:56px;line-height:76px;height:76px;font-weight:800;color:#1d4ed8">${hm(withCl ? study + cls : study)}</div></div>`;
   h += `<div style="display:flex;gap:10px">${box('Study time', hm(study))}${withCl ? box('Class time', hm(cls)) + box('Total with classes', hm(study + cls)) : ''}${box('Tests solved', tests)}</div>`;
   h += '<h2>By subject</h2>';
   if (!names.length) h += '<p style="font-size:12px;color:#64748b">No study time or tests recorded in this period.</p>';
