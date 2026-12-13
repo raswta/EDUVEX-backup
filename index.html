@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261213-17-bots5">
+<meta name="build" content="20261213-13-bots">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -409,7 +409,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
 </main>
 
 <footer class="bg-slate-900 border-t border-slate-800 py-4 text-center text-xs text-slate-400">
-  Made by <a href="https://raswta.carrd.co" target="_blank" class="text-blue-400 font-semibold">raswta</a> · v8 · bots5 · b17<span id="botDbg" class="opacity-60"></span>
+  Made by <a href="https://raswta.carrd.co" target="_blank" class="text-blue-400 font-semibold">raswta</a> · v7
 </footer>
 
 <div id="focus" class="hidden fixed inset-0 z-[45] bg-slate-950 flex flex-col items-center justify-center p-3 sm:p-6 gap-6 sm:gap-8">
@@ -2188,16 +2188,10 @@ async function loadLB(force) {
   if (error) return console.error('leaderboard', error);
   lbData = data || []; lbAt = Date.now(); renderLB();
 }
-function evLB(rows) {
-  if (!navigator.onLine || !BOTS_ON) return rows;
-  var d = Math.max(0, Math.floor((Date.now() - Date.UTC(2026, 11, 13)) / 864e5));
-  var bots = BOTS.map(function (b, i) { return { user_id: 'bot-' + (i + 1), username: BOT_MARK + b.n, streak: b.st + d }; });
-  return rows.filter(function (m) { return !String(m.user_id).startsWith('bot-'); }).concat(bots).sort(function (a, b) { return b.streak - a.streak; }).slice(0, 50);
-}
 function renderLB() {
   applyLbDrawer();
   const el = $('lbList'); if (!el || !lbData) return;
-  el.innerHTML = evLB(lbData).map((m, i) => `<div class="row ${m.user_id === user.id ? '!border-blue-500' : ''}">
+  el.innerHTML = lbData.map((m, i) => `<div class="row ${m.user_id === user.id ? '!border-blue-500' : ''}">
     <div class="flex items-center gap-2 flex-wrap min-w-0"><span class="w-5 text-slate-400 font-mono">${i + 1}</span>
     <img src="${skinFor(m.username, levelOf(m.streak))}" class="w-9 h-9 object-contain ${/_sprout\.png/.test(skinFor(m.username, levelOf(m.streak))) ? 'sprout-zoom' : ''}" alt=""><b class="truncate">${esc(m.username)}</b>${m.user_id === user.id ? ' (You)' : ''}${duBadge(m.user_id)}</div>
     <span class="font-mono text-sm text-amber-300 shrink-0 ml-2">${m.streak} day${m.streak === 1 ? '' : 's'}</span></div>`).join('') || empty('fa-trophy', 'No streaks on the board yet. Study today to be the first!');
@@ -2324,7 +2318,6 @@ function myStopSecs(key) {
 function duSecs(d, side) {
   const isC = side === 'c';
   const uid = isC ? d.challenger_id : d.opponent_id;
-  if (String(uid).startsWith('bot-')) { return getFinMarker(d, side) ? (+d[isC ? 'challenger_secs' : 'opponent_secs'] || 0) : evBotSecs(uid, d.duel_date); }
   const finMarker = getFinMarker(d, side);
   const saved = +d[isC ? 'challenger_secs' : 'opponent_secs'] || 0;
   if (user && uid === user.id && d.duel_date === todayK() && !finMarker) {
@@ -2446,63 +2439,6 @@ const reqRow = d => `<div class="rounded-xl border-2 border-rose-500/50 bg-slate
 const outRow = d => `<div class="rounded-xl border-2 border-slate-800 bg-slate-950 p-2.5 text-xs flex items-center justify-between gap-2"><span>You → <b>${esc(d.opponent_name)}</b> · ${fmtY(ymd(d.duel_date))} · waiting…</span>
   <button onclick="duelDel('${d.id}')" class="text-slate-400 hover:text-red-400" title="Cancel"><i class="fa-solid fa-xmark"></i></button></div>`;
 
-function evBotSecs(uid, key) {
-  const i = parseInt(String(uid).slice(4), 10) - 1, p = String(key).split('-');
-  if (!(i >= 0 && i < BOTS.length) || p.length < 3) return 0;
-  const dn = (+p[0]) * 372 + (+p[1] - 1) * 31 + (+p[2]), tk = todayK();
-  if (key > tk) return 0;
-  const sc = botSched(i, dn); let sinceMid = sc.en;
-  if (key === tk) { const now = Date.now(), lg = new Date(now - DAY_CUT * 3600e3), mid = new Date(lg.getFullYear(), lg.getMonth(), lg.getDate()).getTime(); sinceMid = Math.min(sc.en, (now - mid) / 1000); }
-  const e = sinceMid - sc.st; if (e <= 0) return 0;
-  return Math.floor(botState(i, dn, e).live);
-}
-function evBotSave() {
-  try { localStorage.setItem('ev_botduels_' + user.id, JSON.stringify(DU.filter(function (x) { return x._bot; }))); } catch (e) {}
-}
-function evBotDuels() {
-  var a = [];
-  try { a = JSON.parse(localStorage.getItem('ev_botduels_' + user.id) || '[]'); } catch (e) {}
-  var y = yesterdayK();
-  return a.filter(function (d) { return d.duel_date >= y; }).map(function (d) { d._bot = true; return d; });
-}
-function evBotAccept() {
-  var ch = false;
-  DU.forEach(function (d) {
-    if (!d._bot || d.status !== 'pending' || Date.now() < d._accAt) return;
-    if (d.duel_date < todayK()) { d.status = 'declined'; ch = true; return; }
-    var clash = DU.some(function (x) { return x !== d && x.status === 'accepted' && x.duel_date === d.duel_date && (x.challenger_id === d.opponent_id || x.opponent_id === d.opponent_id || x.challenger_id === d.challenger_id || x.opponent_id === d.challenger_id); });
-    d.status = clash ? 'declined' : 'accepted'; ch = true;
-    try { notify('EDUVEX', d.opponent_name + (clash ? ' declined your duel.' : ' accepted your duel!'), 'ev-botduel-' + d.id); } catch (e) {}
-  });
-  if (ch) evBotSave();
-  return ch;
-}
-function evBotSend(who, name, date) {
-  var d = { id: 'botduel-' + Date.now(), challenger_id: user.id, challenger_name: uname(), opponent_id: who, opponent_name: name || 'Opponent', duel_date: date, status: 'pending', created_at: new Date().toISOString(), _bot: true, _accAt: Date.now() + 10 * 60e3 };
-  DU.unshift(d); evBotSave(); duSig = ''; duelsRender();
-  alert('Duel request sent to ' + d.opponent_name + '.');
-}
-function evBotFinish(d) {
-  if (d.duel_date > todayK()) return;
-  var now = new Date().toISOString();
-  d.challenger_secs = Math.max(+d.challenger_secs || 0, Math.round(myStopSecs(d.duel_date)));
-  d.opponent_secs = evBotSecs(d.opponent_id, d.duel_date);
-  d.challenger_finished_at = now; d.opponent_finished_at = now; d.settled_at = now;
-  setLocalFin(d.id, 'c', now); setLocalFin(d.id, 'o', now);
-  evBotSave();
-}
-function evBotTick(d, t) {
-  if (d.status !== 'accepted' || d.duel_date !== t || getFinMarker(d, 'c')) return;
-  var v = Math.round(myStopSecs(d.duel_date));
-  if (v !== (+d.challenger_secs || 0)) { d.challenger_secs = v; evBotSave(); }
-}
-function evDuelList(list) {
-  if (!navigator.onLine || !BOTS_ON) return list;
-  var dd = Math.max(0, Math.floor((Date.now() - Date.UTC(2026, 11, 13)) / 864e5));
-  var bots = BOTS.map(function (b, i) { return { user_id: 'bot-' + (i + 1), username: BOT_MARK + b.n, streak: b.st + dd }; });
-  return list.filter(function (u) { return !String(u.user_id).startsWith('bot-'); }).concat(bots).sort(function (a, b) { return String(a.username).toLowerCase() < String(b.username).toLowerCase() ? -1 : 1; });
-}
-setInterval(function () { try { if (user && DU.some(function (x) { return x._bot && x.status === 'pending'; }) && evBotAccept()) { duSig = ''; duelsRender(); } } catch (e) {} }, 5000);
 function duelsRender() {
   if (!user) return;
   const t = todayK(), list = DU.filter(duShown);
@@ -2587,7 +2523,6 @@ async function duelsLoad(force) {
         }
       }
     }
-    DU = DU.concat(evBotDuels()); evBotAccept();
     const inc = DU.filter(d => d.status === 'pending' && d.opponent_id === user.id && d.duel_date >= todayK());
     if (duelSeen === null) duelSeen = new Set(inc.map(d => d.id));
     else inc.forEach(d => { if (!duelSeen.has(d.id)) { duelSeen.add(d.id); notify('EDUVEX', `${d.challenger_name} challenged you to a duel!`, 'ev-duel-' + d.id); } });
@@ -2601,7 +2536,6 @@ async function duelsLoad(force) {
 async function duelsPush() {
   const t = todayK();
   for (const d of DU) {
-    if (d._bot) { evBotTick(d, t); continue; }
     if (d.status !== 'accepted' || !duMine(d) || d.duel_date !== t) continue;
     const isC = d.challenger_id === user.id;
     const side = isC ? 'c' : 'o';
@@ -2637,7 +2571,6 @@ async function duelsMarkFinished() {
   const tK = todayK();
   for (const d of DU) {
     if (d.status !== 'accepted' || !duMine(d)) continue;
-    if (d._bot) { evBotFinish(d); continue; }
     // A duel that has not started yet (tomorrow / day after) must NOT be
     // marked as finished when the player finishes today's stopwatch.
     if (d.duel_date > tK) continue;
@@ -2689,7 +2622,7 @@ async function duelUsers(force) {
     list = data || [];
     try { localStorage.setItem('ev_duel_users', JSON.stringify({ uid: user.id, at: Date.now(), list })); } catch (x) {}
   }
-  duelUsersList = evDuelList(list);
+  duelUsersList = list;
   const v = e.value;
   e.innerHTML = '<option value="">Choose a person…</option>' + duelUsersList.map(u => `<option value="${esc(u.user_id)}">${esc(u.username)} · ${u.streak || 0}d</option>`).join('');
   if (v && [...e.options].some(o => o.value === v)) e.value = v;
@@ -2713,7 +2646,6 @@ async function duelSend() {
   const date = toYMD(addDays(logicalNow(), +dayEl.value || 0));
   if (DU.some(d => (d.status === 'pending' || d.status === 'accepted') && d.duel_date === date && ((d.challenger_id === user.id && d.opponent_id === who) || (d.challenger_id === who && d.opponent_id === user.id))))
     return alert('You already have a duel with this person on that day.');
-  if (String(who).startsWith('bot-')) { evBotSend(who, targetName, date); return; }
   const { error } = await sb.from('duels').insert({ challenger_id: user.id, challenger_name: uname(), opponent_id: who, opponent_name: targetName || 'Opponent', duel_date: date, status: 'pending' });
   if (error) return alert('Could not send the duel: ' + error.message);
   alert('Duel request sent to ' + (targetName || 'opponent') + '.');
@@ -2735,7 +2667,6 @@ async function duelAnswer(id, ok) {
 async function duelDel(id) {
   const d = DU.find(x => x.id === id); if (!d) return;
   if (!confirm(d.status === 'accepted' ? 'Cancel this duel for both of you?' : 'Cancel this request?')) return;
-  if (d._bot) { DU = DU.filter(x => x.id !== id); evBotSave(); duSig = ''; duelsRender(); return; }
   const { error } = await sb.from('duels').delete().eq('id', id);
   if (error) return alert('Error: ' + error.message);
   duelBusy = false;
@@ -2791,51 +2722,26 @@ async function leaveRoom() {
 const BOTS_ON = true;      // set to false to remove them completely
 const BOT_MARK = '';    // text shown before their names (empty = nothing)
 const BOTS = [
-  { n: 'boredom', st: 1, h: 6.5,  subs: ['Biology', 'Chemistry', 'Biology', 'General Study'] },
-  { n: 'duh',     st: 2, h: 9.25, subs: ['Mathematics', 'Physics', 'Mathematics', 'Chemistry'] },
-  { n: 'nik8',    st: 5, h: 11.7, subs: ['Physics', 'Mathematics', 'General Study'] },
-  { n: 'lube',    st: 6, h: 14.3, subs: ['Chemistry', 'Biology', 'Physics', 'Mathematics', 'General Study'] },
-  { n: 'mahii',   st: 9, h: 16.8, subs: ['Biology', 'Chemistry', 'Mathematics', 'General Study'] }
+  { n: 'boredom',   cyc: 4 * 3600 + 35 * 60, ph: 3100,  seg: 3300, st: 1,  subs: ['Biology', 'Chemistry', 'Biology', 'General Study'] },
+  { n: 'duh',  cyc: 5 * 3600 + 50 * 60, ph: 9800,  seg: 4200, st: 2, subs: ['Mathematics', 'Physics', 'Mathematics', 'Chemistry'] },
+  { n: 'nik8',  cyc: 3 * 3600 + 20 * 60, ph: 15400, seg: 2900, st: 5,  subs: ['Physics', 'Mathematics', 'General Study'] },
+  { n: 'lube',   cyc: 6 * 3600 + 40 * 60, ph: 6100,  seg: 3700, st: 6, subs: ['Chemistry', 'Biology', 'Physics', 'Mathematics', 'General Study'] }
 ];
 const botHash = a => { a = Math.imul(a ^ (a >>> 15), 2246822519) >>> 0; a = Math.imul(a ^ (a >>> 13), 3266489917) >>> 0; return (a ^ (a >>> 16)) >>> 0; };
-// each bot starts at its own time of day; study blocks 45/50/60/75/80 min, rests 20/30 min
-const BOT_ST = [50, 45, 60, 75, 80], BOT_RS = [30, 20];
-function botSched(i, dn) {   // seconds since 00:00 of the logical day (the day rolls over at 03:00)
-  const st = Math.round((BOTS[i].h * 60 + (botHash(i * 977 + dn) % 41) - 20) * 60);
-  const en = (1410 + botHash(i * 1301 + dn * 3) % 120) * 60;   // 23:30 - 01:30
-  return { st: st, en: en };
-}
-function botState(i, dn, e) {   // e = seconds since this bot started
-  let t = 0, live = 0;
-  for (let k = 0; k < 60; k++) {
-    const S = BOT_ST[botHash(i * 31 + dn * 7 + k * 13) % 5] * 60, R = BOT_RS[botHash(i * 53 + dn * 11 + k * 17 + 3) % 2] * 60;
-    if (e < t + S) return { live: live + (e - t), studying: true, k: k };
-    live += S; t += S;
-    if (e < t + R) return { live: live, studying: false, k: k };
-    t += R;
-  }
-  return { live: live, studying: false, k: 60 };
-}
 function fakeRoom() {
   if (!BOTS_ON) return [];
-  const now = Date.now(), iso = new Date(now).toISOString(), lg = new Date(now - DAY_CUT * 3600e3);
-  const mid = new Date(lg.getFullYear(), lg.getMonth(), lg.getDate()).getTime(), sinceMid = (now - mid) / 1000;
-  const dn = lg.getFullYear() * 372 + lg.getMonth() * 31 + lg.getDate(), out = [];
-  BOTS.forEach(function (b, i) {
-    const sc = botSched(i, dn), e = sinceMid - sc.st;
-    if (e < 0 || sinceMid > sc.en) return;
-    const s = botState(i, dn, e), sub = b.subs[botHash(i * 7919 + dn * 131 + s.k) % b.subs.length];
-    out.push({ user_id: 'bot-' + (i + 1), username: b.anon ? 'Anonymous Member' : BOT_MARK + b.n, is_studying: s.studying, live_seconds: Math.floor(s.live), current_subject: sub, last_active: iso, fakeStreak: b.st });
+  // time is cut into 40-minute slots; a hash decides which slots start a new "session" (about every 2.5 h on average),
+  // and the shown study time is always 7 h + a random bit + the time in the session (so 7 h to ~11.7 h);
+  // it looks random but is the same on every device
+  const SL = 2400, now = Date.now(), iso = new Date(now).toISOString();
+  return BOTS.map((b, i) => {
+    const x = Math.floor(now / 1000) + b.ph, s = Math.floor(x / SL);
+    let n = 0; while (n < 5 && botHash(i * 131 + (s - n) * 7 + 5) % 4 !== 0) n++;
+    const e = n * SL + (x % SL), seg = Math.floor(e / b.seg);
+    const shown = 7 * 3600 + botHash(i * 17 + (s - n) * 31) % 2400 + e;   // never below 7 hours
+    const sub = b.subs[botHash(i * 7919 + (s - n) * 104729 + seg * 1299709) % b.subs.length];
+    return { user_id: 'bot-' + (i + 1), username: BOT_MARK + b.n, is_studying: true, live_seconds: shown, current_subject: sub, last_active: iso, fakeStreak: b.st };
   });
-  return out;
-}
-function evMix(rows) {   // keeps bots at fixed spots among the real rows; nothing else
-  const real = rows.filter(m => !String(m.user_id).startsWith('bot-'));
-  if (!navigator.onLine) return real;
-  const bots = fakeRoom(), n = real.length + bots.length, out = real.slice();
-  bots.map(b => { const i = parseInt(String(b.user_id).slice(4), 10) - 1; return { b: b, t: Math.floor((((i * 4 + 1) % 9) + 0.5) / 9 * n) }; })
-    .sort((x, y) => x.t - y.t).forEach(o => out.splice(Math.min(out.length, o.t), 0, o.b));
-  return out;
 }
 window.evBots = () => (navigator.onLine ? fakeRoom() : []);
 let roomUpAt = 0, roomSelAt = 0;
@@ -2876,9 +2782,9 @@ async function syncRoom(auto) {
   if (!doSel) return;
   roomSelAt = Date.now();
   let rq = sb.from('room_members').select('user_id,username,is_studying,live_seconds,current_subject,last_active').order('last_active', { ascending: false }).limit(40);
-  if (!viewing) { const ids = [...dIds].filter(id => id !== user.id && !String(id).startsWith('bot-')); if (!ids.length) return; rq = rq.in('user_id', ids); }
+  if (!viewing) { const ids = [...dIds].filter(id => id !== user.id); if (!ids.length) return; rq = rq.in('user_id', ids); }
   const { data } = await rq;
-  roomRows = (data || []).filter(m => !m.last_active || Date.now() - new Date(m.last_active) < (m.is_studying ? ROOM_STALE_STUDY : ROOM_STALE)); roomAt = Date.now(); roomRows = evMix(roomRows);
+  roomRows = (data || []).filter(m => !m.last_active || Date.now() - new Date(m.last_active) < (m.is_studying ? ROOM_STALE_STUDY : ROOM_STALE)); roomAt = Date.now();
   
   // people in today's duel are always shown by name (use the duel's names if their own row still says Anonymous)
   try { const tk = todayK(); roomRows.forEach(m => { if (m.username !== 'Anonymous Member') return; const d = (DU || []).find(x => x.status === 'accepted' && x.duel_date === tk && !isDuelFinished(x) && (x.challenger_id === m.user_id || x.opponent_id === m.user_id)); if (d) m.username = d.challenger_id === m.user_id ? d.challenger_name : d.opponent_name; }); } catch (e) {}
@@ -2890,9 +2796,7 @@ function renderRoom() {
   const el = Math.max(0, Math.min(10, (Date.now() - roomAt) / 1000));
   const secs = m => { if (String(m.user_id).startsWith('bot-')) return m.live_seconds; if (m.user_id === user.id && (running || base > 0)) return base; const age = m.last_active ? (Date.now() - new Date(m.last_active).getTime()) / 1000 : 0; return (m.live_seconds || 0) + (m.is_studying ? (age > 20 ? Math.min(age, ROOM_STALE_STUDY / 1000) : el) : 0); };
   const ds = duelIds();
-  try { roomRows = evMix(roomRows); const d = document.getElementById('botDbg'); if (d) d.textContent = ' · ' + BUILD + ' · bots ' + fakeRoom().length + '/' + roomRows.filter(m => String(m.user_id).startsWith('bot-')).length; }
-  catch (e) { const d = document.getElementById('botDbg'); if (d) d.textContent = ' · ERR ' + e.message; }
-  const allRows = roomRows;
+  const allRows = roomRows.filter(m => !String(m.user_id).startsWith('bot-')).concat(navigator.onLine ? fakeRoom() : []);
   const rowH = m => {
     const { sub, cls } = unpackSubject(m.current_subject);
     return `<div class="row"><div><i class="fa-solid fa-user-graduate text-blue-400 mr-1"></i> <b>${esc(m.username)}</b>${m.user_id === user.id ? ' (You)' : ''}${duBadge(m.user_id)}${sub ? `<span class="block text-[10px] text-slate-400">${esc(sub)}</span>` : ''}</div>
@@ -3028,7 +2932,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 <script src="eduvex-polish.js?v=4"></script>
 <script src="eduvex-library.js?v=8"></script>
-<script src="eduvex-hall.js?v=19"></script>
+<script src="eduvex-hall.js?v=18"></script>
 
 
 </body>
