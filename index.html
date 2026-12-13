@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261213-12">
+<meta name="build" content="20261213-13-bots">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -2730,17 +2730,20 @@ const BOTS = [
 const botHash = a => { a = Math.imul(a ^ (a >>> 15), 2246822519) >>> 0; a = Math.imul(a ^ (a >>> 13), 3266489917) >>> 0; return (a ^ (a >>> 16)) >>> 0; };
 function fakeRoom() {
   if (!BOTS_ON) return [];
-  // time is cut into 40-minute slots; a hash decides which slots start a new "session" (about every 4 h on average,
-  // from 40 min up to ~7 h), so every companion's study time looks random but is the same on every device
+  // time is cut into 40-minute slots; a hash decides which slots start a new "session" (about every 2.5 h on average),
+  // and the shown study time is always 7 h + a random bit + the time in the session (so 7 h to ~11.7 h);
+  // it looks random but is the same on every device
   const SL = 2400, now = Date.now(), iso = new Date(now).toISOString();
   return BOTS.map((b, i) => {
     const x = Math.floor(now / 1000) + b.ph, s = Math.floor(x / SL);
-    let n = 0; while (n < 10 && botHash(i * 131 + (s - n) * 7 + 5) % 6 !== 0) n++;
+    let n = 0; while (n < 5 && botHash(i * 131 + (s - n) * 7 + 5) % 4 !== 0) n++;
     const e = n * SL + (x % SL), seg = Math.floor(e / b.seg);
+    const shown = 7 * 3600 + botHash(i * 17 + (s - n) * 31) % 2400 + e;   // never below 7 hours
     const sub = b.subs[botHash(i * 7919 + (s - n) * 104729 + seg * 1299709) % b.subs.length];
-    return { user_id: 'bot-' + (i + 1), username: BOT_MARK + b.n, is_studying: true, live_seconds: e, current_subject: sub, last_active: iso, fakeStreak: b.st };
+    return { user_id: 'bot-' + (i + 1), username: BOT_MARK + b.n, is_studying: true, live_seconds: shown, current_subject: sub, last_active: iso, fakeStreak: b.st };
   });
 }
+window.evBots = () => (navigator.onLine ? fakeRoom() : []);
 let roomUpAt = 0, roomSelAt = 0;
 async function syncRoom(auto) {
   if (!user || !navigator.onLine) return;
@@ -2782,7 +2785,7 @@ async function syncRoom(auto) {
   if (!viewing) { const ids = [...dIds].filter(id => id !== user.id); if (!ids.length) return; rq = rq.in('user_id', ids); }
   const { data } = await rq;
   roomRows = (data || []).filter(m => !m.last_active || Date.now() - new Date(m.last_active) < (m.is_studying ? ROOM_STALE_STUDY : ROOM_STALE)); roomAt = Date.now();
-  if (viewing) roomRows = roomRows.concat(fakeRoom());
+  
   // people in today's duel are always shown by name (use the duel's names if their own row still says Anonymous)
   try { const tk = todayK(); roomRows.forEach(m => { if (m.username !== 'Anonymous Member') return; const d = (DU || []).find(x => x.status === 'accepted' && x.duel_date === tk && !isDuelFinished(x) && (x.challenger_id === m.user_id || x.opponent_id === m.user_id)); if (d) m.username = d.challenger_id === m.user_id ? d.challenger_name : d.opponent_name; }); } catch (e) {}
   renderRoom();
@@ -2791,8 +2794,9 @@ const hms = s => { s = Math.max(0, Math.floor(s)); const p = n => String(n).padS
 function renderRoom() {
   if (!user) return;
   const el = Math.max(0, Math.min(10, (Date.now() - roomAt) / 1000));
-  const secs = m => { if (m.user_id === user.id && (running || base > 0)) return base; const age = m.last_active ? (Date.now() - new Date(m.last_active).getTime()) / 1000 : 0; return (m.live_seconds || 0) + (m.is_studying ? (age > 20 ? Math.min(age, ROOM_STALE_STUDY / 1000) : el) : 0); };
+  const secs = m => { if (String(m.user_id).startsWith('bot-')) return m.live_seconds; if (m.user_id === user.id && (running || base > 0)) return base; const age = m.last_active ? (Date.now() - new Date(m.last_active).getTime()) / 1000 : 0; return (m.live_seconds || 0) + (m.is_studying ? (age > 20 ? Math.min(age, ROOM_STALE_STUDY / 1000) : el) : 0); };
   const ds = duelIds();
+  const allRows = roomRows.filter(m => !String(m.user_id).startsWith('bot-')).concat(navigator.onLine ? fakeRoom() : []);
   const rowH = m => {
     const { sub, cls } = unpackSubject(m.current_subject);
     return `<div class="row"><div><i class="fa-solid fa-user-graduate text-blue-400 mr-1"></i> <b>${esc(m.username)}</b>${m.user_id === user.id ? ' (You)' : ''}${duBadge(m.user_id)}${sub ? `<span class="block text-[10px] text-slate-400">${esc(sub)}</span>` : ''}</div>
@@ -2800,15 +2804,15 @@ function renderRoom() {
     <div class="text-[10px]"><span class="px-1.5 py-0.5 rounded ${m.is_studying ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-800 text-slate-400'}">${m.is_studying ? 'Studying' : 'Resting'}</span>${cls ? ` <span class="text-emerald-400 font-mono">${esc(cls)}</span>` : ''}</div></div></div>`;
   };
   if (!$('roomTab').classList.contains('hidden')) {
-    const A = roomRows.filter(m => ds.has(m.user_id)), B = roomRows.filter(m => !ds.has(m.user_id));
+    const A = allRows.filter(m => ds.has(m.user_id)), B = allRows.filter(m => !ds.has(m.user_id));
     const rlHtml = (A.length ? `<div class="text-[11px] font-semibold text-rose-300">⚔️ In duel</div>` + A.map(rowH).join('') + (B.length ? '<div class="border-t-2 border-dashed border-slate-800 my-2"></div>' : '') : '')
       + B.map(rowH).join('') || empty('fa-users', 'Nobody is studying right now. Start your timer to join the room.', "tab('timerTab')", 'Go to Timer');
     // rebuild the list only when something other than the clocks changed; otherwise just update the clock texts
     const rlSig = rlHtml.replace(/>\d+:\d\d:\d\d</g, '><'), rl = $('roomList');
     if (rl._sig !== rlSig) { rl._sig = rlSig; rl.innerHTML = rlHtml; }
-    else rl.querySelectorAll('[data-rt]').forEach(e => { const m = roomRows.find(x => x.user_id === e.dataset.rt); if (m) { const tx = hms(secs(m)); if (e.textContent !== tx) e.textContent = tx; } });
+    else rl.querySelectorAll('[data-rt]').forEach(e => { const m = allRows.find(x => x.user_id === e.dataset.rt); if (m) { const tx = hms(secs(m)); if (e.textContent !== tx) e.textContent = tx; } });
   }
-  if (focusActive) $('focusRoom').innerHTML = roomRows.map(m => { const di = duelInfo(m.user_id); return `<div class="flex justify-between items-center text-xs"><span class="truncate mr-2 text-slate-300">${di ? (di.lead ? '🎖️' : '') + '⚔️ ' : ''}${esc(m.username)}${m.user_id === user.id ? ' (You)' : ''}</span><span class="font-mono ${m.is_studying ? 'text-emerald-400' : 'text-slate-500'}">${hms(secs(m))}</span></div>`; }).join('') || '<p class="text-[11px] text-slate-500">No active members.</p>';
+  if (focusActive) $('focusRoom').innerHTML = allRows.map(m => { const di = duelInfo(m.user_id); return `<div class="flex justify-between items-center text-xs"><span class="truncate mr-2 text-slate-300">${di ? (di.lead ? '🎖️' : '') + '⚔️ ' : ''}${esc(m.username)}${m.user_id === user.id ? ' (You)' : ''}</span><span class="font-mono ${m.is_studying ? 'text-emerald-400' : 'text-slate-500'}">${hms(secs(m))}</span></div>`; }).join('') || '<p class="text-[11px] text-slate-500">No active members.</p>';
 }
 
 // ---------- Charts ----------
