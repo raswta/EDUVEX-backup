@@ -352,8 +352,15 @@
     const hb = document.getElementById('rvHall'); if (hb) hb.innerHTML = '<i class="fa-solid fa-building-columns"></i> ' + (fa() ? 'سالن' : 'Hall');
     if (!on || !user || document.getElementById('roomTab').classList.contains('hidden')) return;
 
-    const cmp = (a, b) => (!!b.is_studying - !!a.is_studying) || String(a.user_id).localeCompare(String(b.user_id));
-    const all = roomRows.slice().sort(cmp), MAXS = 30;
+    // bots keep a fixed seat (they never jump when they rest); real people sort studying-first
+    const pri = m => (String(m.user_id).startsWith('bot-') || m.is_studying) ? 1 : 0;
+    const cmp = (a, b) => (pri(b) - pri(a)) || String(a.user_id).localeCompare(String(b.user_id));
+    // anti-flicker: someone missing from one fetch keeps their seat for 40 s
+    const nowT = Date.now(), seen = box._seen || (box._seen = {});
+    roomRows.forEach(m => { seen[m.user_id] = { m: m, t: nowT }; });
+    const keep = roomRows.slice();
+    Object.keys(seen).forEach(id => { if (nowT - seen[id].t > 40000) delete seen[id]; else if (!roomRows.some(x => x.user_id === id)) keep.push(seen[id].m); });
+    const all = keep.sort(cmp), MAXS = 30;
     let rows = all, more = 0;
     if (all.length > MAXS) {   // you and your duel partner always keep a seat; the rest fill up to 30
       const ds0 = duelIds(), must = all.filter(m => m.user_id === user.id || ds0.has(m.user_id));
