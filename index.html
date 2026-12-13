@@ -2796,7 +2796,8 @@ function renderRoom() {
   const el = Math.max(0, Math.min(10, (Date.now() - roomAt) / 1000));
   const secs = m => { if (String(m.user_id).startsWith('bot-')) return m.live_seconds; if (m.user_id === user.id && (running || base > 0)) return base; const age = m.last_active ? (Date.now() - new Date(m.last_active).getTime()) / 1000 : 0; return (m.live_seconds || 0) + (m.is_studying ? (age > 20 ? Math.min(age, ROOM_STALE_STUDY / 1000) : el) : 0); };
   const ds = duelIds();
-  const allRows = roomRows.filter(m => !String(m.user_id).startsWith('bot-')).concat(navigator.onLine ? fakeRoom() : []);
+  roomRows = roomRows.filter(m => !String(m.user_id).startsWith('bot-')).concat(navigator.onLine ? fakeRoom() : []);
+  const allRows = roomRows;
   const rowH = m => {
     const { sub, cls } = unpackSubject(m.current_subject);
     return `<div class="row"><div><i class="fa-solid fa-user-graduate text-blue-400 mr-1"></i> <b>${esc(m.username)}</b>${m.user_id === user.id ? ' (You)' : ''}${duBadge(m.user_id)}${sub ? `<span class="block text-[10px] text-slate-400">${esc(sub)}</span>` : ''}</div>
