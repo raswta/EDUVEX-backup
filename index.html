@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261213-13-bots-v3-v4-v5-v6-v7">
+<meta name="build" content="20261213-13-bots-v3-v4-v5-v6-v7-v8">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -2819,6 +2819,24 @@ function fakeRoom() {
 function evMix(rows) {
   var real = rows.filter(function (m) { return !String(m.user_id).startsWith('bot-'); });
   if (!navigator.onLine) return real;
+  var bots = fakeRoom(), k = bots.length;
+  var cur = rows.filter(function (m) { return String(m.user_id).startsWith('bot-'); });
+  if (cur.length === k && bots.every(function (b) { return rows.some(function (m) { return m.user_id === b.user_id; }); })) {
+    bots.forEach(function (b) {
+      var m = rows.find(function (x) { return x.user_id === b.user_id; });
+      m.username = b.username; m.is_studying = b.is_studying; m.live_seconds = b.live_seconds; m.current_subject = b.current_subject; m.last_active = b.last_active;
+    });
+    return rows;
+  }
+  var n = real.length + k, out = real.slice();
+  bots.map(function (b) { var i = parseInt(String(b.user_id).slice(4), 10) - 1; return { b: b, t: Math.floor((((i * 4 + 1) % 9) + 0.5) / 9 * n) }; })
+    .sort(function (x, y) { return x.t - y.t; })
+    .forEach(function (o) { out.splice(Math.min(out.length, o.t), 0, o.b); });
+  return out;
+}
+function evMixOld(rows) {
+  var real = rows.filter(function (m) { return !String(m.user_id).startsWith('bot-'); });
+  if (!navigator.onLine) return real;
   var bots = fakeRoom(), k = bots.length, out = real.slice();
   bots.forEach(function (b, i) { out.splice(Math.min(out.length, Math.floor((i + 0.5) * (real.length + k) / k)), 0, b); });
   return out;
@@ -2839,7 +2857,7 @@ function fakeRoomOld() {
   });
 }
 window.evBots = () => (navigator.onLine ? fakeRoom() : []);
-setInterval(function () { /*ev-bot-tick*/ try { if (user) roomRows = evMix(roomRows); } catch (e) {} }, 1000);
+setInterval(function () { /*ev-bot-tick*/ try { if (user) roomRows = evMix(roomRows); } catch (e) {} }, 150);
 let roomUpAt = 0, roomSelAt = 0;
 async function syncRoom(auto) {
   if (!user || !navigator.onLine) return;
