@@ -1,16 +1,20 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" class="dark" style="background:#020617">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://cdn.tailwindcss.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261213-5">
+<meta name="build" content="20261213-7">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f172a">
 <style>
-body{background:#020617;color:#e2e8f0;margin:0}
+html,body{background:#020617;color:#e2e8f0;margin:0}
 .hidden{display:none}
 .modal{display:none}
 .modal.show{display:flex}
@@ -21,10 +25,8 @@ body{background:#020617;color:#e2e8f0;margin:0}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="EDUVEX">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
 <style type="text/tailwindcss">
 body{font-family:Inter,system-ui,sans-serif}
 .card{@apply bg-slate-900 border border-slate-800 rounded-2xl p-5}
@@ -291,7 +293,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     </div>
     <div class="card">
       <div class="flex justify-between items-center mb-3"><h4 class="text-sm font-semibold text-slate-400">Active Members</h4>
-        <button onclick="syncRoom();loadLB();duelsLoad()" class="bg-slate-800 px-3 py-1 rounded-lg text-xs"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
+        <button onclick="syncRoom();loadLB(true);duelsLoad(true);duelUsers(true)" class="bg-slate-800 px-3 py-1 rounded-lg text-xs"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
       <div id="roomDuels" class="mb-3 space-y-2"></div>
       <div id="roomList" class="space-y-2"></div>
     </div>
@@ -638,6 +640,10 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
   <button onclick="modal('guide',0)" class="btn bg-blue-600">Got it!</button>
 </div></div>
 
+<!-- libraries load here, AFTER the page and the Loading screen are painted (they used to block the first paint = white screen) -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 try { Object.keys(localStorage).filter(k => /^ev_lang/i.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
 const sb = supabase.createClient("https://kuescglkkpvsqqxnubww.supabase.co", "sb_publishable_su-MHh5kE2EuainNOAGuJA_EP0p7Mrb");
@@ -993,7 +999,7 @@ function onLogin() {
   setInterval(() => {
     if (document.hidden) return;
     const busy = running || base > 0 || !!remote;
-    if (Date.now() - pullLast >= (busy ? 9500 : 59500)) remotePull();
+    if (Date.now() - pullLast >= (busy ? 30000 : 90000)) remotePull();
   }, 5000);
   setTimeout(() => { if (running) remotePush(); }, 4000);
   setInterval(async () => { if (user && running) { await remotePull(); if (running) remotePush(); } }, 60000);
@@ -1002,14 +1008,15 @@ function onLogin() {
   duelFillDays(); duelUsers(); duelsLoad();
   setInterval(() => {
     if (!user || document.hidden) return;
-    const fast = !$('roomTab').classList.contains('hidden') || DU.some(d => d.status === 'accepted' && duMine(d));
-    if (Date.now() - duelLast >= (fast ? 7500 : 59500)) duelsLoad();
+    const live = DU.some(d => d.status === 'accepted' && duMine(d));
+    const gap = live ? 7500 : !$('roomTab').classList.contains('hidden') ? 20000 : 59500;
+    if (Date.now() - duelLast >= gap) duelsLoad();
   }, 5000);
   setInterval(() => { if (user && DU.length) { duSig = ''; duelsRender(); } }, 1000);
   if (!roomInt) {
     roomInt = setInterval(() => {
       if ((running || base > 0) && !inRoom && !roomLeft && navigator.onLine) inRoom = true;
-      if (inRoom || running || base > 0 || focusActive || !$('roomTab').classList.contains('hidden')) syncRoom();
+      if (inRoom || running || base > 0 || focusActive || !$('roomTab').classList.contains('hidden')) syncRoom(true);
     }, 5000);
     setInterval(() => { if (focusActive || !$('roomTab').classList.contains('hidden')) renderRoom(); }, 1000);
   }
@@ -2172,13 +2179,14 @@ async function pushStreak(n) {
   const { error } = await sb.from('leaderboard').upsert({ user_id: user.id, username: user.email.split('@')[0], streak: n, hidden: false, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
   if (error) console.error('leaderboard', error);
 }
-let lbData = null;
-async function loadLB() {
+let lbData = null, lbAt = 0;
+async function loadLB(force) {
   if (!user || !navigator.onLine) return;
+  if (!force && lbData && Date.now() - lbAt < 60000) { renderLB(); return; }
   if (!await freshAuth()) return;
   const { data, error } = await sb.from('leaderboard').select('*').gte('streak', LB_MIN).order('streak', { ascending: false }).limit(50);
   if (error) return console.error('leaderboard', error);
-  lbData = data || []; renderLB();
+  lbData = data || []; lbAt = Date.now(); renderLB();
 }
 function renderLB() {
   applyLbDrawer();
@@ -2603,12 +2611,18 @@ async function duelsMarkFinished() {
   }
 }
 
-async function duelUsers() {
+async function duelUsers(force) {
   if (!user || !navigator.onLine) return;
   const e = $('duelWho'); if (!e) return;
-  const { data, error } = await sb.from('leaderboard').select('user_id,username,streak').neq('user_id', user.id).order('username').limit(500);
-  if (error) return console.error('duel users', error);
-  duelUsersList = data || [];
+  let list = null;
+  try { const c = JSON.parse(localStorage.getItem('ev_duel_users') || 'null'); if (!force && c && c.uid === user.id && Date.now() - c.at < 600000) list = c.list; } catch (x) {}
+  if (!list) {
+    const { data, error } = await sb.from('leaderboard').select('user_id,username,streak').neq('user_id', user.id).order('username').limit(500);
+    if (error) return console.error('duel users', error);
+    list = data || [];
+    try { localStorage.setItem('ev_duel_users', JSON.stringify({ uid: user.id, at: Date.now(), list })); } catch (x) {}
+  }
+  duelUsersList = list;
   const v = e.value;
   e.innerHTML = '<option value="">Choose a person…</option>' + duelUsersList.map(u => `<option value="${esc(u.user_id)}">${esc(u.username)} · ${u.streak || 0}d</option>`).join('');
   if (v && [...e.options].some(o => o.value === v)) e.value = v;
@@ -2704,10 +2718,23 @@ async function leaveRoom() {
   if (user && navigator.onLine) await sb.from('room_members').delete().eq('user_id', user.id);
   syncRoom();
 }
-async function syncRoom() {
+let roomUpAt = 0, roomSelAt = 0;
+async function syncRoom(auto) {
   if (!user || !navigator.onLine) return;
+  // Saves Supabase data: the full member list is downloaded only while someone is LOOKING at the room
+  // (room tab / focus mode) or has a live duel; otherwise only a small heartbeat is sent every 20 s.
+  const dIds = duelIds(), duelNow = dIds.has(user.id);
+  const viewing = focusActive || !$('roomTab').classList.contains('hidden');
+  let doUp = true, doSel = viewing || duelNow;
+  if (auto) {
+    const t = Date.now();
+    doUp = inRoom && t - roomUpAt >= (duelNow ? 4500 : 20000) - 400;
+    doSel = doSel && t - roomSelAt >= (duelNow ? 4500 : 10000) - 400;
+    if (!doUp && !doSel) return;
+  }
   if (!await freshAuth()) return;
-  if (inRoom) {
+  if (inRoom && doUp) {
+    roomUpAt = Date.now();
     const inDuel = duelIds().has(user.id);
     const row = {
       user_id: user.id,
@@ -2726,7 +2753,11 @@ async function syncRoom() {
       if (!authErr(error) && !syncRoom.warned) { syncRoom.warned = 1; alert('Could not join the study room: ' + error.message); }
     }
   }
-  const { data } = await sb.from('room_members').select('*');
+  if (!doSel) return;
+  roomSelAt = Date.now();
+  let rq = sb.from('room_members').select('*');
+  if (!viewing) { const ids = [...dIds].filter(id => id !== user.id); if (!ids.length) return; rq = rq.in('user_id', ids); }
+  const { data } = await rq;
   roomRows = (data || []).filter(m => !m.last_active || Date.now() - new Date(m.last_active) < (m.is_studying ? ROOM_STALE_STUDY : ROOM_STALE)); roomAt = Date.now();
   // people in today's duel are always shown by name (use the duel's names if their own row still says Anonymous)
   try { const tk = todayK(); roomRows.forEach(m => { if (m.username !== 'Anonymous Member') return; const d = (DU || []).find(x => x.status === 'accepted' && x.duel_date === tk && !isDuelFinished(x) && (x.challenger_id === m.user_id || x.opponent_id === m.user_id)); if (d) m.username = d.challenger_id === m.user_id ? d.challenger_name : d.opponent_name; }); } catch (e) {}
