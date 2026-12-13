@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261212-5">
+<meta name="build" content="20261213-1">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -505,6 +505,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
   <p class="text-xs text-slate-300 leading-relaxed">iOS Safari: tap Share, then Add to Home Screen.<br>Android Chrome: tap Menu (⋮), then Add to Home screen.</p>
 </div></div>
 <div id="confirm" class="modal"><div class="card max-w-sm w-full text-center space-y-4"><div class="text-amber-400 text-4xl"><i class="fa-solid fa-circle-exclamation"></i></div>
+  <div class="text-2xl font-black leading-snug text-red-400 uppercase">ONLY FINISH AT THE END OF THE DAY, WHEN YOU ARE REALLY DONE!!!</div>
+  <div dir="rtl" class="text-2xl font-black leading-snug text-red-400">فقط آخر روز، وقتی کامل تموم شد، فینیش کن!!!</div>
   <h3 class="text-lg font-bold">Save &amp; Reset Timer?</h3>
   <p class="text-xs text-slate-300">Your time will be saved to your logs and the stopwatch will reset.</p>
   <div class="flex gap-3"><button onclick="modal('confirm',0)" class="btn bg-slate-800">Cancel</button><button onclick="finishTimer()" class="btn bg-blue-600">Yes, Save</button></div>
@@ -519,6 +521,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
 </div></div>
 <div id="repModal" class="modal"><div class="w-full max-w-3xl max-h-[92vh] flex flex-col gap-3">
   <div class="flex gap-3"><button id="repDl" onclick="downloadPdf()" class="btn bg-blue-600 hover:bg-blue-500"><i class="fa-solid fa-download mr-1"></i> Download PDF</button>
+    <button id="repShare" onclick="sharePng()" class="btn bg-emerald-600 hover:bg-emerald-500"><i class="fa-solid fa-share-nodes mr-1"></i> Share PNG</button>
     <button onclick="modal('repModal',0)" class="btn bg-slate-800 hover:bg-slate-700">Close</button></div>
   <div id="repBox" class="overflow-auto rounded-xl bg-white mx-auto max-w-full"><div id="repSizer" style="overflow:hidden"><div id="rep" class="rep" style="transform-origin:0 0"></div></div></div>
 </div></div>
@@ -657,6 +660,7 @@ let roomLeft = false;
 const ROOM_STALE = 180000, ROOM_STALE_STUDY = 15 * 60e3;
 let wChart = null, mChart = null, starts = [];
 let segs = {}, tops = {}, tseg = {}, curSub = 'General Study', runId = null;
+let duelSyncFlag = null;
 let focusActive = false, wakeLock = null, roomRows = [], roomAt = 0, pushErr = '', presenceSecs = 0, askOpen = false;
 const PRES_EVERY = 3 * 3600, PRES_GRACE = 10 * 60;
 let subjects = LS('ev_subjects', ['General Study','Physics','Mathematics','Chemistry','Biology']);
@@ -2009,7 +2013,7 @@ const loadScript = src => _ls[src] || (_ls[src] = new Promise((ok, no) => {
   el.onerror = () => { delete _ls[src]; no(new Error('Could not load a library. Please check your internet.')); };
   document.head.appendChild(el);
 }));
-let repC1 = null, repC2 = null, repName = 'EDUVEX-summary';
+let repC1 = null, repC2 = null, repName = 'EDUVEX-summary', repPngBlob = null;
 function fillPeriods() {
   const kind = $('repKind').value, now = logicalNow(); let h = '';
   $('repTodoBox').classList.toggle('hidden', kind !== 'daily'); if (kind !== 'daily') $('repTodo').checked = false;
@@ -2049,7 +2053,7 @@ async function openReport() {
   const sum = k => names.reduce((a, n) => a + sub[n][k], 0), study = sum('study'), cls = sum('cls'), tests = sum('tests');
   const box = (t, v) => `<div class="box"><span style="font-size:11px;color:#64748b">${t}</span><b>${v}</b></div>`;
   const range = days.length > 1 ? `${fmtY(days[0])} - ${fmtY(days[days.length - 1])}` : fmtY(days[0]);
-  let h = `<h1>EDUVEX Study Summary</h1><div style="color:#475569;font-size:13px;margin:4px 0 14px">${esc(label.split(' · ')[0])} · ${esc(range)} · ${esc(user.email.split('@')[0])}</div>`;
+  let h = `<div style="text-align:center;padding:16px 10px 18px;margin-bottom:16px;border-radius:14px;background:#eef2ff"><div style="font-size:13px;font-weight:700;color:#475569;letter-spacing:.08em;text-transform:uppercase">${withCl ? 'Total time (study + classes)' : 'Total study time'}</div><div style="font-size:56px;line-height:1.1;font-weight:800;color:#1d4ed8">${hm(withCl ? study + cls : study)}</div></div><h1>EDUVEX Study Summary</h1><div style="color:#475569;font-size:13px;margin:4px 0 14px">${esc(label.split(' · ')[0])} · ${esc(range)} · ${esc(user.email.split('@')[0])}</div>`;
   h += `<div style="display:flex;gap:10px">${box('Study time', hm(study))}${withCl ? box('Class time', hm(cls)) + box('Total with classes', hm(study + cls)) : ''}${box('Tests solved', tests)}</div>`;
   h += '<h2>By subject</h2>';
   if (!names.length) h += '<p style="font-size:12px;color:#64748b">No study time or tests recorded in this period.</p>';
@@ -2083,7 +2087,7 @@ async function openReport() {
     h += '<h2>Study hours per day</h2><canvas id="repC1" width="730" height="260"></canvas>';
     if (tests) h += '<h2>Tests per day</h2><canvas id="repC2" width="730" height="260"></canvas>';
   }
-  $('rep').innerHTML = h; modal('repModal', 1); fitRep(); repName = `EDUVEX-${kind}-${keys[0]}`;
+  repPngBlob = null; $('rep').innerHTML = h; modal('repModal', 1); fitRep(); repName = `EDUVEX-${kind}-${keys[0]}`;
   if (repC1) repC1.destroy(); if (repC2) repC2.destroy(); repC1 = repC2 = null;
   if (kind === 'daily') return;
   const labels = days.map(d => kind === 'weekly' ? [(CAL === 'shamsi' ? DAYSF : DAYSE)[dayIdx(d)], fmt(d)] : kind === 'range' ? fmt(d) : pc(d).d);
@@ -2128,6 +2132,36 @@ async function downloadPdf() {
     }
     pdf.save(repName + '.pdf');
   } catch (e) { console.error(e); fitRep(); alert('Could not create the PDF: ' + e.message); }
+  btn.disabled = false; btn.innerHTML = old;
+}
+
+async function sharePng() {
+  const btn = $('repShare'), old = btn.innerHTML;
+  btn.disabled = true;
+  try {
+    if (!repPngBlob) {
+      btn.textContent = 'Preparing...';
+      await loadScript(H2C);
+      fitRep(true);
+      const rep = $('rep'), sc = Math.min(2, Math.sqrt(14e6 / ((rep.offsetWidth * rep.offsetHeight) || 1)));
+      let canvas;
+      try { canvas = await html2canvas(rep, { scale: sc, backgroundColor: '#ffffff', useCORS: true }); } finally { fitRep(); }
+      repPngBlob = await new Promise(ok => canvas.toBlob(ok, 'image/png'));
+      if (!repPngBlob) throw new Error('Could not create the image.');
+    }
+    const file = new File([repPngBlob], repName + '.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); }
+      catch (e) {
+        if (e && e.name === 'AbortError') { /* closed the share sheet */ }
+        else if (e && e.name === 'NotAllowedError') { btn.innerHTML = '<i class="fa-solid fa-share-nodes mr-1"></i> Tap again to share'; btn.disabled = false; return; }
+        else throw e;
+      }
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(repPngBlob); a.download = repName + '.png';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
+  } catch (e) { console.error(e); alert('Could not create the image: ' + e.message); }
   btn.disabled = false; btn.innerHTML = old;
 }
 
@@ -2485,6 +2519,7 @@ async function duelsLoad(force) {
     else inc.forEach(d => { if (!duelSeen.has(d.id)) { duelSeen.add(d.id); notify('EDUVEX', `${d.challenger_name} challenged you to a duel!`, 'ev-duel-' + d.id); } });
     duSig = ''; duelsRender();
     duelsPush();
+    { const nowIn = duelIds().has(user.id); const ch = duelSyncFlag !== null && nowIn !== duelSyncFlag; duelSyncFlag = nowIn; if (ch && inRoom) syncRoom(); }
   } catch (e) { console.error('duels', e); }
   finally { duelBusy = false; }
 }
@@ -2692,6 +2727,8 @@ async function syncRoom() {
   }
   const { data } = await sb.from('room_members').select('*');
   roomRows = (data || []).filter(m => !m.last_active || Date.now() - new Date(m.last_active) < (m.is_studying ? ROOM_STALE_STUDY : ROOM_STALE)); roomAt = Date.now();
+  // people in today's duel are always shown by name (use the duel's names if their own row still says Anonymous)
+  try { const tk = todayK(); roomRows.forEach(m => { if (m.username !== 'Anonymous Member') return; const d = (DU || []).find(x => x.status === 'accepted' && x.duel_date === tk && !isDuelFinished(x) && (x.challenger_id === m.user_id || x.opponent_id === m.user_id)); if (d) m.username = d.challenger_id === m.user_id ? d.challenger_name : d.opponent_name; }); } catch (e) {}
   renderRoom();
 }
 const hms = s => { s = Math.max(0, Math.floor(s)); const p = n => String(n).padStart(2, '0'); return `${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`; };
@@ -2831,7 +2868,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 <script src="eduvex-polish.js?v=4"></script>
 <script src="eduvex-library.js?v=8"></script>
-<script src="eduvex-hall.js?v=15"></script>
+<script src="eduvex-hall.js?v=16"></script>
 
 
 </body>
