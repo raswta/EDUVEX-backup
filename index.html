@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261213-1">
+<meta name="build" content="20261213-3">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -521,7 +521,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
 </div></div>
 <div id="repModal" class="modal"><div class="w-full max-w-3xl max-h-[92vh] flex flex-col gap-3">
   <div class="flex gap-3"><button id="repDl" onclick="downloadPdf()" class="btn bg-blue-600 hover:bg-blue-500"><i class="fa-solid fa-download mr-1"></i> Download PDF</button>
-    <button id="repShare" onclick="sharePng()" class="btn bg-emerald-600 hover:bg-emerald-500"><i class="fa-solid fa-share-nodes mr-1"></i> Share PNG</button>
+    <button id="repShare" onclick="sharePng()" class="btn bg-emerald-600 hover:bg-emerald-500"><i class="fa-solid fa-share-nodes mr-1"></i> Share Photo</button>
     <button onclick="modal('repModal',0)" class="btn bg-slate-800 hover:bg-slate-700">Close</button></div>
   <div id="repBox" class="overflow-auto rounded-xl bg-white mx-auto max-w-full"><div id="repSizer" style="overflow:hidden"><div id="rep" class="rep" style="transform-origin:0 0"></div></div></div>
 </div></div>
@@ -2053,7 +2053,7 @@ async function openReport() {
   const sum = k => names.reduce((a, n) => a + sub[n][k], 0), study = sum('study'), cls = sum('cls'), tests = sum('tests');
   const box = (t, v) => `<div class="box"><span style="font-size:11px;color:#64748b">${t}</span><b>${v}</b></div>`;
   const range = days.length > 1 ? `${fmtY(days[0])} - ${fmtY(days[days.length - 1])}` : fmtY(days[0]);
-  let h = `<div style="text-align:center;padding:16px 10px 18px;margin-bottom:16px;border-radius:14px;background:#eef2ff"><div style="font-size:13px;font-weight:700;color:#475569;letter-spacing:.08em;text-transform:uppercase">${withCl ? 'Total time (study + classes)' : 'Total study time'}</div><div style="font-size:56px;line-height:1.1;font-weight:800;color:#1d4ed8">${hm(withCl ? study + cls : study)}</div></div><h1>EDUVEX Study Summary</h1><div style="color:#475569;font-size:13px;margin:4px 0 14px">${esc(label.split(' · ')[0])} · ${esc(range)} · ${esc(user.email.split('@')[0])}</div>`;
+  let h = `<h1>EDUVEX Study Summary</h1><div style="color:#334155;font-size:21px;font-weight:600;margin:6px 0 16px">${esc(label.split(' · ')[0])} · ${esc(range)} · ${esc(user.email.split('@')[0])}</div><div style="text-align:center;padding:16px 10px 18px;margin-bottom:16px;border-radius:14px;background:#eef2ff"><div style="font-size:13px;font-weight:700;color:#475569;letter-spacing:.08em;text-transform:uppercase">${withCl ? 'Total time (study + classes)' : 'Total study time'}</div><div style="font-size:56px;line-height:1.1;font-weight:800;color:#1d4ed8">${hm(withCl ? study + cls : study)}</div></div>`;
   h += `<div style="display:flex;gap:10px">${box('Study time', hm(study))}${withCl ? box('Class time', hm(cls)) + box('Total with classes', hm(study + cls)) : ''}${box('Tests solved', tests)}</div>`;
   h += '<h2>By subject</h2>';
   if (!names.length) h += '<p style="font-size:12px;color:#64748b">No study time or tests recorded in this period.</p>';
@@ -2143,13 +2143,13 @@ async function sharePng() {
       btn.textContent = 'Preparing...';
       await loadScript(H2C);
       fitRep(true);
-      const rep = $('rep'), sc = Math.min(2, Math.sqrt(14e6 / ((rep.offsetWidth * rep.offsetHeight) || 1)));
+      const rep = $('rep'), sc = Math.min(2, Math.sqrt(14e6 / ((rep.offsetWidth * rep.offsetHeight) || 1)), 9800 / ((rep.offsetWidth + rep.offsetHeight) || 1)); // keeps it a normal 'photo' for Telegram/WhatsApp
       let canvas;
       try { canvas = await html2canvas(rep, { scale: sc, backgroundColor: '#ffffff', useCORS: true }); } finally { fitRep(); }
-      repPngBlob = await new Promise(ok => canvas.toBlob(ok, 'image/png'));
+      repPngBlob = await new Promise(ok => canvas.toBlob(ok, 'image/jpeg', 0.93));
       if (!repPngBlob) throw new Error('Could not create the image.');
     }
-    const file = new File([repPngBlob], repName + '.png', { type: 'image/png' });
+    const file = new File([repPngBlob], repName + '.jpg', { type: 'image/jpeg' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file] }); }
       catch (e) {
@@ -2158,7 +2158,7 @@ async function sharePng() {
         else throw e;
       }
     } else {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(repPngBlob); a.download = repName + '.png';
+      const a = document.createElement('a'); a.href = URL.createObjectURL(repPngBlob); a.download = repName + '.jpg';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     }
   } catch (e) { console.error(e); alert('Could not create the image: ' + e.message); }
