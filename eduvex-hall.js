@@ -323,6 +323,7 @@
 
 
   function secs(m) {
+    if (String(m.user_id).startsWith('bot-')) return m.live_seconds || 0;
     if (m.user_id === user.id && (running || base > 0)) return base;
     const age = m.last_active ? (Date.now() - new Date(m.last_active).getTime()) / 1000 : 0;
     const el = Math.max(0, Math.min(10, (Date.now() - roomAt) / 1000));
