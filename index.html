@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261214-2">
+<meta name="build" content="20261214-3">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -2801,7 +2801,7 @@ async function leaveRoom() {
      cap  = [min, max] study hours per day (optional, default BOT_CAP = [9, 12]). Each day a random value in this range is picked;
             when the bot reaches it, it studies no more that day and leaves the room.
      subs = list of subjects it rotates through (use names that exist in the app's subject list).
-   The bot studies in blocks of 45-80 min with 20-30 min rests (BOT_ST / BOT_RS) and is always deterministic: the same
+   The bot studies in blocks of 42-82 min with 15-32 min rests, each length random to the second (BOT_ST / BOT_RS), and is always deterministic: the same
    clock time gives the same numbers on every device.
    TO ADD A BOT, do three things:
      1) add a line to BOTS, e.g.  { n: 'newname', st: 7, h: 8.0, e: 24.0, cap: [9, 11], subs: ['Biology', 'Physics'] }
@@ -2829,19 +2829,21 @@ function botCap(i, dn) {   // today's study limit of this bot, in seconds
   return Math.round((c[0] + (botHash(i * 4099 + dn * 19 + 5) % 1001) / 1000 * (c[1] - c[0])) * 3600);
 }
 const botHash = a => { a = Math.imul(a ^ (a >>> 15), 2246822519) >>> 0; a = Math.imul(a ^ (a >>> 13), 3266489917) >>> 0; return (a ^ (a >>> 16)) >>> 0; };
-// study blocks 45-80 min, rests 20 or 30 min
-const BOT_ST = [50, 45, 60, 75, 80], BOT_RS = [30, 20];
+// study blocks are 42-82 min, rests 15-32 min: [min, max] in minutes. The exact length is random to the SECOND
+// (never a round number), so bots start and stop resting at irregular times like real people.
+const BOT_ST = [42, 82], BOT_RS = [15, 32];
+const botLen = (r, h) => Math.round(r[0] * 60 + (h % 1001) / 1000 * (r[1] - r[0]) * 60);
 function botSched(i, dn) {   // seconds since 00:00 (the study day rolls over at 03:00)
-  const st = Math.round((BOTS[i].h * 60 + (botHash(i * 977 + dn) % 41) - 20) * 60);
-  const en = Math.round((BOTS[i].e * 60 + (botHash(i * 1301 + dn * 3) % 40)) * 60);
+  const st = Math.round((BOTS[i].h * 60 + (botHash(i * 977 + dn) % 41) - 20) * 60) + botHash(i * 3571 + dn * 5) % 60;   // + random seconds
+  const en = Math.round((BOTS[i].e * 60 + (botHash(i * 1301 + dn * 3) % 40)) * 60) + botHash(i * 2113 + dn * 7) % 60;
   return { st: st, en: en };
 }
 function botState(i, dn, e) {   // e = seconds since this bot started
   let t = 0, live = 0;
   const cap = botCap(i, dn);
   for (let k = 0; k < 60; k++) {
-    let S = BOT_ST[botHash(i * 31 + dn * 7 + k * 13) % 5] * 60;
-    const R = BOT_RS[botHash(i * 53 + dn * 11 + k * 17 + 3) % 2] * 60;
+    let S = botLen(BOT_ST, botHash(i * 31 + dn * 7 + k * 13));
+    const R = botLen(BOT_RS, botHash(i * 53 + dn * 11 + k * 17 + 3));
     if (live + S >= cap) {   // daily limit reached inside this block: study until the limit, then finish for the day
       S = cap - live;
       if (e < t + S) return { live: live + (e - t), studying: true, k: k };
