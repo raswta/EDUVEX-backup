@@ -80,6 +80,7 @@
     const { data, error: selErr } = await sb.from('room_members').select('*');
     window._rd = { raw: (data || []).length, err: selErr ? selErr.message : '' };
     roomRows = (data || []).filter(m => !m.last_active || Date.now() - new Date(m.last_active) < (m.is_studying ? STUDY_STALE : ROOM_STALE_MS));
+    if (typeof evMix === 'function') roomRows = evMix(roomRows);   // study companions (bots)
     withMe();
     roomAt = Date.now();
     renderRoom();
@@ -97,8 +98,10 @@
   // ---------- render ----------
   const render2 = function () {
     if (!user) return;
+    if (typeof evMix === 'function') roomRows = evMix(roomRows);   // study companions (bots)
     const el = Math.max(0, Math.min(10, (Date.now() - roomAt) / 1000));
     const secs = m => {
+      if (String(m.user_id).startsWith('bot-')) return m.live_seconds || 0;
       if (m.user_id === user.id && (running || base > 0)) return base;
       const age = m.last_active ? (Date.now() - new Date(m.last_active).getTime()) / 1000 : 0;
       return (m.live_seconds || 0) + (m.is_studying ? (age > 20 ? Math.min(age, STUDY_STALE / 1000) : el) : 0);
