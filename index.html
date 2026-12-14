@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261214-5">
+<meta name="build" content="20261214-4">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -240,13 +240,14 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     </div>
     <div class="card space-y-3">
       <h3 class="text-sm font-semibold text-slate-400">Weekly Classes</h3>
-      <p class="text-[11px] text-slate-500">Classes repeat every week. If a class time changes, edit it (pen): the change counts from this week on and past weeks keep their old time.</p>
+      <p class="text-[11px] text-slate-500">Classes repeat every week, or tick &quot;Only for that week&quot; for a class that happens just once. If a class time changes, edit it (pen): the change counts from this week on and past weeks keep their old time.</p>
       <input id="clTitle" placeholder="Class title" class="inp">
       <select id="clSubject" class="inp"></select>
       <select id="clDay" class="inp"></select>
       <input id="clDur" type="number" placeholder="Duration in minutes" class="inp">
       <div><label class="lbl">Starts from</label>
         <select id="clFrom" class="inp"><option value="0">This week</option><option value="1">Next week</option></select></div>
+      <label class="flex items-center gap-2 text-xs cursor-pointer"><input type="checkbox" id="clOnce"> <span><b>Only for that week</b> (one-time class, it does not repeat)</span></label>
       <button onclick="saveClass()" class="btn bg-emerald-500 hover:bg-emerald-600">Add Class</button>
       <div id="classesList" class="space-y-2 max-h-56 overflow-y-auto"></div>
     </div>
@@ -409,7 +410,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
 </main>
 
 <footer class="bg-slate-900 border-t border-slate-800 py-4 text-center text-xs text-slate-400">
-  Made by <a href="https://raswta.carrd.co" target="_blank" class="text-blue-400 font-semibold">raswta</a> · v7
+  Made by <a href="https://raswta.carrd.co" target="_blank" class="text-blue-400 font-semibold">raswta</a>
 </footer>
 
 <div id="focus" class="hidden fixed inset-0 z-[45] bg-slate-950 flex flex-col items-center justify-center p-3 sm:p-6 gap-6 sm:gap-8">
@@ -509,8 +510,6 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
 <div id="confirm" class="modal"><div class="card max-w-sm w-full text-center space-y-4"><div class="text-amber-400 text-4xl"><i class="fa-solid fa-circle-exclamation"></i></div>
   <div class="text-2xl font-black leading-snug text-red-400 uppercase">ONLY FINISH AT THE END OF THE DAY, WHEN YOU ARE REALLY DONE!!!</div>
   <div dir="rtl" class="text-2xl font-black leading-snug text-red-400">فقط آخر روز، وقتی کامل تموم شد، فینیش کن!!!</div>
-  <p class="text-xs text-slate-300 leading-relaxed">If you want to change subject: pause, change the subject, then resume. You do not need to press Finish.</p>
-    <p dir="rtl" class="text-xs text-slate-300 leading-relaxed">اگه می‌خوای درس عوض کنی، پاز کن و درس رو عوض کن؛ نیازی نیست فینیش کنی.</p>
   <h3 class="text-lg font-bold">Save &amp; Reset Timer?</h3>
   <p class="text-xs text-slate-300">Your time will be saved to your logs and the stopwatch will reset.</p>
   <div class="flex gap-3"><button onclick="modal('confirm',0)" class="btn bg-slate-800">Cancel</button><button onclick="finishTimer()" class="btn bg-blue-600">Yes, Save</button></div>
@@ -592,7 +591,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
 
     <details class="gd"><summary><i class="fa-solid fa-calendar-check text-emerald-400"></i> Exams &amp; Classes</summary><div>
       <p><b>Exams:</b> add a title, subject, date and topics to get a countdown card. It turns amber at 7 days and red at 3 days, and shows "passed" afterwards.</p>
-      <p><b>Weekly classes</b> repeat every week and are added to your study hours automatically. Choose whether a class starts this week or next week.</p>
+      <p><b>Weekly classes</b> repeat every week (tick <b>Only for that week</b> for a one-time class that does not repeat) and are added to your study hours automatically. Choose whether a class starts this week or next week.</p>
       <p><b>One week cancelled?</b> Tap the pen on the class and tick <b>This week's session is cancelled</b>. You can also pick a makeup date within the next 14 days (shown in Shamsi and Gregorian). Only this week is affected; the class continues as normal next week.</p>
       <p>Class time changed? Tap the pen: the change counts from this week on and past weeks keep the old time. The trash icon removes the class from this week on, so your history stays correct.</p></div></details>
 
@@ -1323,7 +1322,7 @@ function renderLists() {
   const isEnded = c => !!c.end_date && c.end_date < wkNow;
   const cl = D.classes.slice().sort((a, b) => (isEnded(a) - isEnded(b)) || (((+a.day_of_week + 1) % 7) - ((+b.day_of_week + 1) % 7)));
   $('classesList').innerHTML = cl.map(c => {
-    const ended = isEnded(c), info = (c.start_date ? ` · from ${fmt(ymd(c.start_date))}` : '') + (c.end_date ? ` · until ${fmt(addDays(ymd(c.end_date), 6))}` : '') + (!ended && c.id ? clxInfo(c) : '');
+    const ended = isEnded(c), once = !!c.start_date && c.start_date === c.end_date, info = (once ? ` · one-time · week of ${fmt(ymd(c.start_date))}` : (c.start_date ? ` · from ${fmt(ymd(c.start_date))}` : '') + (c.end_date ? ` · until ${fmt(addDays(ymd(c.end_date), 6))}` : '')) + (!ended && c.id ? clxInfo(c) : '');
     const acts = !c.id ? trash('classes', c)
       : ended ? `<button onclick="delOldClass('${c.id}')" class="text-red-400 hover:text-red-300 ml-3" title="Delete from history"><i class="fa-solid fa-trash"></i></button>`
       : `<button onclick="editClass('${c.id}')" class="text-blue-400 hover:text-blue-300 ml-3" title="Edit (from this week on)"><i class="fa-solid fa-pen"></i></button>
@@ -1559,7 +1558,7 @@ async function finishTimer(at, dedupe) {
   localStorage.removeItem('ev_timer');
   await leaveRoom();
   await refresh();
-  await duelsMarkFinished(at instanceof Date);
+  await duelsMarkFinished();
 }
 function restoreTimer() {
   const s = LS('ev_timer', null);
@@ -1783,8 +1782,10 @@ async function saveClass() {
   const title = $('clTitle').value.trim();
   if (!title) return alert('Enter the class title');
   const from = toYMD(addDays(weekStart(logicalNow()), 7 * (+$('clFrom').value || 0)));
-  await save('classes', { title, subject: $('clSubject').value, day_of_week: +$('clDay').value, duration_minutes: parseInt($('clDur').value) || 60, start_date: from });
-  $('clTitle').value = ''; refresh();
+  const row = { title, subject: $('clSubject').value, day_of_week: +$('clDay').value, duration_minutes: parseInt($('clDur').value) || 60, start_date: from };
+  if ($('clOnce').checked) row.end_date = from;   // one-time class: it is active only in the week it starts
+  await save('classes', row);
+  $('clTitle').value = ''; $('clOnce').checked = false; refresh();
 }
 const findClass = id => D.classes.find(x => x.id !== undefined && String(x.id) === String(id));
 function clxLabel(d) {
@@ -2190,10 +2191,16 @@ async function loadLB(force) {
   if (error) return console.error('leaderboard', error);
   lbData = data || []; lbAt = Date.now(); renderLB();
 }
+function evLB(rows) {
+  if (!navigator.onLine || !BOTS_ON) return rows;
+  var d = Math.max(0, Math.floor((Date.now() - Date.UTC(2026, 11, 13)) / 864e5));
+  var bots = BOTS.map(function (b, i) { return { user_id: 'bot-' + (i + 1), username: BOT_MARK + b.n, streak: b.st + d }; });
+  return rows.filter(function (m) { return !String(m.user_id).startsWith('bot-'); }).concat(bots).sort(function (a, b) { return b.streak - a.streak; }).slice(0, 50);
+}
 function renderLB() {
   applyLbDrawer();
   const el = $('lbList'); if (!el || !lbData) return;
-  el.innerHTML = lbData.map((m, i) => `<div class="row ${m.user_id === user.id ? '!border-blue-500' : ''}">
+  el.innerHTML = evLB(lbData).map((m, i) => `<div class="row ${m.user_id === user.id ? '!border-blue-500' : ''}">
     <div class="flex items-center gap-2 flex-wrap min-w-0"><span class="w-5 text-slate-400 font-mono">${i + 1}</span>
     <img src="${skinFor(m.username, levelOf(m.streak))}" class="w-9 h-9 object-contain ${/_sprout\.png/.test(skinFor(m.username, levelOf(m.streak))) ? 'sprout-zoom' : ''}" alt=""><b class="truncate">${esc(m.username)}</b>${m.user_id === user.id ? ' (You)' : ''}${duBadge(m.user_id)}</div>
     <span class="font-mono text-sm text-amber-300 shrink-0 ml-2">${m.streak} day${m.streak === 1 ? '' : 's'}</span></div>`).join('') || empty('fa-trophy', 'No streaks on the board yet. Study today to be the first!');
@@ -2334,6 +2341,7 @@ function myStopSecs(key) {
 function duSecs(d, side) {
   const isC = side === 'c';
   const uid = isC ? d.challenger_id : d.opponent_id;
+  if (String(uid).startsWith('bot-')) { return getFinMarker(d, side) ? (+d[isC ? 'challenger_secs' : 'opponent_secs'] || 0) : evBotSecs(uid, d.duel_date); }
   const finMarker = getFinMarker(d, side);
   const saved = +d[isC ? 'challenger_secs' : 'opponent_secs'] || 0;
   if (user && uid === user.id && d.duel_date === todayK() && (!finMarker || running || base > 0)) {
@@ -2461,6 +2469,63 @@ const reqRow = d => `<div class="rounded-xl border-2 border-rose-500/50 bg-slate
 const outRow = d => `<div class="rounded-xl border-2 border-slate-800 bg-slate-950 p-2.5 text-xs flex items-center justify-between gap-2"><span>You → <b>${esc(d.opponent_name)}</b> · ${fmtY(ymd(d.duel_date))} · waiting…</span>
   <button onclick="duelDel('${d.id}')" class="text-slate-400 hover:text-red-400" title="Cancel"><i class="fa-solid fa-xmark"></i></button></div>`;
 
+function evBotSecs(uid, key) {
+  const i = parseInt(String(uid).slice(4), 10) - 1, p = String(key).split('-');
+  if (!(i >= 0 && i < BOTS.length) || p.length < 3) return 0;
+  const dn = (+p[0]) * 372 + (+p[1] - 1) * 31 + (+p[2]), tk = todayK();
+  if (key > tk) return 0;
+  const sc = botSched(i, dn); let sinceMid = sc.en;
+  if (key === tk) { const now = Date.now(), lg = new Date(now - DAY_CUT * 3600e3), mid = new Date(lg.getFullYear(), lg.getMonth(), lg.getDate()).getTime(); sinceMid = Math.min(sc.en, (now - mid) / 1000); }
+  const e = sinceMid - sc.st; if (e <= 0) return 0;
+  return Math.floor(botState(i, dn, e).live);
+}
+function evBotSave() {
+  try { localStorage.setItem('ev_botduels_' + user.id, JSON.stringify(DU.filter(function (x) { return x._bot; }))); } catch (e) {}
+}
+function evBotDuels() {
+  var a = [];
+  try { a = JSON.parse(localStorage.getItem('ev_botduels_' + user.id) || '[]'); } catch (e) {}
+  var y = yesterdayK();
+  return a.filter(function (d) { return d.duel_date >= y; }).map(function (d) { d._bot = true; return d; });
+}
+function evBotAccept() {
+  var ch = false;
+  DU.forEach(function (d) {
+    if (!d._bot || d.status !== 'pending' || Date.now() < d._accAt) return;
+    if (d.duel_date < todayK()) { d.status = 'declined'; ch = true; return; }
+    var clash = DU.some(function (x) { return x !== d && x.status === 'accepted' && x.duel_date === d.duel_date && (x.challenger_id === d.opponent_id || x.opponent_id === d.opponent_id || x.challenger_id === d.challenger_id || x.opponent_id === d.challenger_id); });
+    d.status = clash ? 'declined' : 'accepted'; ch = true;
+    try { notify('EDUVEX', d.opponent_name + (clash ? ' declined your duel.' : ' accepted your duel!'), 'ev-botduel-' + d.id); } catch (e) {}
+  });
+  if (ch) evBotSave();
+  return ch;
+}
+function evBotSend(who, name, date) {
+  var d = { id: 'botduel-' + Date.now(), challenger_id: user.id, challenger_name: uname(), opponent_id: who, opponent_name: name || 'Opponent', duel_date: date, status: 'pending', created_at: new Date().toISOString(), _bot: true, _accAt: Date.now() + 10 * 60e3 };
+  DU.unshift(d); evBotSave(); duSig = ''; duelsRender();
+  alert('Duel request sent to ' + d.opponent_name + '.');
+}
+function evBotFinish(d) {
+  if (d.duel_date > todayK()) return;
+  var now = new Date().toISOString();
+  d.challenger_secs = Math.max(+d.challenger_secs || 0, Math.round(myStopSecs(d.duel_date)));
+  d.opponent_secs = evBotSecs(d.opponent_id, d.duel_date);
+  d.challenger_finished_at = now; d.opponent_finished_at = now; d.settled_at = now;
+  setLocalFin(d.id, 'c', now); setLocalFin(d.id, 'o', now);
+  evBotSave();
+}
+function evBotTick(d, t) {
+  if (d.status !== 'accepted' || d.duel_date !== t || getFinMarker(d, 'c')) return;
+  var v = Math.round(myStopSecs(d.duel_date));
+  if (v !== (+d.challenger_secs || 0)) { d.challenger_secs = v; evBotSave(); }
+}
+function evDuelList(list) {
+  if (!navigator.onLine || !BOTS_ON) return list;
+  var dd = Math.max(0, Math.floor((Date.now() - Date.UTC(2026, 11, 13)) / 864e5));
+  var bots = BOTS.map(function (b, i) { return { user_id: 'bot-' + (i + 1), username: BOT_MARK + b.n, streak: b.st + dd }; });
+  return list.filter(function (u) { return !String(u.user_id).startsWith('bot-'); }).concat(bots).sort(function (a, b) { return String(a.username).toLowerCase() < String(b.username).toLowerCase() ? -1 : 1; });
+}
+setInterval(function () { try { if (user && DU.some(function (x) { return x._bot && x.status === 'pending'; }) && evBotAccept()) { duSig = ''; duelsRender(); } } catch (e) {} }, 5000);
 function duelsRender() {
   if (!user) return;
   const t = todayK(), list = DU.filter(duShown);
@@ -2545,6 +2610,7 @@ async function duelsLoad(force) {
         }
       }
     }
+    DU = DU.concat(evBotDuels()); evBotAccept();
     const inc = DU.filter(d => d.status === 'pending' && d.opponent_id === user.id && d.duel_date >= todayK());
     if (duelSeen === null) duelSeen = new Set(inc.map(d => d.id));
     else inc.forEach(d => { if (!duelSeen.has(d.id)) { duelSeen.add(d.id); notify('EDUVEX', `${d.challenger_name} challenged you to a duel!`, 'ev-duel-' + d.id); } });
@@ -2558,6 +2624,7 @@ async function duelsLoad(force) {
 async function duelsPush() {
   const t = todayK();
   for (const d of DU) {
+    if (d._bot) { evBotTick(d, t); continue; }
     if (d.status !== 'accepted' || !duMine(d) || d.duel_date !== t) continue;
     const isC = d.challenger_id === user.id;
     const side = isC ? 'c' : 'o';
@@ -2587,12 +2654,13 @@ async function duelsPush() {
   }
 }
 
-async function duelsMarkFinished(auto) {
+async function duelsMarkFinished() {
   if (!user) return;
   const nowIso = new Date().toISOString();
   const tK = todayK();
   for (const d of DU) {
     if (d.status !== 'accepted' || !duMine(d)) continue;
+    if (d._bot) { evBotFinish(d); continue; }
     // A duel that has not started yet (tomorrow / day after) must NOT be
     // marked as finished when the player finishes today's stopwatch.
     if (d.duel_date > tK) continue;
@@ -2605,11 +2673,6 @@ async function duelsMarkFinished(auto) {
     const secs = Math.max(+d[secCol] || 0, liveSecs);
     const otherFin = getFinMarker(d, otherSide);
     const finVal = getFinMarker(d, side) || nowIso;
-    if (otherFin && !getFinMarker(d, side) && !auto && d.duel_date === tK && !confirm('The other player already pressed Finish, so this will END the duel. End it now? Press Cancel if you tapped Finish by mistake: the duel keeps running and your time is kept.')) {   /* ev-finish-guard */
-      d[secCol] = secs;
-      if (navigator.onLine) { const { error: eKeep } = await sb.from('duels').update({ [secCol]: secs }).eq('id', d.id); if (eKeep) console.error('duel secs update', eKeep); }
-      continue;
-    }
 
     setLocalFin(d.id, side, finVal);
     d[secCol] = secs;
@@ -2649,7 +2712,7 @@ async function duelUsers(force) {
     list = data || [];
     try { localStorage.setItem('ev_duel_users', JSON.stringify({ uid: user.id, at: Date.now(), list })); } catch (x) {}
   }
-  duelUsersList = list;
+  duelUsersList = evDuelList(list);
   const v = e.value;
   e.innerHTML = '<option value="">Choose a person…</option>' + duelUsersList.map(u => `<option value="${esc(u.user_id)}">${esc(u.username)} · ${u.streak || 0}d</option>`).join('');
   if (v && [...e.options].some(o => o.value === v)) e.value = v;
@@ -2673,6 +2736,7 @@ async function duelSend() {
   const date = toYMD(addDays(logicalNow(), +dayEl.value || 0));
   if (DU.some(d => (d.status === 'pending' || d.status === 'accepted') && d.duel_date === date && ((d.challenger_id === user.id && d.opponent_id === who) || (d.challenger_id === who && d.opponent_id === user.id))))
     return alert('You already have a duel with this person on that day.');
+  if (String(who).startsWith('bot-')) { evBotSend(who, targetName, date); return; }
   const { error } = await sb.from('duels').insert({ challenger_id: user.id, challenger_name: uname(), opponent_id: who, opponent_name: targetName || 'Opponent', duel_date: date, status: 'pending' });
   if (error) return alert('Could not send the duel: ' + error.message);
   alert('Duel request sent to ' + (targetName || 'opponent') + '.');
@@ -2694,6 +2758,7 @@ async function duelAnswer(id, ok) {
 async function duelDel(id) {
   const d = DU.find(x => x.id === id); if (!d) return;
   if (!confirm(d.status === 'accepted' ? 'Cancel this duel for both of you?' : 'Cancel this request?')) return;
+  if (d._bot) { DU = DU.filter(x => x.id !== id); evBotSave(); duSig = ''; duelsRender(); return; }
   const { error } = await sb.from('duels').delete().eq('id', id);
   if (error) return alert('Error: ' + error.message);
   duelBusy = false;
@@ -2747,32 +2812,105 @@ async function leaveRoom() {
   if (user && navigator.onLine) await sb.from('room_members').delete().eq('user_id', user.id);
   syncRoom();
 }
-// ---- Study companions: a few client-side-only "bots" that are always studying in the room (nothing is sent to the server) ----
+// ---- Study companions (ev-bots-v10): client-side only, nothing is sent to the server ----
+/* HOW THE STUDY COMPANIONS (BOTS) WORK / HOW TO ADD ONE  (this comment has no effect on the app)
+   Everything lives in this one block: BOTS, botSched, botState, fakeRoom, BOT_SLOT. Nothing is written to Supabase.
+   Each bot is one object in the BOTS array:
+     n    = display name (shown in the Study Room, Leaderboard and the Duel list)
+     st   = streak shown on the first day (13 Dec 2026). It grows by +1 every day automatically (see evLB / evDuelList / fakeRoom).
+     h    = usual start hour of the day (6.5 = 06:30). Every day it moves randomly by +-20 minutes.
+     e    = usual end hour (25 = 01:00 at night). Every day it moves randomly by +0..40 minutes.
+     cap  = [min, max] study hours per day (optional, default BOT_CAP = [9, 12]). Each day a random value in this range is picked;
+            when the bot reaches it, it studies no more that day and leaves the room.
+     subs = list of subjects it rotates through (use names that exist in the app's subject list).
+   The bot studies in blocks of 42-82 min with 15-32 min rests, each length random to the second (BOT_ST / BOT_RS), and is always deterministic: the same
+   clock time gives the same numbers on every device.
+   TO ADD A BOT, do three things:
+     1) add a line to BOTS, e.g.  { n: 'newname', st: 7, h: 8.0, e: 24.0, cap: [9, 11], subs: ['Biology', 'Physics'] }
+     2) add one more number (0..1, different from the others) to the end of BOT_SLOT. It is the bot's fixed seat position in the list.
+     3) bump the build number (meta name="build") and the ?v= of the scripts so browsers load the new version.
+   Bots are only shown while the user is online. Set BOTS_ON = false to remove all of them.
+   A bot's id is 'bot-' + (its position in BOTS + 1): never reorder or delete lines in the middle of BOTS (it would change
+   ids of the bots after it and break saved bot duels). Add new bots only at the END of the array. */
 const BOTS_ON = true;      // set to false to remove them completely
-const BOT_MARK = '';    // text shown before their names (empty = nothing)
+const BOT_MARK = '';
+const BOT_CAP = [9, 12];   // default min/max study hours per day for every bot
+// h = usual start (hour of day), e = usual end (25 = 01:00 at night)
 const BOTS = [
-  { n: 'boredom',   cyc: 4 * 3600 + 35 * 60, ph: 3100,  seg: 3300, st: 1,  subs: ['Biology', 'Chemistry', 'Biology', 'General Study'] },
-  { n: 'duh',  cyc: 5 * 3600 + 50 * 60, ph: 9800,  seg: 4200, st: 2, subs: ['Mathematics', 'Physics', 'Mathematics', 'Chemistry'] },
-  { n: 'nik8',  cyc: 3 * 3600 + 20 * 60, ph: 15400, seg: 2900, st: 5,  subs: ['Physics', 'Mathematics', 'General Study'] },
-  { n: 'lube',   cyc: 6 * 3600 + 40 * 60, ph: 6100,  seg: 3700, st: 6, subs: ['Chemistry', 'Biology', 'Physics', 'Mathematics', 'General Study'] }
+  { n: 'boredom', st: 1, h: 6.3,  e: 21.8, subs: ['Biology', 'Chemistry', 'Biology', 'General Study'] },
+  { n: 'duh',     st: 2, h: 7.6,  e: 23.5, subs: ['Mathematics', 'Physics', 'Mathematics', 'Chemistry'] },
+  { n: 'nik8',    st: 5, h: 9.0,  e: 24.6, subs: ['Physics', 'Mathematics', 'General Study'] },
+  { n: 'lube',    st: 6, h: 10.4, e: 22.9, subs: ['Chemistry', 'Biology', 'Physics', 'Mathematics', 'General Study'] },
+  { n: 'mahii',   st: 9, h: 12.0, e: 25.0, subs: ['Biology', 'Chemistry', 'Mathematics', 'General Study'] },
+  { n: 'el',      st: 3, h: 6.5,  e: 23.5, cap: [10, 12], subs: ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'General Study'] },
+  { n: 'catholic muslim', st: 4, h: 7.5, e: 24.0, cap: [9, 12], subs: ['Biology', 'Chemistry', 'Physics', 'Mathematics', 'General Study'] }
 ];
+const botDays = () => Math.max(0, Math.floor((Date.now() - Date.UTC(2026, 11, 13)) / 864e5));   // days since 13 Dec 2026: streaks grow with it
+function botCap(i, dn) {   // today's study limit of this bot, in seconds
+  const c = BOTS[i].cap || BOT_CAP;
+  return Math.round((c[0] + (botHash(i * 4099 + dn * 19 + 5) % 1001) / 1000 * (c[1] - c[0])) * 3600);
+}
 const botHash = a => { a = Math.imul(a ^ (a >>> 15), 2246822519) >>> 0; a = Math.imul(a ^ (a >>> 13), 3266489917) >>> 0; return (a ^ (a >>> 16)) >>> 0; };
+// study blocks are 42-82 min, rests 15-32 min: [min, max] in minutes. The exact length is random to the SECOND
+// (never a round number), so bots start and stop resting at irregular times like real people.
+const BOT_ST = [42, 82], BOT_RS = [15, 32];
+const botLen = (r, h) => Math.round(r[0] * 60 + (h % 1001) / 1000 * (r[1] - r[0]) * 60);
+function botSched(i, dn) {   // seconds since 00:00 (the study day rolls over at 03:00)
+  const st = Math.round((BOTS[i].h * 60 + (botHash(i * 977 + dn) % 41) - 20) * 60) + botHash(i * 3571 + dn * 5) % 60;   // + random seconds
+  const en = Math.round((BOTS[i].e * 60 + (botHash(i * 1301 + dn * 3) % 40)) * 60) + botHash(i * 2113 + dn * 7) % 60;
+  return { st: st, en: en };
+}
+function botState(i, dn, e) {   // e = seconds since this bot started
+  let t = 0, live = 0;
+  const cap = botCap(i, dn);
+  for (let k = 0; k < 60; k++) {
+    let S = botLen(BOT_ST, botHash(i * 31 + dn * 7 + k * 13));
+    const R = botLen(BOT_RS, botHash(i * 53 + dn * 11 + k * 17 + 3));
+    if (live + S >= cap) {   // daily limit reached inside this block: study until the limit, then finish for the day
+      S = cap - live;
+      if (e < t + S) return { live: live + (e - t), studying: true, k: k };
+      return { live: cap, studying: false, k: k, done: true };
+    }
+    if (e < t + S) return { live: live + (e - t), studying: true, k: k };
+    live += S; t += S;
+    if (e < t + R) return { live: live, studying: false, k: k };
+    t += R;
+  }
+  return { live: live, studying: false, k: 60 };
+}
 function fakeRoom() {
   if (!BOTS_ON) return [];
-  // time is cut into 40-minute slots; a hash decides which slots start a new "session" (about every 2.5 h on average),
-  // and the shown study time is always 7 h + a random bit + the time in the session (so 7 h to ~11.7 h);
-  // it looks random but is the same on every device
-  const SL = 2400, now = Date.now(), iso = new Date(now).toISOString();
-  return BOTS.map((b, i) => {
-    const x = Math.floor(now / 1000) + b.ph, s = Math.floor(x / SL);
-    let n = 0; while (n < 5 && botHash(i * 131 + (s - n) * 7 + 5) % 4 !== 0) n++;
-    const e = n * SL + (x % SL), seg = Math.floor(e / b.seg);
-    const shown = 7 * 3600 + botHash(i * 17 + (s - n) * 31) % 2400 + e;   // never below 7 hours
-    const sub = b.subs[botHash(i * 7919 + (s - n) * 104729 + seg * 1299709) % b.subs.length];
-    return { user_id: 'bot-' + (i + 1), username: BOT_MARK + b.n, is_studying: true, live_seconds: shown, current_subject: sub, last_active: iso, fakeStreak: b.st };
+  const now = Date.now(), iso = new Date(now).toISOString(), lg = new Date(now - DAY_CUT * 3600e3);
+  const mid = new Date(lg.getFullYear(), lg.getMonth(), lg.getDate()).getTime(), sinceMid = (now - mid) / 1000;
+  const dn = lg.getFullYear() * 372 + lg.getMonth() * 31 + lg.getDate(), out = [];
+  BOTS.forEach(function (b, i) {
+    const sc = botSched(i, dn), e = sinceMid - sc.st;
+    if (e < 0 || sinceMid > sc.en) return;
+    const s = botState(i, dn, e), sub = b.subs[botHash(i * 7919 + dn * 131 + s.k) % b.subs.length];
+    if (s.done) return;   // reached its daily study limit: it leaves the room
+    out.push({ user_id: 'bot-' + (i + 1), username: b.anon ? 'Anonymous Member' : BOT_MARK + b.n, is_studying: s.studying, live_seconds: Math.floor(s.live), current_subject: sub, last_active: iso, fakeStreak: b.st + botDays() });
   });
+  return out;
+}
+// every bot has its own fixed slot in the list, so seats never move and bots are spread out
+const BOT_SLOT = [0.1, 0.5, 0.3, 0.9, 0.7, 0.4, 0.8];
+function evMix(rows) {
+  const isBot = m => String(m.user_id).startsWith('bot-');
+  const real = rows.filter(m => !isBot(m));
+  if (!navigator.onLine) return real;
+  const bots = fakeRoom(), have = rows.filter(isBot);
+  // same bots already in the list: only refresh their numbers in place (nothing moves, nothing blinks)
+  if (have.length === bots.length && bots.every(b => have.some(h => h.user_id === b.user_id))) {
+    bots.forEach(b => Object.assign(have.find(h => h.user_id === b.user_id), b));
+    return rows;
+  }
+  const n = real.length + bots.length, out = real.slice().sort((a, b) => (a.user_id < b.user_id ? -1 : 1));
+  bots.map(b => ({ b: b, t: Math.floor(BOT_SLOT[parseInt(String(b.user_id).slice(4), 10) - 1] * n) }))
+    .sort((x, y) => x.t - y.t).forEach(o => out.splice(Math.min(out.length, o.t), 0, o.b));
+  return out;
 }
 window.evBots = () => (navigator.onLine ? fakeRoom() : []);
+if (location.search.indexOf('botcheck') > -1) setTimeout(function () { try { alert('ev-botcheck | build ' + BUILD + ' | hour ' + new Date().getHours() + ' | bots on now: ' + fakeRoom().length + ' | bots in list: ' + roomRows.filter(function (m) { return String(m.user_id).startsWith('bot-'); }).length); } catch (e) { alert('botcheck error: ' + e.message); } }, 15000);
 let roomUpAt = 0, roomSelAt = 0;
 async function syncRoom(auto) {
   if (!user || !navigator.onLine) return;
@@ -2795,7 +2933,7 @@ async function syncRoom(auto) {
       user_id: user.id,
       username: ($('anon').checked && !inDuel) ? 'Anonymous Member' : user.email.split('@')[0],
       is_studying: running && pState === 'study',
-      live_seconds: myStopSecs(todayK()),
+      live_seconds: base,
       current_subject: packSubject(),
       last_active: new Date().toISOString()
     };
@@ -2811,9 +2949,9 @@ async function syncRoom(auto) {
   if (!doSel) return;
   roomSelAt = Date.now();
   let rq = sb.from('room_members').select('user_id,username,is_studying,live_seconds,current_subject,last_active').order('last_active', { ascending: false }).limit(40);
-  if (!viewing) { const ids = [...dIds].filter(id => id !== user.id); if (!ids.length) return; rq = rq.in('user_id', ids); }
+  if (!viewing) { const ids = [...dIds].filter(id => id !== user.id && !String(id).startsWith('bot-')); if (!ids.length) return; rq = rq.in('user_id', ids); }
   const { data } = await rq;
-  roomRows = (data || []).filter(m => !m.last_active || Date.now() - new Date(m.last_active) < (m.is_studying ? ROOM_STALE_STUDY : ROOM_STALE)); roomAt = Date.now();
+  roomRows = (data || []).filter(m => !m.last_active || Date.now() - new Date(m.last_active) < (m.is_studying ? ROOM_STALE_STUDY : ROOM_STALE)); roomAt = Date.now(); roomRows = evMix(roomRows);
   
   // people in today's duel are always shown by name (use the duel's names if their own row still says Anonymous)
   try { const tk = todayK(); roomRows.forEach(m => { if (m.username !== 'Anonymous Member') return; const d = (DU || []).find(x => x.status === 'accepted' && x.duel_date === tk && !isDuelFinished(x) && (x.challenger_id === m.user_id || x.opponent_id === m.user_id)); if (d) m.username = d.challenger_id === m.user_id ? d.challenger_name : d.opponent_name; }); } catch (e) {}
@@ -2823,9 +2961,10 @@ const hms = s => { s = Math.max(0, Math.floor(s)); const p = n => String(n).padS
 function renderRoom() {
   if (!user) return;
   const el = Math.max(0, Math.min(10, (Date.now() - roomAt) / 1000));
-  const secs = m => { if (String(m.user_id).startsWith('bot-')) return m.live_seconds; if (m.user_id === user.id && (running || base > 0)) return myStopSecs(todayK()); const age = m.last_active ? (Date.now() - new Date(m.last_active).getTime()) / 1000 : 0; return (m.live_seconds || 0) + (m.is_studying ? (age > 20 ? Math.min(age, ROOM_STALE_STUDY / 1000) : el) : 0); };
+  const secs = m => { if (String(m.user_id).startsWith('bot-')) return m.live_seconds; if (m.user_id === user.id && (running || base > 0)) return base; const age = m.last_active ? (Date.now() - new Date(m.last_active).getTime()) / 1000 : 0; return (m.live_seconds || 0) + (m.is_studying ? (age > 20 ? Math.min(age, ROOM_STALE_STUDY / 1000) : el) : 0); };
   const ds = duelIds();
-  const allRows = roomRows.filter(m => !String(m.user_id).startsWith('bot-')).concat(navigator.onLine ? fakeRoom() : []);
+  roomRows = evMix(roomRows);
+  const allRows = roomRows;
   const rowH = m => {
     const { sub, cls } = unpackSubject(m.current_subject);
     return `<div class="row"><div><i class="fa-solid fa-user-graduate text-blue-400 mr-1"></i> <b>${esc(m.username)}</b>${m.user_id === user.id ? ' (You)' : ''}${duBadge(m.user_id)}${sub ? `<span class="block text-[10px] text-slate-400">${esc(sub)}</span>` : ''}</div>
@@ -2960,8 +3099,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 </script>
 <script src="eduvex-polish.js?v=4"></script>
-<script src="eduvex-library.js?v=8"></script>
-<script src="eduvex-hall.js?v=18"></script>
+<script src="eduvex-library.js?v=9"></script>
+<script src="eduvex-hall.js?v=20"></script>
 
 
 </body>
