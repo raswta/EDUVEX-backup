@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261214-3">
+<meta name="build" content="20261214-4">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -1483,7 +1483,7 @@ function tick() {
   }
   [[600, '10'], [1800, '30']].forEach(([s, m]) => { if (base >= s && !alerted[m]) { alerted[m] = 1; notify('EDUVEX', `Your stopwatch has been running for ${m} minutes!`, 'ev-alert-' + m); } });
   presenceStep();
-  if (base % 10 === 0) duelsPush();
+  if (Date.now() - (tick.dp || 0) >= 10000) { tick.dp = Date.now(); duelsPush(); }
   if (base % 30 === 0) renderStreak();
   draw(); persist();
 }
@@ -2249,7 +2249,21 @@ function getFinMarker(d, side) {
     return (!isNaN(t) && t >= startMs) ? v : '';
   };
   const loc = getLocalFinMap()[d.id];
-  return ok(d[col]) || ok(d.finished_by && d.finished_by[side]) || ok(loc && loc[side]) || '';
+  const val = ok(d[col]) || ok(d.finished_by && d.finished_by[side]) || ok(loc && loc[side]) || '';
+  if (val && finRestarted(d, side, val)) return '';
+  return val;
+}
+// The other person pressed Finish earlier today but started the stopwatch again: their room row is newer than the Finish mark.
+// (Finish deletes the room row, so a newer row with time on it means a new run.) Their own app reopens the duel in the database
+// a few seconds later; until then everybody else must not treat the old Finish mark as final.
+function finRestarted(d, side, val) {
+  if (!user || d.duel_date !== todayK()) return false;
+  const uid = side === 'c' ? d.challenger_id : d.opponent_id;
+  if (uid === user.id || String(uid).startsWith('bot-')) return false;
+  const rm = roomRows.find(m => m.user_id === uid);
+  if (!rm || !rm.last_active) return false;
+  const ft = new Date(val).getTime(), la = new Date(rm.last_active).getTime();
+  return !isNaN(ft) && la > ft + 5000 && Date.now() - la < (PRES_EVERY + PRES_GRACE) * 1000 && (rm.is_studying || (+rm.live_seconds || 0) > 0);
 }
 
 function duelBothFinished(d) {
@@ -2330,19 +2344,25 @@ function duSecs(d, side) {
   if (String(uid).startsWith('bot-')) { return getFinMarker(d, side) ? (+d[isC ? 'challenger_secs' : 'opponent_secs'] || 0) : evBotSecs(uid, d.duel_date); }
   const finMarker = getFinMarker(d, side);
   const saved = +d[isC ? 'challenger_secs' : 'opponent_secs'] || 0;
-  if (user && uid === user.id && d.duel_date === todayK() && !finMarker) {
+  if (user && uid === user.id && d.duel_date === todayK() && (!finMarker || running || base > 0)) {
     return Math.max(saved, myStopSecs(d.duel_date));
   }
   if (!finMarker && d.duel_date === todayK() && uid !== (user && user.id)) {
     // other player: tick smoothly between server updates while they are studying
     const key = d.id + side, now = Date.now();
     const rmx = roomRows.find(m => m.user_id === uid);
-    const sv = Math.max(saved, rmx && rmx.is_studying ? (+rmx.live_seconds || 0) : 0);
+    let lo = 0;   // what the room says about them (the database value can lag behind when their app is in the background)
+    if (rmx) {
+      const u = unpackSubject(rmx.current_subject), age = rmx.last_active ? Math.max(0, (now - new Date(rmx.last_active).getTime()) / 1000) : 0;
+      lo = Math.max(+rmx.live_seconds || 0, u.tot || 0) + (rmx.is_studying && age > 20 ? Math.min(age, PRES_EVERY + PRES_GRACE) : 0);
+    }
+    const sv = Math.max(saved, lo);
     let L = duLive[key];
     if (!L) L = duLive[key] = { srv: sv, at: now, shown: sv };
     if (L.srv !== sv) { L.srv = sv; L.at = now; }
-    if (!isTicking(uid)) { L.shown = Math.max(L.shown, sv); L.at = now; return L.shown; }
-    L.shown = Math.max(L.shown, sv + (now - L.at) / 1000);
+    const cand = isTicking(uid) ? sv + (now - L.at) / 1000 : sv;
+    if (!isTicking(uid)) L.at = now;
+    L.shown = cand >= L.shown - 15 ? Math.max(L.shown, cand) : cand;   // small jitter never goes backwards, a real drop is accepted
     return L.shown;
   }
   return saved;
@@ -2430,7 +2450,7 @@ function duelRow(d, bar) {
     : over ? (lead
       ? `🏁 Duel finished · Winner: ${esc(winName)} (${hms(winSecs)})${hrsLeft}`
       : `🏁 Duel finished · Draw (${hms(aSecs)})${hrsLeft}`)
-    : '⚔️ In duel';
+    : '⚔️ In duel · today\'s stopwatch total';
 
   return `<div class="rounded-xl border-2 ${mine && !over ? 'border-rose-500/60' : over ? 'border-amber-500/50' : 'border-slate-800'} bg-slate-950 p-2.5 text-xs space-y-1.5">
     <div class="flex items-center justify-between gap-2">
@@ -2766,11 +2786,13 @@ function todayClassText() {
 function packSubject() {
   const sub = $('anonSub').checked ? '' : ($('swSubject').value === '__new' ? 'General Study' : $('swSubject').value);
   const cls = todayClassText();
-  return cls ? `${sub}\x1f${cls}` : sub;
+  let tot = '';   // today's stopwatch total, published only while I am in a duel (so the other people's duel clock matches mine)
+  try { if (user && duelIds().has(user.id)) tot = String(Math.round(myStopSecs(todayK()))); } catch (e) {}
+  return tot ? `${sub}\x1f${cls}\x1f${tot}` : (cls ? `${sub}\x1f${cls}` : sub);
 }
 function unpackSubject(raw) {
-  const [sub, cls] = String(raw || '').split('\x1f');
-  return { sub: sub || '', cls: cls || '' };
+  const [sub, cls, tot] = String(raw || '').split('\x1f');
+  return { sub: sub || '', cls: cls || '', tot: +tot || 0 };
 }
 async function manualJoin() {
   if (!running) return modal('timerOff', 1);
@@ -3057,7 +3079,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.addEventListener('offline', status);
   window.addEventListener('pageshow', () => autoSaveForgotten()); window.addEventListener('focus', () => autoSaveForgotten());
   ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, presenceTouch, { passive: true }));
-  document.addEventListener('visibilitychange', async () => { if (document.hidden) { if (inRoom) syncRoom(); return; } if (!document.hidden) { await freshAuth(); if (running) tick(); if (inRoom) syncRoom(); duelsPush(); autoSaveForgotten(); checkUpdate(false); if (focusActive) wakeOn(); } });
+  document.addEventListener('visibilitychange', async () => { if (document.hidden) { if (inRoom) syncRoom(); duelsPush(); return; } if (!document.hidden) { await freshAuth(); if (running) tick(); if (inRoom) syncRoom(); duelsPush(); autoSaveForgotten(); checkUpdate(false); if (focusActive) wakeOn(); } });
   window.addEventListener('storage', e => { if ((e.key === 'ev_timer_done' || e.key === 'ev_timer_finished_at') && runId && (e.newValue === runId || isStale(runId))) abandon(); });
   checkUpdate(true);
   let session = null, slow = false;
