@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261214-4">
+<meta name="build" content="20261215-1">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -1010,9 +1010,10 @@ function onLogin() {
   setInterval(() => {
     if (!user || document.hidden) return;
     const live = DU.some(d => d.status === 'accepted' && duMine(d));
-    const gap = live ? 7500 : !$('roomTab').classList.contains('hidden') ? 20000 : 59500;
+    const gap = 600000;
     if (Date.now() - duelLast >= gap) duelsLoad();
   }, 5000);
+  duelRtStart();
   setInterval(() => { if (user && DU.length) { duSig = ''; duelsRender(); } }, 1000);
   if (!roomInt) {
     roomInt = setInterval(() => {
@@ -1483,7 +1484,7 @@ function tick() {
   }
   [[600, '10'], [1800, '30']].forEach(([s, m]) => { if (base >= s && !alerted[m]) { alerted[m] = 1; notify('EDUVEX', `Your stopwatch has been running for ${m} minutes!`, 'ev-alert-' + m); } });
   presenceStep();
-  if (Date.now() - (tick.dp || 0) >= 10000) { tick.dp = Date.now(); duelsPush(); }
+  if (Date.now() - (tick.dp || 0) >= 600000) { tick.dp = Date.now(); duelsPush(); }
   if (base % 30 === 0) renderStreak();
   draw(); persist();
 }
@@ -2178,18 +2179,22 @@ async function sharePng() {
 
 // ---------- Leaderboard ----------
 async function pushStreak(n) {
+  if (!user) return;
+  const pk = 'ev_lb_pushed_' + user.id, tk = dayKey(new Date()), pv = LS(pk, null);
+  if (pv && pv.day === tk && pv.n === n) return;
   if (!user || !navigator.onLine) return;
   const { error } = await sb.from('leaderboard').upsert({ user_id: user.id, username: user.email.split('@')[0], streak: n, hidden: false, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-  if (error) console.error('leaderboard', error);
+  if (error) console.error('leaderboard', error); else localStorage.setItem(pk, JSON.stringify({ day: tk, n: n }));
 }
 let lbData = null, lbAt = 0;
 async function loadLB(force) {
   if (!user || !navigator.onLine) return;
-  if (!force && lbData && Date.now() - lbAt < 60000) { renderLB(); return; }
+  if (!force && !lbData) { const c = LS('ev_lb_cache', null); if (c && c.data && dayKey(new Date(c.at)) === dayKey(new Date())) { lbData = c.data; lbAt = c.at; } }
+  if (!force && lbData && dayKey(new Date(lbAt)) === dayKey(new Date())) { renderLB(); return; }
   if (!await freshAuth()) return;
   const { data, error } = await sb.from('leaderboard').select('*').gte('streak', LB_MIN).order('streak', { ascending: false }).limit(50);
   if (error) return console.error('leaderboard', error);
-  lbData = data || []; lbAt = Date.now(); renderLB();
+  lbData = data || []; lbAt = Date.now(); try { localStorage.setItem('ev_lb_cache', JSON.stringify({ at: lbAt, data: lbData })); } catch (e) {} renderLB();
 }
 function evLB(rows) {
   if (!navigator.onLine || !BOTS_ON) return rows;
@@ -2284,7 +2289,7 @@ function isStudyingNow(uid) {
   if (!uid) return false;
   if (user && uid === user.id) return !!(running || base > 0);
   const rm = roomRows.find(m => m.user_id === uid);
-  return !!(rm && rm.last_active && (Date.now() - new Date(rm.last_active).getTime() < 20000) && (rm.is_studying || (rm.live_seconds || 0) > 0));
+  return !!(rm && rm.last_active && (Date.now() - new Date(rm.last_active).getTime() < 60000) && (rm.is_studying || (rm.live_seconds || 0) > 0));
 }
 
 function yesterdaySettlement(d) {
@@ -2370,7 +2375,7 @@ function duSecs(d, side) {
 const duLive = {};
 function isTicking(uid) {
   const rm = roomRows.find(m => m.user_id === uid);
-  return !!(rm && rm.is_studying && rm.last_active && Date.now() - new Date(rm.last_active).getTime() < 20000);
+  return !!(rm && rm.is_studying && rm.last_active && Date.now() - new Date(rm.last_active).getTime() < 60000);
 }
 
 function leadOf(d) {
@@ -2579,6 +2584,15 @@ function duelsRender() {
   });
 }
 
+let duelCh = null, duelRtT = 0;
+function duelRtStart() {
+  if (duelCh || !user) return;
+  const kick = () => { clearTimeout(duelRtT); duelRtT = setTimeout(() => duelsLoad(true), 800); };
+  duelCh = sb.channel('duels-' + user.id)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'duels', filter: 'challenger_id=eq.' + user.id }, kick)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'duels', filter: 'opponent_id=eq.' + user.id }, kick)
+    .subscribe();
+}
 async function duelsLoad(force) {
   if (!user || !navigator.onLine) return;
   if (duelBusy && !force) return;
@@ -2705,7 +2719,7 @@ async function duelUsers(force) {
   if (!user || !navigator.onLine) return;
   const e = $('duelWho'); if (!e) return;
   let list = null;
-  try { const c = JSON.parse(localStorage.getItem('ev_duel_users') || 'null'); if (!force && c && c.uid === user.id && Date.now() - c.at < 600000) list = c.list; } catch (x) {}
+  try { const c = JSON.parse(localStorage.getItem('ev_duel_users') || 'null'); if (!force && c && c.uid === user.id && dayKey(new Date(c.at)) === dayKey(new Date())) list = c.list; } catch (x) {}
   if (!list) {
     const { data, error } = await sb.from('leaderboard').select('user_id,username,streak').neq('user_id', user.id).order('username').limit(500);
     if (error) return console.error('duel users', error);
@@ -2921,8 +2935,8 @@ async function syncRoom(auto) {
   let doUp = true, doSel = viewing || duelNow;
   if (auto) {
     const t = Date.now();
-    doUp = inRoom && t - roomUpAt >= (duelNow ? 4500 : 20000) - 400;
-    doSel = doSel && t - roomSelAt >= (duelNow ? 4500 : 10000) - 400;
+    doUp = inRoom && t - roomUpAt >= 20000 - 400;
+    doSel = doSel && t - roomSelAt >= 10000 - 400;
     if (!doUp && !doSel) return;
   }
   if (!await freshAuth()) return;
@@ -3100,7 +3114,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 <script src="eduvex-polish.js?v=4"></script>
 <script src="eduvex-library.js?v=9"></script>
-<script src="eduvex-hall.js?v=20"></script>
+<script src="eduvex-hall.js?v=21"></script>
 
 
 </body>
