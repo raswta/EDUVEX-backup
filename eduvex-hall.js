@@ -86,8 +86,9 @@
 
   const st = document.createElement('style');
   st.textContent = `
-#hallBox{position:relative;overflow:hidden;border:6px solid #0a1020;box-shadow:inset 0 0 0 3px #b9ab88;background:#14295c;image-rendering:pixelated;filter:brightness(.86) saturate(.9);font-family:'Pixelify Sans',Vazirmatn,Tahoma,monospace}
+#hallBox{position:relative;overflow:hidden;border:6px solid #0a1020;box-shadow:inset 0 0 0 3px #b9ab88;background:#14295c;image-rendering:pixelated;font-family:'Pixelify Sans',Vazirmatn,Tahoma,monospace}
 
+#hallBox::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.14);pointer-events:none;z-index:15}
 /* ---- wall ---- */
 .hall-wall{position:relative;height:96px;background:var(--wall);background-size:64px 64px;image-rendering:pixelated;border-bottom:6px solid #0a1020;box-shadow:0 3px 0 #b9ab88}
 .hall-wall::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;z-index:2;background:linear-gradient(#b9ab88 0 2px,#5a3a1c 2px 4px,#0a1020 4px 6px)}
@@ -227,7 +228,7 @@
 @keyframes tin{from{transform:translateY(-10px);opacity:0}to{transform:none;opacity:1}}
 
 .hall-plant{position:absolute;bottom:8px;width:30px;height:36px;background:var(--plant) no-repeat center/100% 100%;image-rendering:pixelated}
-.hall-cat{position:absolute;bottom:6px;left:2%;width:36px;height:25px;background:var(--cat) no-repeat 0 0/72px 25px;image-rendering:pixelated;filter:drop-shadow(2px 0 0 #0a1020) drop-shadow(-2px 0 0 #0a1020) drop-shadow(0 2px 0 #0a1020) drop-shadow(0 -2px 0 #0a1020);animation:catw 50s steps(70) infinite,catf .5s steps(2) infinite}
+.hall-cat{position:absolute;bottom:6px;left:2%;width:36px;height:25px;background:var(--cat) no-repeat 0 0/72px 25px;image-rendering:pixelated;filter:drop-shadow(0 2px 0 #0a1020);animation:catw 50s linear infinite,catf .5s steps(2) infinite}
 @keyframes catf{to{background-position:-72px 0}}
 @keyframes catw{0%{left:2%;transform:scaleX(1)}48%{left:calc(100% - 40px);transform:scaleX(1)}50%{left:calc(100% - 40px);transform:scaleX(-1)}98%{left:2%;transform:scaleX(-1)}100%{left:2%;transform:scaleX(1)}}
 .hall-empty{position:relative;z-index:2;text-align:center;font-size:11px;color:#b9ab88;margin-top:14px;text-shadow:1px 1px 0 #0a1020}
@@ -369,7 +370,7 @@
     }
     const ds = duelIds(), hr = new Date().getHours(), night = hr < 6 || hr >= 18;
     const tiers = {}; rows.forEach(m => { tiers[m.user_id] = tierOf(secs(m)); });
-    const sig = (fa() ? 'f' : 'e') + (night ? 'n' : 'd') + more + rows.map(m => { const di = duelInfo(m.user_id); return [m.user_id, m.is_studying ? 1 : 0, m.username, m.current_subject, (typeof skinFor === 'function' ? skinFor(m.user_id === user.id && typeof myName === 'function' ? myName() : m.username, lvl(m)) : lvl(m)), ds.has(m.user_id) ? 1 : 0, di && di.lead ? 1 : 0, tiers[m.user_id]].join(','); }).join('|');
+    const sig = (fa() ? 'f' : 'e') + (night ? 'n' : 'd') + more + rows.map(m => { const di = duelInfo(m.user_id); return [m.user_id, m.is_studying ? 1 : 0, m.username, unpackSubject(m.current_subject).sub, (typeof skinFor === 'function' ? skinFor(m.user_id === user.id && typeof myName === 'function' ? myName() : m.username, lvl(m)) : lvl(m)), ds.has(m.user_id) ? 1 : 0, di && di.lead ? 1 : 0, tiers[m.user_id]].join(','); }).join('|');
     if (box._sig !== sig) {
       box._sig = sig;
 
