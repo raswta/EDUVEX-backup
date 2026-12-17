@@ -1,4 +1,4 @@
-// EDUVEX — ADHD Control Pro v5.0 (add-on). Load AFTER the main script.
+// EDUVEX — ADHD Control Pro v7.0 (add-on). Load AFTER the main script.
 // Camera frames are processed on this device only; nothing is uploaded.
 (() => {
   const CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
@@ -13,7 +13,7 @@
   const moreTab = el('moreTab');
   if (!more || !moreTab || typeof window.toggleTimer !== 'function') return;
 
-  // --- Inline Web Worker for non-blocking session analytics & state math ---
+  // --- Inline Web Worker for non-blocking session analytics & calibration ---
   let worker = null;
   try {
     const workerCode = `
@@ -38,7 +38,6 @@
         if (msg.type === 'phoneEvent') {
           const now = msg.now;
           phoneEvents.push(now);
-          // Keep last 60s for repeated brief distraction detection
           const recent = phoneEvents.filter(t => now - t <= 60000);
           self.postMessage({
             type: 'phoneStats',
@@ -60,68 +59,73 @@
   <div id="adhdTab" class="tab hidden">
     <div class="card space-y-4" data-col="1">
       <div class="flex items-center justify-between gap-2 flex-wrap">
-        <h3 class="text-sm font-semibold text-violet-300"><i class="fa-solid fa-eye text-violet-400 mr-1"></i> ADHD Control Pro v5</h3>
+        <h3 class="text-sm font-semibold text-violet-300"><i class="fa-solid fa-eye text-violet-400 mr-1"></i> ADHD Control</h3>
         <div class="flex items-center gap-1.5">
-          <span id="adPhoneCountBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-rose-950/80 text-rose-300 border border-rose-700/50">Phones: 0</span>
-          <span id="adPomoBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-violet-950 text-violet-300 border border-violet-700/60">Pomo: --</span>
+          <span id="adPhoneCountBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-rose-950/80 text-rose-300 border border-rose-700/50">📱 0</span>
+          <span id="adPomoBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-violet-950 text-violet-300 border border-violet-700/60">Focus</span>
         </div>
       </div>
 
-      <p class="text-xs text-slate-400">Uses requestAnimationFrame + motion gating + auto-calibration. Book/iPad look-down is allowed. Short pauses auto-resume; long pauses require manual resume.</p>
-
       <div class="flex flex-wrap gap-2">
         <button id="adBtn" class="btn flex-1"></button>
-        <button id="adPipBtn" type="button" class="btn bg-slate-700 hover:bg-slate-600 !px-3 text-xs">PiP Cam</button>
+        <button id="adPipBtn" type="button" class="btn bg-slate-700 hover:bg-slate-600 !px-3 text-xs">PiP</button>
       </div>
 
       <div id="adState" class="text-sm font-semibold text-center text-slate-200"></div>
 
-      <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2">
-        <div class="flex items-center justify-between text-xs">
-          <span class="font-semibold text-violet-300">Pomodoro Quick Control</span>
-          <span id="adPomoInfo" class="text-slate-400">Synced with app</span>
+      <details class="rounded-xl bg-slate-900/70 border border-slate-800 p-3 space-y-3">
+        <summary class="text-xs font-semibold text-violet-300 cursor-pointer select-none">
+          Settings, Pomodoro & Log (expand)
+        </summary>
+
+        <div class="pt-2 space-y-3">
+          <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800/80 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-medium text-slate-200">Site Pomodoro Sync</div>
+              <div id="adPomoInfo" class="text-[11px] text-slate-400">Active: Focus</div>
+            </div>
+            <button id="adPomoSyncBtn" type="button" class="btn bg-slate-800 hover:bg-slate-700 !py-1 !px-2.5 text-xs">Sync</button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div><label class="lbl">Phone (s)</label><input id="adPhone" type="number" min="1" class="inp"></div>
+            <div><label class="lbl">Away (s)</label><input id="adAway" type="number" min="5" class="inp"></div>
+            <div><label class="lbl">Turn L/R (s)</label><input id="adSide" type="number" min="5" class="inp"></div>
+            <div><label class="lbl">Auto-resume (s)</label><input id="adAutoRes" type="number" min="5" class="inp"></div>
+          </div>
+
+          <div class="space-y-1.5 text-xs text-slate-300">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="adLiteMode"> Lite / Battery Saver (640x480, 750ms)
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="adAllowDown"> Allow looking down (book / iPad)
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="adDrowsyCheck"> Remind if drowsy / head drops motionless
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="adHide"> Pause when leaving browser / app
+            </label>
+          </div>
+
+          <div id="adLog" class="space-y-1 text-[11px] text-slate-400 max-h-32 overflow-y-auto border-t border-slate-800/80 pt-2"></div>
         </div>
-        <div class="flex gap-2">
-          <button id="adPomoToggle" type="button" class="btn bg-violet-600 hover:bg-violet-500 !py-1.5 text-xs flex-1">Toggle Focus / Rest</button>
-          <button id="adPomoSyncBtn" type="button" class="btn bg-slate-800 hover:bg-slate-700 !py-1.5 text-xs">Refresh</button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div><label class="lbl">Phone (sec)</label><input id="adPhone" type="number" min="1" class="inp"></div>
-        <div><label class="lbl">Away desk (sec)</label><input id="adAway" type="number" min="5" class="inp"></div>
-        <div><label class="lbl">Turn L/R (sec)</label><input id="adSide" type="number" min="5" class="inp"></div>
-        <div><label class="lbl">Auto-resume (sec)</label><input id="adAutoRes" type="number" min="5" class="inp"></div>
-      </div>
-
-      <div class="space-y-1.5 text-xs text-slate-300">
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" id="adAllowDown"> Allow looking down (book / iPad on desk)
-        </label>
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" id="adDrowsyCheck"> Remind if drowsy / head drops motionless
-        </label>
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" id="adHide"> Also pause when switching away from browser / app
-        </label>
-      </div>
-
-      <div id="adLog" class="space-y-1 text-xs text-slate-400 max-h-40 overflow-y-auto"></div>
+      </details>
     </div>
   </div>`);
 
+  // Minimal floating dock: camera + status/phones + Pause/Resume + subject
   document.body.insertAdjacentHTML('beforeend', `
-  <div id="adDock" style="display:none;position:fixed;right:10px;bottom:10px;width:170px;z-index:46;flex-direction:column;gap:6px;padding:7px;background:#0f172a;border:2px solid #7c3aed;border-radius:14px;box-shadow:0 10px 25px rgba(0,0,0,0.45)">
+  <div id="adDock" style="display:none;position:fixed;right:10px;bottom:10px;width:166px;z-index:46;flex-direction:column;gap:6px;padding:7px;background:#0f172a;border:2px solid #7c3aed;border-radius:14px;box-shadow:0 10px 25px rgba(0,0,0,0.45)">
     <video id="adVideo" muted playsinline autoplay style="display:none;width:100%;border-radius:10px;transform:scaleX(-1)"></video>
     <canvas id="adCropCanvas" width="384" height="288" style="display:none"></canvas>
     <canvas id="adDiffCanvas" width="64" height="48" style="display:none"></canvas>
-    <div id="adDockSt" class="text-[10px] text-center text-slate-200 leading-tight font-medium"></div>
-    <div class="flex items-center justify-between gap-1 text-[10px]">
-      <span id="adDockPomo" class="flex-1 text-center text-violet-300 bg-violet-950/60 rounded-md py-0.5 px-1">Pomo: --</span>
-      <span id="adDockPhones" class="text-rose-300 bg-rose-950/60 rounded-md py-0.5 px-1.5">📱 0</span>
+    <div class="flex items-center justify-between gap-1 text-[10px] text-slate-200 leading-tight font-medium">
+      <span id="adDockSt" class="truncate"></span>
+      <span id="adDockPhones" class="shrink-0 text-rose-300 bg-rose-950/60 rounded px-1.5 py-0.5">📱 0</span>
     </div>
     <button id="adDockBtn" type="button" class="btn bg-blue-600 hover:bg-blue-500 !py-1.5 text-xs"></button>
-    <button id="adDockPomoBtn" type="button" class="btn bg-violet-600 hover:bg-violet-500 !py-1 text-[11px]">Pomodoro Mode</button>
     <select id="adDockSub" class="inp !py-1.5 !px-2 text-xs"></select>
   </div>`);
 
@@ -135,16 +139,16 @@
   let stream = null, models = null, starting = null, rafId = null;
   let failedAt = 0, lastRun = 0, lastTs = 0, prevFrameData = null;
 
-  // Tracking & calibration state
   let seatY = null, calibStart = 0, calibrated = false;
   let awaySince = 0, sideSince = 0, phoneSince = 0, phoneLast = 0, phoneHits = 0;
   let phoneCount = 0, recentPhoneCount = 0, lastPhoneBriefAt = 0;
   let lastNoseY = null, stillDownSince = 0, drowsyWarnedAt = 0;
   let awayWhy = '';
 
-  // Auto-resume state (short pause -> auto resume, long pause -> manual)
   let autoPausedAt = 0, autoPauseReason = '', autoPauseClearSince = 0, dockPoll = null;
   const origToggle = window.toggleTimer;
+
+  const isLite = () => !!(el('adLiteMode')?.checked);
 
   if (worker) {
     worker.onmessage = (e) => {
@@ -170,53 +174,34 @@
     if (el('adDockSt')) el('adDockSt').textContent = t;
   };
   const paintCounters = () => {
-    if (el('adPhoneCountBadge')) el('adPhoneCountBadge').textContent = `Phones: ${phoneCount}`;
+    if (el('adPhoneCountBadge')) el('adPhoneCountBadge').textContent = `📱 ${phoneCount}`;
     if (el('adDockPhones')) el('adDockPhones').textContent = `📱 ${phoneCount}`;
   };
 
-  function getPomodoroSnapshot() {
-    const state = (typeof pState !== 'undefined' && pState) ? String(pState) : 'focus';
-    const remCandidates = ['pRemain', 'pRem', 'pLeft', 'pSec', 'pomodoroSec', 'pTime'];
-    let sec = null;
-    for (const k of remCandidates) {
-      if (typeof window[k] === 'number' && Number.isFinite(window[k])) {
-        sec = Math.max(0, Math.floor(window[k]));
-        break;
-      }
-    }
-    const mmss = sec !== null
-      ? `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`
-      : '';
-    const isRest = state.toLowerCase().includes('rest') || state.toLowerCase().includes('break');
-    return { state, mmss, isRest };
-  }
+  // Sync directly with the main site's Pomodoro state/UI so breaks pause monitoring completely
+  function getSitePomodoroState() {
+    let raw = (typeof pState !== 'undefined' && pState) ? String(pState) : '';
+    const pomoBox = document.querySelector('#pomoTab, #pomodoroTab, [data-pomo-state], .pomo-status');
+    const domText = (pomoBox?.textContent || '').toLowerCase();
+    const combined = `${raw.toLowerCase()} ${domText}`;
 
-  function triggerPomodoroAction() {
-    const fns = ['togglePomodoro', 'switchPomodoro', 'togglePomo', 'pomoToggle', 'cyclePomodoro'];
-    for (const name of fns) {
-      if (typeof window[name] === 'function') {
-        window[name]();
-        paintPomodoro();
-        return;
-      }
-    }
-    const domBtn = document.querySelector('[data-pomo], #pomoBtn, #pomodoroBtn, .pomo-toggle');
-    if (domBtn && typeof domBtn.click === 'function') {
-      domBtn.click();
-      paintPomodoro();
-      return;
-    }
-    window.toggleTimer();
-    paintPomodoro();
+    const isRest =
+      combined.includes('rest') ||
+      combined.includes('break') ||
+      combined.includes('استراحت') ||
+      (typeof pMode !== 'undefined' && String(pMode).toLowerCase().includes('break'));
+
+    const badgeText = isRest ? 'Rest (Break)' : 'Focus';
+    return { isRest, badgeText };
   }
 
   function paintPomodoro() {
-    const snap = getPomodoroSnapshot();
-    const label = `${snap.isRest ? 'Rest' : 'Focus'}${snap.mmss ? ' · ' + snap.mmss : ''}`;
-    if (el('adPomoBadge')) el('adPomoBadge').textContent = `Pomo: ${label}`;
-    if (el('adDockPomo')) el('adDockPomo').textContent = `Pomo: ${label}`;
+    const snap = getSitePomodoroState();
+    if (el('adPomoBadge')) el('adPomoBadge').textContent = snap.badgeText;
     if (el('adPomoInfo')) {
-      el('adPomoInfo').textContent = snap.isRest ? 'Break mode (auto-pause skipped)' : 'Smart study monitoring';
+      el('adPomoInfo').textContent = snap.isRest
+        ? 'Rest break active: ADHD monitoring is off'
+        : 'Focus active: ADHD monitoring is on';
     }
   }
 
@@ -273,11 +258,10 @@
     const elapsed = Date.now() - autoPausedAt;
 
     if (elapsed > maxWindowMs) {
-      // Too long: lock manual resume only
       autoPausedAt = 0;
       autoPauseReason = '';
       autoPauseClearSince = 0;
-      say('Long pause — tap Resume manually');
+      say('Long pause — tap Resume');
       logLine('pause too long: manual resume required');
       return;
     }
@@ -289,8 +273,8 @@
         autoPauseReason = '';
         autoPauseClearSince = 0;
         origToggle();
-        logLine('auto-resumed after brief pause');
-        say('Back to studying (auto-resumed)');
+        logLine('auto-resumed');
+        say('Studying');
         paintDock();
       }
     } else {
@@ -371,12 +355,14 @@
     if (starting) return starting;
     starting = (async () => {
       try {
-        say('Starting camera…');
+        say(isLite() ? 'Starting (Lite)…' : 'Starting…');
         stopCam();
-        const newStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false
-        });
+        const lite = isLite();
+        const constraints = lite
+          ? { video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }
+          : { video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false };
+
+        const newStream = await navigator.mediaDevices.getUserMedia(constraints);
         if (!on) {
           newStream.getTracks().forEach(t => t.stop());
           return;
@@ -389,14 +375,14 @@
         if (!on) { stopCam(); return; }
         calibStart = performance.now();
         calibrated = false;
-        say('Calibrating seat (10s)…');
+        say('Calibrating…');
         startLoop();
       } catch (e) {
         console.error('adhd', e);
         failedAt = Date.now();
         stopCam();
         pause('camera is not available');
-        say('Camera failed. Allow camera access and check connection.');
+        say('Camera failed');
       } finally {
         starting = null;
       }
@@ -410,7 +396,6 @@
     return t;
   }
 
-  // Lightweight motion gate so static frames save CPU/battery
   function hasMeaningfulMotion() {
     diffCtx.drawImage(video, 0, 0, 64, 48);
     const cur = diffCtx.getImageData(0, 0, 64, 48).data;
@@ -426,11 +411,12 @@
     return changed > 6;
   }
 
-  // Smart phone detection: aspect ratio + hand proximity boost + full & crop scan
   function detectPhoneSmart(now, landmarks) {
+    const lite = isLite();
     const fullDet = models.phone.detectForVideo(video, nextTs(now))?.detections || [];
     let cropDet = [];
-    if (video.videoWidth > 0 && video.videoHeight > 0) {
+
+    if (!lite && video.videoWidth > 0 && video.videoHeight > 0) {
       const sx = Math.floor(video.videoWidth * 0.12);
       const sy = Math.floor(video.videoHeight * 0.30);
       const sw = Math.floor(video.videoWidth * 0.76);
@@ -452,7 +438,6 @@
 
       if (bb && bb.width > 0 && bb.height > 0) {
         const ratio = Math.max(bb.width, bb.height) / Math.min(bb.width, bb.height);
-        // Phone-like rectangular aspect ratio boost
         if (ratio >= 1.35 && ratio <= 2.6) boosted += 0.05;
       }
       if (handActive && s >= 0.18) boosted += 0.04;
@@ -482,23 +467,19 @@
     const allowDown = el('adAllowDown')?.checked ?? true;
 
     if (!nose || nose.visibility < 0.42) {
-      return { away: true, awayReason: 'you were away from your desk', sideTurn: false, drowsy: false };
+      return { away: true, awayReason: 'away from desk', sideTurn: false, drowsy: false };
     }
 
     const outSideOrTop = nose.x < 0.02 || nose.x > 0.98 || nose.y < 0.02;
     const outBottom = !allowDown && nose.y > 0.98;
     if (outSideOrTop || outBottom) {
-      return { away: true, awayReason: 'you were away from your desk', sideTurn: false, drowsy: false };
+      return { away: true, awayReason: 'away from desk', sideTurn: false, drowsy: false };
     }
 
-    // 10-second personal calibration via Web Worker
     if (!calibrated) {
       if (worker) worker.postMessage({ type: 'calibrate', y: nose.y });
       else seatY = seatY === null ? nose.y : seatY * 0.85 + nose.y * 0.15;
-      if (rawNow - calibStart >= 10000) {
-        calibrated = true;
-        logLine('personal posture calibrated');
-      }
+      if (rawNow - calibStart >= 10000) calibrated = true;
     } else if (seatY === null) {
       seatY = nose.y;
     } else if (Math.abs(nose.y - seatY) < 0.16) {
@@ -506,14 +487,13 @@
     }
 
     if (seatY !== null && nose.y < seatY - 0.22) {
-      return { away: true, awayReason: 'you stood up / left your desk', sideTurn: false, drowsy: false };
+      return { away: true, awayReason: 'stood up / left desk', sideTurn: false, drowsy: false };
     }
 
     if (!allowDown && seatY !== null && nose.y > seatY + 0.16) {
-      return { away: true, awayReason: 'looking down too long', sideTurn: false, drowsy: false };
+      return { away: true, awayReason: 'looking down', sideTurn: false, drowsy: false };
     }
 
-    // Head turn L/R
     let sideTurn = false;
     if (leftEye && rightEye && leftEar && rightEar) {
       const eyeMidX = (leftEye.x + rightEye.x) / 2;
@@ -521,7 +501,6 @@
       if (Math.abs(nose.x - eyeMidX) / earSpan > 0.55) sideTurn = true;
     }
 
-    // Drowsiness detection: head drops very low AND stays nearly motionless
     let drowsy = false;
     const movement = lastNoseY === null ? 1 : Math.abs(nose.y - lastNoseY);
     lastNoseY = nose.y;
@@ -539,10 +518,18 @@
     paintDock();
     if (!on) return;
 
+    // During site Pomodoro rest break, leave user alone completely
+    const pomo = getSitePomodoroState();
+    if (pomo.isRest) {
+      awaySince = sideSince = phoneSince = phoneHits = 0;
+      say('Rest break');
+      return;
+    }
+
     const tabHidden = el('adhdTab')?.classList.contains('hidden') ?? true;
     const needed = running || autoPausedAt || starting || !tabHidden;
     if (!needed) {
-      if (stream) { stopCam(); say('Camera starts with the stopwatch'); }
+      if (stream) { stopCam(); say('Ready'); }
       return;
     }
 
@@ -556,11 +543,10 @@
     if (!models || video.readyState < 2) return;
 
     const rawNow = performance.now();
-    // Adaptive cadence: skip frames closer than 380ms
-    if (rawNow - lastRun < 380) return;
+    const cadenceMs = isLite() ? 750 : 380;
+    if (rawNow - lastRun < cadenceMs) return;
     lastRun = rawNow;
 
-    // Save battery when video frame is completely static (unless already tracking a trigger)
     const activeTrigger = phoneSince || awaySince || sideSince || autoPausedAt;
     if (!activeTrigger && !hasMeaningfulMotion()) return;
 
@@ -569,35 +555,25 @@
     const seesPhone = detectPhoneSmart(rawNow, landmarks);
     const posture = analyzePosture(landmarks, rawNow);
 
-    const pomo = getPomodoroSnapshot();
-    if (pomo.isRest) {
-      awaySince = sideSince = phoneSince = 0;
-      say('Rest break (monitoring paused)');
-      return;
-    }
-
-    // If paused automatically for a short time, auto-resume once clear
     if (!running) {
       const clearNow = !seesPhone && !posture.away;
       if (autoPausedAt) tryAutoResume(clearNow);
-      else say(seesPhone ? 'Phone detected!' : posture.away ? 'Not at desk' : 'Ready');
+      else say(seesPhone ? 'Phone!' : posture.away ? 'Away' : 'Paused');
       return;
     }
 
-    // Drowsiness gentle reminder (does not force-pause book/iPad readers)
     if (posture.drowsy && rawNow - drowsyWarnedAt > 45000) {
       drowsyWarnedAt = rawNow;
-      logLine('drowsiness reminder: head motionless & low');
-      if (typeof notify === 'function') notify('EDUVEX', 'Feeling sleepy? Take a quick stretch!', 'ev-adhd-drowsy');
+      logLine('drowsiness reminder');
+      if (typeof notify === 'function') notify('EDUVEX', 'Feeling sleepy? Stretch a bit!', 'ev-adhd-drowsy');
     }
 
-    // Brief phone distraction vs sustained/repeated phone
     if (seesPhone) {
       if (!phoneSince && rawNow - lastPhoneBriefAt > 3000) {
         lastPhoneBriefAt = rawNow;
         if (worker) worker.postMessage({ type: 'phoneEvent', now: rawNow });
         else { phoneCount += 1; recentPhoneCount += 1; paintCounters(); }
-        logLine(`brief phone detected (#${phoneCount})`);
+        logLine(`phone seen (#${phoneCount})`);
       }
       phoneSince ||= rawNow;
       phoneLast = rawNow;
@@ -619,29 +595,28 @@
     const sideLimit = Math.max(5, +el('adSide')?.value || 300) * 1000;
 
     if ((phoneSince && rawNow - phoneSince >= phoneLimit) || recentPhoneCount >= 4) {
-      pause(recentPhoneCount >= 4 ? 'repeated phone distractions' : 'phone detected');
+      pause(recentPhoneCount >= 4 ? 'repeated phone use' : 'phone detected');
       phoneSince = phoneHits = 0;
       recentPhoneCount = 0;
     } else if (awaySince && rawNow - awaySince >= awayLimit) {
       pause(awayWhy);
       awaySince = 0;
     } else if (sideSince && rawNow - sideSince >= sideLimit) {
-      pause('looking left/right for over 5 minutes');
+      pause('looking sideways > 5m');
       sideSince = 0;
     } else {
       say(
-        !calibrated ? 'Calibrating seat…' :
-        seesPhone ? 'Phone detected!' :
-        posture.drowsy ? 'Feeling sleepy?' :
-        posture.away ? 'Away from desk…' :
-        posture.sideTurn ? 'Looking sideways…' :
+        !calibrated ? 'Calibrating…' :
+        seesPhone ? 'Phone!' :
+        posture.drowsy ? 'Sleepy?' :
+        posture.away ? 'Away…' :
+        posture.sideTurn ? 'Sideways…' :
         'Studying'
       );
     }
   }
 
   window.toggleTimer = async function () {
-    // Manual toggle clears any auto-pause lock
     autoPausedAt = 0;
     autoPauseReason = '';
     autoPauseClearSince = 0;
@@ -667,7 +642,7 @@
   };
 
   el('adBtn').onclick = () => {
-    if (on && running) return say('Pause the stopwatch first to turn this off.');
+    if (on && running) return say('Pause first');
     on = !on;
     set('on', on ? '1' : '0');
     failedAt = 0;
@@ -681,18 +656,16 @@
     try {
       if (!live()) await startCam();
       if (!document.pictureInPictureEnabled || !video.requestPictureInPicture) {
-        return say('PiP is not supported on this browser/device.');
+        return say('PiP unsupported');
       }
       if (document.pictureInPictureElement) await document.exitPictureInPicture();
       else await video.requestPictureInPicture();
     } catch (e) {
       console.error('pip', e);
-      say('Could not open PiP window.');
+      say('PiP failed');
     }
   };
 
-  el('adPomoToggle').onclick = triggerPomodoroAction;
-  el('adDockPomoBtn').onclick = triggerPomodoroAction;
   el('adPomoSyncBtn').onclick = paintPomodoro;
   el('adDockBtn').onclick = () => window.toggleTimer();
 
@@ -704,7 +677,6 @@
     syncSub();
   };
 
-  // Defaults: Phone = 1s, Away = 240s (4m), Side L/R = 300s (5m), Auto-resume window = 30s
   [
     ['adPhone', 'phone', 1, 1],
     ['adAway', 'away', 240, 5],
@@ -719,6 +691,14 @@
       set(key, v);
     };
   });
+
+  const liteEl = el('adLiteMode');
+  liteEl.checked = get('lite', '0') === '1';
+  liteEl.onchange = () => {
+    set('lite', liteEl.checked ? '1' : '0');
+    paintPomodoro();
+    if (live() && !starting) startCam();
+  };
 
   const allowDownEl = el('adAllowDown');
   allowDownEl.checked = get('allowDown', '1') === '1';
@@ -735,7 +715,7 @@
   document.addEventListener('visibilitychange', () => {
     if (!on) return;
     if (document.hidden) {
-      if (hideEl.checked) pause('you left the app');
+      if (hideEl.checked) pause('left app');
     } else {
       paintDock();
       if ((running || autoPausedAt) && !live() && !starting) startCam();
