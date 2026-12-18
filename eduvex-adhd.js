@@ -138,7 +138,7 @@
   let autoPausedAt = 0, autoPauseClearSince = 0, warn = false;
   let hiddenAt = 0, bgRuns = 0, hadCamOnHide = false, adWL = null, wlBusy = false, actx = null;
   const origToggle = window.toggleTimer;
-  let forceCpu = false, detErr = 0, lastBest = 0;
+  let forceCpu = false, detErr = 0, lastBest = 0, loadStage = '', loadT0 = 0;
   const dbg = { runs: 0, pose: false, vis: 0, ms: 0 };
 
   const isLite = () => !!(el('adLiteMode') && el('adLiteMode').checked);
@@ -282,37 +282,37 @@
   async function loadModels() {
     if (models) return models;
     const T = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(what + ' timed out after ' + Math.round(ms / 1000) + 's')), ms))]);
-    say('Loading detector library…');
+    loadStage = 'library';
     const v = await T(import(CDN + '/vision_bundle.mjs'), 30000, 'library');
+    loadStage = 'wasm files';
     const files = await T(v.FilesetResolver.forVisionTasks(CDN + '/wasm'), 30000, 'wasm files');
-    // iPhone / iPad: the GPU delegate can hang or return nothing, so use CPU first there
-    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const order = forceCpu ? ['CPU'] : ios ? ['CPU', 'GPU'] : ['GPU', 'CPU'];
-    const mk = async (Cls, path, extra) => {
+    const order = forceCpu ? ['CPU'] : ['GPU', 'CPU']; // GPU first (fast); CPU if GPU fails or hangs
+    const mk = async (Cls, path, extra, what) => {
       let last;
       for (const delegate of order) {
+        loadStage = what + ' (' + delegate + ')';
         try { return await T(Cls.createFromOptions(files, { baseOptions: { modelAssetPath: path, delegate }, runningMode: 'VIDEO', ...extra }), delegate === 'GPU' ? 25000 : 60000, delegate + ' model load'); }
         catch (e) { last = e; console.warn('adhd model', delegate, e); }
       }
       throw last;
     };
     const reach = async u => { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 6000); try { const r = await fetch(u, { signal: ac.signal }); ac.abort(); return r.ok ? '' : 'HTTP ' + r.status; } catch (e) { return e.name === 'AbortError' ? 'timeout (blocked or slow)' : (e.name || 'error') + ' ' + (e.message || ''); } finally { clearTimeout(tm); } };
-    say('Loading phone model…');
+    loadStage = 'checking phone model links';
     let phone = null; const errs = [];
     for (const u of PHONE_MODELS) {
       const nm = u.split('/').slice(-3).join('/');
       const bad = await reach(u);
       if (bad) { errs.push(nm + ': ' + bad); continue; }
-      try { phone = await mk(v.ObjectDetector, u, { scoreThreshold: 0.2, maxResults: 8, categoryAllowlist: ['cell phone'] }); logLine('phone model: ' + nm); break; }
+      try { phone = await mk(v.ObjectDetector, u, { scoreThreshold: 0.2, maxResults: 8, categoryAllowlist: ['cell phone'] }, 'phone model'); logLine('phone model: ' + nm); break; }
       catch (e) { errs.push(nm + ': ' + ((e && e.message) || e)); console.warn('adhd phone model', u, e); }
     }
     if (!phone) throw new Error('phone model — ' + errs.join(' | '));
-    say('Loading pose model…');
+    loadStage = 'checking pose model links';
     let pose = null; const perrs = [];
     for (const u of POSE_MODELS) {
       const nm = u.split('/').slice(-2).join('/'), bad = await reach(u);
       if (bad) { perrs.push(nm + ': ' + bad); continue; }
-      try { pose = await mk(v.PoseLandmarker, u, { numPoses: 1 }); logLine('pose model: ' + nm); break; }
+      try { pose = await mk(v.PoseLandmarker, u, { numPoses: 1 }, 'pose model'); logLine('pose model: ' + nm); break; }
       catch (e) { perrs.push(nm + ': ' + ((e && e.message) || e)); }
     }
     if (!pose) throw new Error('pose model — ' + perrs.join(' | '));
@@ -359,11 +359,12 @@
   let modelLoading = null, modelAt = 0, modelErrMsg = '';
   function ensureModels() {
     if (models || modelLoading || Date.now() - modelAt < 20000) return;
-    modelAt = Date.now();
+    modelAt = Date.now(); loadT0 = Date.now(); loadStage = 'starting';
+    const lt = setInterval(() => { if (!models) say('Loading detector: ' + loadStage + ' · ' + Math.round((Date.now() - loadT0) / 1000) + 's'); }, 1000);
     modelLoading = loadModels()
       .then(() => { modelErrMsg = ''; resetTrackers(); say('Calibrating…'); logLine('detector ready'); })
       .catch(e => { const m = (e && e.message) || String(e); modelErrMsg = m; say('Camera on, detector not loaded yet: ' + m); logLine('detector failed: ' + m); })
-      .finally(() => { modelLoading = null; });
+      .finally(() => { modelLoading = null; clearInterval(lt); });
   }
 
   function startCam() {
@@ -674,7 +675,7 @@
           } catch (e) { L(false, 'Camera failed: ' + (e.name || '') + ' — ' + (e.message || '') + '\n   → ' + camErr(e)); }
         }
       }
-      L(!!models, 'Detector loaded: ' + (models ? 'yes' : 'not yet' + (modelErrMsg ? ' — ' + modelErrMsg : (modelLoading ? ' (loading now…)' : ''))));
+      L(!!models, 'Detector loaded: ' + (models ? 'yes' : 'not yet' + (modelErrMsg ? ' — ' + modelErrMsg : (modelLoading ? ' (loading: ' + loadStage + ', ' + Math.round((Date.now() - loadT0) / 1000) + 's)' : ''))));
       const lab = u => u.startsWith('models/') ? 'your own copy (optional)' : new URL(u).host;
       L(null, 'Detector activity: ' + dbg.runs + ' runs · sees you: ' + (dbg.pose ? 'yes' : 'no') + ' · last run ' + dbg.ms + ' ms · best phone score ' + lastBest.toFixed(2) + (forceCpu ? ' · CPU mode' : ''));
       for (const [name, url] of [['Detector library (jsdelivr)', CDN + '/vision_bundle.mjs'], ...PHONE_MODELS.map(u => ['Phone model — ' + lab(u), u]), ...POSE_MODELS.map(u => ['Pose model — ' + lab(u), u])]) {
