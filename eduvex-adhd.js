@@ -738,6 +738,7 @@
   window.addEventListener('beforeunload', () => { try { stopCam(); } catch (e) {} });
 
   paint(); paintDock();
+  if (on) setTimeout(() => { try { ensureModels(); } catch (e) {} }, 3000); // preload the detector shortly after the app opens, so it is ready when you start the timer
   setInterval(() => { try { processFrame(); } catch (e) { console.error('adhd loop', e); } }, 250);
   setInterval(() => {
     paintDock(); wakeCheck();
