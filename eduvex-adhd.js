@@ -107,7 +107,7 @@
 
   const video = el('adVideo');
   // Picture-in-Picture shows a canvas (camera + coloured frame + one line: phone detected / not), not the raw video
-  document.body.insertAdjacentHTML('beforeend', '<video id="adPipVideo" muted playsinline style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>');
+  document.body.insertAdjacentHTML('beforeend', '<video id="adPipVideo" muted playsinline style="position:fixed;left:0;top:0;width:160px;height:120px;opacity:.01;pointer-events:none;z-index:-1"></video>');
   const pipVideo = el('adPipVideo');
   const pipCanvas = document.createElement('canvas'); pipCanvas.width = 360; pipCanvas.height = 270;
   const pipCtx = pipCanvas.getContext('2d');
@@ -132,7 +132,7 @@
 
   const isLite = () => !!(el('adLiteMode') && el('adLiteMode').checked);
   const inRest = () => typeof pomo !== 'undefined' && pomo && typeof pState !== 'undefined' && pState === 'rest';
-  const pipOn = () => !!document.pictureInPictureElement;
+  const pipOn = () => pipActive();
 
   // ---------- small helpers ----------
   const say = t => {
@@ -293,7 +293,7 @@
   const live = () => !!stream && stream.getVideoTracks().some(t => t.readyState === 'live' && !t.muted);
 
   function stopCam() {
-    if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+    closePip().catch(() => {});
     if (stream) stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
     stream = null; video.srcObject = null; prevFrame = null;
     resetTrackers(); lastNoseY = null;
@@ -316,6 +316,7 @@
         await loadModels();
         if (!on || camMode === 'off') { stopCam(); return; }
         failCount = 0; resetTrackers(); say('Calibrating…');
+        try { drawPip(); pipVideo.play().catch(() => {}); } catch (e) {} // keep the PiP picture ready so PiP opens instantly
       } catch (e) {
         // the camera is optional: the stopwatch keeps running without it
         console.error('adhd', e);
@@ -524,6 +525,22 @@
     c.fillStyle = '#ffffff'; c.font = 'bold 22px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(!camOk ? 'Camera off' : det ? '📱 Phone detected' : '✅ No phone', W / 2, H - 35);
   }
+  function pipActive() {
+    return !!document.pictureInPictureElement || pipVideo.webkitPresentationMode === 'picture-in-picture' || video.webkitPresentationMode === 'picture-in-picture';
+  }
+  async function openPip(v) {           // must be called straight from the tap (no awaits before it)
+    if (document.pictureInPictureEnabled && v.requestPictureInPicture) return await v.requestPictureInPicture();
+    if (v.webkitSupportsPresentationMode && v.webkitSupportsPresentationMode('picture-in-picture')) return v.webkitSetPresentationMode('picture-in-picture');
+    throw new Error('PiP not supported');
+  }
+  async function closePip() {
+    if (document.pictureInPictureElement) await document.exitPictureInPicture();
+    [pipVideo, video].forEach(v => { if (v.webkitPresentationMode === 'picture-in-picture') v.webkitSetPresentationMode('inline'); });
+  }
+  pipVideo.addEventListener('webkitpresentationmodechanged', () => {
+    if (pipVideo.webkitPresentationMode === 'picture-in-picture') { drawPip(); clearInterval(pipTimer); pipTimer = setInterval(drawPip, 200); }
+    else { clearInterval(pipTimer); pipTimer = null; }
+  });
   pipVideo.addEventListener('enterpictureinpicture', () => { drawPip(); clearInterval(pipTimer); pipTimer = setInterval(drawPip, 200); });
   pipVideo.addEventListener('leavepictureinpicture', () => { clearInterval(pipTimer); pipTimer = null; });
   video.addEventListener('enterpictureinpicture', () => {}); // (raw-video fallback needs no drawing)
@@ -538,17 +555,19 @@
 
   el('adPipBtn').onclick = async () => {
     try {
+      if (pipActive()) return await closePip();
       if (camMode === 'off') camMode = 'on';
-      if (!live()) await startCam();
-      const tgt = pipStream ? pipVideo : video;
-      if (!document.pictureInPictureEnabled || !tgt.requestPictureInPicture) {
-        return say('PiP unsupported');
+      // The tap must open PiP immediately (Safari/iOS drop the permission after a wait), so the camera has to be ready first.
+      if (!live()) { startCam(); return say('Camera is starting… tap PiP again in a few seconds'); }
+      if (pipStream && pipVideo.readyState >= 1) {          // 1) camera + coloured frame + "Phone detected / No phone"
+        try { drawPip(); await openPip(pipVideo); return; }
+        catch (e) { console.warn('pip canvas failed, trying plain camera', e); }
       }
-      if (document.pictureInPictureElement) await document.exitPictureInPicture();
-      else { if (pipStream) { drawPip(); await pipVideo.play(); } await tgt.requestPictureInPicture(); }
+      await openPip(video);                                  // 2) fallback: plain camera picture
+      say('PiP: camera only (this browser cannot show the frame)');
     } catch (e) {
       console.error('pip', e);
-      say('PiP failed');
+      say('PiP failed: ' + ((e && (e.name || e.message)) || 'unknown'));
     }
   };
 
@@ -605,5 +624,8 @@
 
   paint(); paintDock();
   setInterval(() => { try { processFrame(); } catch (e) { console.error('adhd loop', e); } }, 250);
-  setInterval(() => { paintDock(); wakeCheck(); }, 1000);
+  setInterval(() => {
+    paintDock(); wakeCheck();
+    if (stream && pipStream && !pipActive()) { drawPip(); if (pipVideo.paused) pipVideo.play().catch(() => {}); } // keep the PiP picture ready
+  }, 1000);
 })();
