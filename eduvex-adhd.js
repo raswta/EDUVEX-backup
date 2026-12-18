@@ -1,56 +1,25 @@
-// EDUVEX — ADHD Control Pro v7.0 (add-on). Load AFTER the main script.
+// EDUVEX — ADHD Control Pro v8 (add-on). Load AFTER the main script.
+// The stopwatch ALWAYS works on its own. This add-on is an optional camera "watcher".
 // Camera frames are processed on this device only; nothing is uploaded.
 (() => {
   const CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-  const PHONE_MODEL = 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
-  const POSE_MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+  const GS = 'https://storage.googleapis.com/mediapipe-models/';
+  // Bigger model first (finds small / partly hidden phones better); falls back to the light one.
+  const PHONE_MODELS = [GS + 'object_detector/efficientdet_lite2/float16/1/efficientdet_lite2.tflite',
+                        GS + 'object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite'];
+  const POSE_MODEL = GS + 'pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
   const get = (k, d) => localStorage.getItem('ev_adhd_' + k) ?? d;
   const set = (k, v) => localStorage.setItem('ev_adhd_' + k, v);
   const el = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fmtT = s => { s = Math.max(0, Math.floor(s)); const p = n => String(n).padStart(2, '0'); return `${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`; };
+  const mmss = s => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 
   const more = document.querySelector('.tab-btn[data-t="moreTab"]');
   const moreTab = el('moreTab');
   if (!more || !moreTab || typeof window.toggleTimer !== 'function') return;
-
-  // --- Inline Web Worker for non-blocking session analytics & calibration ---
-  let worker = null;
-  try {
-    const workerCode = `
-      let samples = [];
-      let phoneEvents = [];
-      self.onmessage = (e) => {
-        const msg = e.data;
-        if (msg.type === 'reset') {
-          samples = [];
-          phoneEvents = [];
-          self.postMessage({ type: 'stats', phoneCount: 0, seatY: null });
-          return;
-        }
-        if (msg.type === 'calibrate') {
-          samples.push(msg.y);
-          if (samples.length > 25) samples.shift();
-          const sorted = samples.slice().sort((a, b) => a - b);
-          const median = sorted[Math.floor(sorted.length / 2)];
-          self.postMessage({ type: 'calib', seatY: median, count: samples.length });
-          return;
-        }
-        if (msg.type === 'phoneEvent') {
-          const now = msg.now;
-          phoneEvents.push(now);
-          const recent = phoneEvents.filter(t => now - t <= 60000);
-          self.postMessage({
-            type: 'phoneStats',
-            totalCount: phoneEvents.length,
-            recentCount: recent.length
-          });
-        }
-      };
-    `;
-    worker = new Worker(URL.createObjectURL(new Blob([workerCode], { type: 'application/javascript' })));
-  } catch (err) {
-    console.warn('Worker fallback active:', err);
-  }
+  if (window.__evAdhdLoaded) return; window.__evAdhdLoaded = 'v9';
 
   more.insertAdjacentHTML('beforebegin',
     '<button class="tab-btn" data-t="adhdTab" onclick="tab(\'adhdTab\')">ADHD Control</button>');
@@ -65,6 +34,7 @@
           <span id="adPomoBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-violet-950 text-violet-300 border border-violet-700/60">Focus</span>
         </div>
       </div>
+      <p class="text-xs text-slate-400">Optional. Your stopwatch works with or without this. Turn it on if you also want the camera to open with the timer and watch for your phone, standing up and leaving your seat.</p>
 
       <div class="flex flex-wrap gap-2">
         <button id="adBtn" class="btn flex-1"></button>
@@ -72,6 +42,8 @@
       </div>
 
       <div id="adState" class="text-sm font-semibold text-center text-slate-200"></div>
+      <button id="adDiagBtn" type="button" class="btn bg-slate-800 hover:bg-slate-700 text-xs"><i class="fa-solid fa-stethoscope mr-1"></i> Camera self-test (shows why it will not open)</button>
+      <pre id="adDiag" class="hidden whitespace-pre-wrap break-words text-[11px] leading-relaxed text-slate-200 bg-slate-950 border border-slate-800 rounded-lg p-2.5"></pre>
 
       <details class="rounded-xl bg-slate-900/70 border border-slate-800 p-3 space-y-3">
         <summary class="text-xs font-semibold text-violet-300 cursor-pointer select-none">
@@ -96,7 +68,7 @@
 
           <div class="space-y-1.5 text-xs text-slate-300">
             <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" id="adLiteMode"> Lite / Battery Saver (640x480, 750ms)
+              <input type="checkbox" id="adLiteMode"> Lite / Battery Saver (640x480, slower checks)
             </label>
             <label class="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" id="adAllowDown"> Allow looking down (book / iPad)
@@ -109,66 +81,62 @@
             </label>
           </div>
 
-          <div id="adLog" class="space-y-1 text-[11px] text-slate-400 max-h-32 overflow-y-auto border-t border-slate-800/80 pt-2"></div>
+          <div id="adLog" class="space-y-1.5 text-[11px] text-slate-400 max-h-40 overflow-y-auto border-t border-slate-800/80 pt-2"></div>
+          <p class="text-[10px] text-slate-500">Snapshots are kept in memory only and disappear when you close the app.</p>
         </div>
       </details>
     </div>
   </div>`);
 
-  // Minimal floating dock: camera + status/phones + Pause/Resume + subject
+  // Floating dock (blue frame): camera + subject + time + Pause/Resume + change subject
   document.body.insertAdjacentHTML('beforeend', `
-  <div id="adDock" style="display:none;position:fixed;right:10px;bottom:10px;width:166px;z-index:46;flex-direction:column;gap:6px;padding:7px;background:#0f172a;border:2px solid #7c3aed;border-radius:14px;box-shadow:0 10px 25px rgba(0,0,0,0.45)">
+  <div id="adDock" style="display:none;position:fixed;right:10px;bottom:10px;width:172px;z-index:46;flex-direction:column;gap:6px;padding:7px;background:#0f172a;border:2px solid var(--a5,#3b82f6);border-radius:14px;box-shadow:0 10px 25px rgba(0,0,0,.45);transition:box-shadow .2s">
     <video id="adVideo" muted playsinline autoplay style="display:none;width:100%;border-radius:10px;transform:scaleX(-1)"></video>
-    <canvas id="adCropCanvas" width="384" height="288" style="display:none"></canvas>
+    <canvas id="adCropCanvas" width="512" height="384" style="display:none"></canvas>
     <canvas id="adDiffCanvas" width="64" height="48" style="display:none"></canvas>
+    <div id="adDockSubj" class="text-xs font-bold text-center truncate" style="color:#93c5fd"></div>
+    <div id="adDockTopic" class="text-[10px] text-slate-400 text-center truncate" style="display:none"></div>
+    <div id="adDockTime" class="font-mono text-lg font-bold text-center text-slate-100 leading-none">00:00:00</div>
+    <div id="adDockPomo" class="text-[11px] text-center font-mono text-amber-300" style="display:none"></div>
     <div class="flex items-center justify-between gap-1 text-[10px] text-slate-200 leading-tight font-medium">
       <span id="adDockSt" class="truncate"></span>
       <span id="adDockPhones" class="shrink-0 text-rose-300 bg-rose-950/60 rounded px-1.5 py-0.5">📱 0</span>
     </div>
+    <button id="adDockCam" type="button" class="btn bg-slate-800 hover:bg-slate-700 !py-1 text-[11px]"></button>
     <button id="adDockBtn" type="button" class="btn bg-blue-600 hover:bg-blue-500 !py-1.5 text-xs"></button>
     <select id="adDockSub" class="inp !py-1.5 !px-2 text-xs"></select>
   </div>`);
 
   const video = el('adVideo');
+  // Picture-in-Picture shows a canvas (camera + coloured frame + one line: phone detected / not), not the raw video
+  document.body.insertAdjacentHTML('beforeend', '<video id="adPipVideo" muted playsinline style="position:fixed;left:0;top:0;width:160px;height:120px;opacity:.01;pointer-events:none;z-index:-1"></video>');
+  const pipVideo = el('adPipVideo');
+  const pipCanvas = document.createElement('canvas'); pipCanvas.width = 360; pipCanvas.height = 270;
+  const pipCtx = pipCanvas.getContext('2d');
+  let pipStream = null, pipTimer = null, phoneUntil = 0;
+  try { pipStream = pipCanvas.captureStream ? pipCanvas.captureStream(10) : null; if (pipStream) pipVideo.srcObject = pipStream; } catch (e) { pipStream = null; }
   const cropCanvas = el('adCropCanvas');
   const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
   const diffCanvas = el('adDiffCanvas');
   const diffCtx = diffCanvas.getContext('2d', { willReadFrequently: true });
 
-  let on = get('on', '1') === '1';
-  let stream = null, models = null, starting = null, rafId = null;
-  let failedAt = 0, lastRun = 0, lastTs = 0, prevFrameData = null;
-
-  let seatY = null, calibStart = 0, calibrated = false;
-  let awaySince = 0, sideSince = 0, phoneSince = 0, phoneLast = 0, phoneHits = 0;
-  let phoneCount = 0, recentPhoneCount = 0, lastPhoneBriefAt = 0;
-  let lastNoseY = null, stillDownSince = 0, drowsyWarnedAt = 0;
-  let awayWhy = '';
-
-  let autoPausedAt = 0, autoPauseReason = '', autoPauseClearSince = 0, dockPoll = null;
+  let on = get('on', '0') === '1';
+  let camMode = 'auto'; // auto = follows the timer, on = I opened it by hand, off = I closed it by hand
+  let stream = null, models = null, starting = null;
+  let failCount = 0, failedAt = 0, lastRun = 0, lastFull = 0, lastTs = 0, prevFrame = null;
+  let calibSamples = [], seatY = null, calibStart = 0, calibrated = false;
+  let awaySince = 0, sideSince = 0, phoneSince = 0, phoneLast = 0, phoneHits = 0, darkN = 0;
+  let phoneCount = 0, phoneTimes = [], lastPhoneBriefAt = 0;
+  let lastNoseY = null, stillDownSince = 0, drowsyWarnedAt = 0, awayWhy = '';
+  let autoPausedAt = 0, autoPauseClearSince = 0, warn = false;
+  let hiddenAt = 0, bgRuns = 0, hadCamOnHide = false, adWL = null, wlBusy = false, actx = null;
   const origToggle = window.toggleTimer;
 
-  const isLite = () => !!(el('adLiteMode')?.checked);
+  const isLite = () => !!(el('adLiteMode') && el('adLiteMode').checked);
+  const inRest = () => typeof pomo !== 'undefined' && pomo && typeof pState !== 'undefined' && pState === 'rest';
+  const pipOn = () => pipActive();
 
-  if (worker) {
-    worker.onmessage = (e) => {
-      const msg = e.data;
-      if (msg.type === 'calib' && typeof msg.seatY === 'number') {
-        seatY = msg.seatY;
-      } else if (msg.type === 'phoneStats') {
-        phoneCount = msg.totalCount;
-        recentPhoneCount = msg.recentCount;
-        paintCounters();
-      }
-    };
-  }
-
-  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const logLine = (text) => {
-    const line = document.createElement('div');
-    line.textContent = `${new Date().toLocaleTimeString()} · ${text}`;
-    el('adLog')?.prepend(line);
-  };
+  // ---------- small helpers ----------
   const say = t => {
     if (el('adState')) el('adState').textContent = t;
     if (el('adDockSt')) el('adDockSt').textContent = t;
@@ -177,557 +145,559 @@
     if (el('adPhoneCountBadge')) el('adPhoneCountBadge').textContent = `📱 ${phoneCount}`;
     if (el('adDockPhones')) el('adDockPhones').textContent = `📱 ${phoneCount}`;
   };
-
-  // Sync directly with the main site's Pomodoro state/UI so breaks pause monitoring completely
-  function getSitePomodoroState() {
-    let raw = (typeof pState !== 'undefined' && pState) ? String(pState) : '';
-    const pomoBox = document.querySelector('#pomoTab, #pomodoroTab, [data-pomo-state], .pomo-status');
-    const domText = (pomoBox?.textContent || '').toLowerCase();
-    const combined = `${raw.toLowerCase()} ${domText}`;
-
-    const isRest =
-      combined.includes('rest') ||
-      combined.includes('break') ||
-      combined.includes('استراحت') ||
-      (typeof pMode !== 'undefined' && String(pMode).toLowerCase().includes('break'));
-
-    const badgeText = isRest ? 'Rest (Break)' : 'Focus';
-    return { isRest, badgeText };
+  function logLine(text, snap) {
+    const box = el('adLog'); if (!box) return;
+    const line = document.createElement('div'); line.className = 'flex items-center gap-2';
+    if (snap) { const i = new Image(); i.src = snap; i.style.cssText = 'width:56px;border-radius:6px;transform:scaleX(-1)'; line.appendChild(i); }
+    const s = document.createElement('span'); s.textContent = `${new Date().toLocaleTimeString()} · ${text}`; line.appendChild(s);
+    box.prepend(line);
+    while (box.children.length > 25) box.lastChild.remove();
+  }
+  function snapshot() {
+    try {
+      if (!stream || video.readyState < 2) return '';
+      const c = document.createElement('canvas'); c.width = 160; c.height = 120;
+      c.getContext('2d').drawImage(video, 0, 0, 160, 120);
+      return c.toDataURL('image/jpeg', 0.6);
+    } catch (e) { return ''; }
+  }
+  function primeAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} }
+  function alarm() {
+    try { navigator.vibrate && navigator.vibrate([300, 100, 300]); } catch (e) {}
+    try {
+      primeAudio(); if (!actx) return;
+      [0, 0.25].forEach(t => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; g.gain.value = 0.18; o.connect(g); g.connect(actx.destination); o.start(actx.currentTime + t); o.stop(actx.currentTime + t + 0.18); });
+    } catch (e) {}
+  }
+  // take back time that was counted while the page was frozen (only used with "pause when leaving app")
+  function deduct(sec) {
+    sec = Math.min(Math.floor(sec), base); if (sec <= 0) return;
+    base -= sec; let cut = sec;
+    for (const k of [curSub, ...Object.keys(segs)]) { if (cut <= 0) break; const t = Math.min(segs[k] || 0, cut); if (t) { segs[k] -= t; cut -= t; } }
+    try { persist(); draw(); } catch (e) {}
+  }
+  async function wakeCheck() {
+    if (wlBusy || !('wakeLock' in navigator)) return;
+    wlBusy = true;
+    try {
+      const want = on && !!stream && running;
+      if (want && !adWL && !document.hidden) { adWL = await navigator.wakeLock.request('screen'); adWL.addEventListener('release', () => { adWL = null; }); }
+      else if (!want && adWL) { await adWL.release(); adWL = null; }
+    } catch (e) {} finally { wlBusy = false; }
   }
 
+  // ---------- Pomodoro (follows the site's own Pomodoro) ----------
   function paintPomodoro() {
-    const snap = getSitePomodoroState();
-    if (el('adPomoBadge')) el('adPomoBadge').textContent = snap.badgeText;
-    if (el('adPomoInfo')) {
-      el('adPomoInfo').textContent = snap.isRest
-        ? 'Rest break active: ADHD monitoring is off'
-        : 'Focus active: ADHD monitoring is on';
-    }
+    const rest = inRest();
+    if (el('adPomoBadge')) el('adPomoBadge').textContent = rest ? 'Rest (Break)' : 'Focus';
+    if (el('adPomoInfo')) el('adPomoInfo').textContent = rest ? 'Rest break active: camera watching is paused' : 'Focus active: camera watching is on';
   }
 
   const paint = () => {
-    const b = el('adBtn');
-    if (!b) return;
-    b.textContent = on ? 'ADHD Control: ON (tap to turn off)' : 'Turn on ADHD Control';
+    const b = el('adBtn'); if (!b) return;
+    b.textContent = on ? 'ADHD Control: ON (tap to turn off)' : 'Turn on ADHD Control (optional)';
     b.className = 'btn flex-1 ' + (on ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-blue-600 hover:bg-blue-500');
-    paintPomodoro();
-    paintCounters();
+    paintPomodoro(); paintCounters();
   };
 
   function paintDock() {
-    const appEl = el('app');
-    const dock = el('adDock');
-    if (!dock) return;
-    const appOn = appEl ? !appEl.classList.contains('hidden') : true;
+    const dock = el('adDock'); if (!dock) return;
+    const appEl = el('app'), appOn = appEl ? !appEl.classList.contains('hidden') : true;
     dock.style.display = (on && appOn) ? 'flex' : 'none';
+    dock.style.boxShadow = warn ? '0 0 0 3px rgba(239,68,68,.6),0 10px 25px rgba(0,0,0,.45)' : '0 10px 25px rgba(0,0,0,.45)';
     video.style.display = stream ? 'block' : 'none';
 
+    const subj = typeof curSub !== 'undefined' ? curSub : '';
+    el('adDockSubj').textContent = '📘 ' + (subj || '—');
+    const tp = (typeof tops !== 'undefined' && tops[subj]) || '';
+    el('adDockTopic').textContent = tp ? '🏷 ' + tp : ''; el('adDockTopic').style.display = tp ? 'block' : 'none';
+    el('adDockTime').textContent = fmtT(typeof base !== 'undefined' ? base : 0);
+
+    const pl = el('adDockPomo');
+    if (typeof pomo !== 'undefined' && pomo) {
+      const left = pLeft > 0 ? pLeft : (pState === 'study' ? (+el('pomoStudy').value || 50) : (+el('pomoRest').value || 10)) * 60;
+      pl.textContent = (pState === 'rest' ? '☕ Rest ' : '📖 Study ') + mmss(left); pl.style.display = 'block';
+    } else pl.style.display = 'none';
+
+    el('adDockCam').textContent = camMode === 'off' ? '📷 Camera off (tap to open)' : stream ? '📷 Camera on (tap to close)' : '📷 Open camera';
     const b = el('adDockBtn');
     b.textContent = running ? 'Pause' : (base > 0 ? 'Resume' : 'Start');
     b.className = 'btn !py-1.5 text-xs ' + (running ? 'bg-amber-600 hover:bg-amber-500' : 'bg-blue-600 hover:bg-blue-500');
 
     const s = el('adDockSub');
-    if (Array.isArray(window.subjects)) {
+    if (typeof subjects !== 'undefined' && Array.isArray(subjects)) { // (subjects is a script-level let, NOT window.subjects)
       const list = subjects.join('|');
-      if (s._l !== list) {
-        s._l = list;
-        s.innerHTML = subjects.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
-      }
-      if (document.activeElement !== s && typeof curSub !== 'undefined' && s.value !== curSub && subjects.includes(curSub)) {
-        s.value = curSub;
-      }
+      if (s._l !== list) { s._l = list; s.innerHTML = subjects.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join(''); }
+      if (document.activeElement !== s && s.value !== subj && subjects.includes(subj)) s.value = subj;
     }
     paintPomodoro();
   }
 
-  function pause(reason) {
+  // ---------- pause / auto-resume ----------
+  function pause(reason, force) {
     if (!running) return;
+    if (!force && (!live() || !models)) return; // no working camera = this add-on can never pause your timer
+    const snap = snapshot();
     origToggle();
-    autoPausedAt = Date.now();
-    autoPauseReason = reason;
-    autoPauseClearSince = 0;
-    logLine(`paused: ${reason}`);
+    autoPausedAt = Date.now(); autoPauseClearSince = 0;
+    logLine(`paused: ${reason}`, snap);
     say('Paused: ' + reason);
+    alarm();
     if (typeof notify === 'function') notify('EDUVEX', 'Stopwatch paused: ' + reason, 'ev-adhd');
     paintDock();
   }
-
   function tryAutoResume(clearNow) {
     if (running || !autoPausedAt) return;
-    const maxWindowMs = Math.max(5, +el('adAutoRes')?.value || 30) * 1000;
-    const elapsed = Date.now() - autoPausedAt;
-
-    if (elapsed > maxWindowMs) {
-      autoPausedAt = 0;
-      autoPauseReason = '';
-      autoPauseClearSince = 0;
-      say('Long pause — tap Resume');
-      logLine('pause too long: manual resume required');
+    if (!(base > 0)) { autoPausedAt = 0; return; } // timer was finished meanwhile: never start a new one by itself
+    const maxMs = Math.max(5, +el('adAutoRes').value || 60) * 1000;
+    if (Date.now() - autoPausedAt > maxMs) {
+      autoPausedAt = 0; autoPauseClearSince = 0;
+      say('Long pause — tap Resume'); logLine('pause too long: manual resume required');
       return;
     }
-
     if (clearNow) {
       autoPauseClearSince ||= performance.now();
       if (performance.now() - autoPauseClearSince >= 1500) {
-        autoPausedAt = 0;
-        autoPauseReason = '';
-        autoPauseClearSince = 0;
-        origToggle();
-        logLine('auto-resumed');
-        say('Studying');
-        paintDock();
+        autoPausedAt = 0; autoPauseClearSince = 0;
+        origToggle(); resetTrackers();
+        logLine('auto-resumed'); say('Studying'); paintDock();
       }
-    } else {
-      autoPauseClearSince = 0;
-    }
+    } else autoPauseClearSince = 0;
+  }
+  function resetTrackers() {
+    awaySince = sideSince = phoneSince = phoneHits = stillDownSince = 0; darkN = 0;
+    seatY = null; calibSamples = []; calibrated = false; calibStart = performance.now(); warn = false;
   }
 
+  // ---------- models / camera ----------
   async function loadModels() {
     if (models) return models;
     const v = await import(CDN + '/vision_bundle.mjs');
     const files = await v.FilesetResolver.forVisionTasks(CDN + '/wasm');
-    const phone = await v.ObjectDetector.createFromOptions(files, {
-      baseOptions: { modelAssetPath: PHONE_MODEL, delegate: 'GPU' },
-      runningMode: 'VIDEO',
-      scoreThreshold: 0.2,
-      maxResults: 8,
-      categoryAllowlist: ['cell phone']
-    }).catch(async () => v.ObjectDetector.createFromOptions(files, {
-      baseOptions: { modelAssetPath: PHONE_MODEL },
-      runningMode: 'VIDEO',
-      scoreThreshold: 0.2,
-      maxResults: 8,
-      categoryAllowlist: ['cell phone']
-    }));
-
-    const pose = await v.PoseLandmarker.createFromOptions(files, {
-      baseOptions: { modelAssetPath: POSE_MODEL },
-      runningMode: 'VIDEO',
-      numPoses: 1
-    });
+    const mk = async (Cls, path, extra) => {
+      let last;
+      for (const delegate of ['GPU', 'CPU']) {
+        try { return await Cls.createFromOptions(files, { baseOptions: { modelAssetPath: path, delegate }, runningMode: 'VIDEO', ...extra }); }
+        catch (e) { last = e; console.warn('adhd model', delegate, e); }
+      }
+      throw last;
+    };
+    let phone = null;
+    for (const u of PHONE_MODELS) {
+      try { phone = await mk(v.ObjectDetector, u, { scoreThreshold: 0.2, maxResults: 8, categoryAllowlist: ['cell phone'] }); break; }
+      catch (e) { console.warn('adhd phone model', u, e); }
+    }
+    if (!phone) throw new Error('phone model');
+    const pose = await mk(v.PoseLandmarker, POSE_MODEL, { numPoses: 1 });
     return (models = { phone, pose });
   }
 
   const live = () => !!stream && stream.getVideoTracks().some(t => t.readyState === 'live' && !t.muted);
 
-  function stopLoop() {
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
-  }
-
   function stopCam() {
-    stopLoop();
-    if (document.pictureInPictureElement) {
-      document.exitPictureInPicture().catch(() => {});
-    }
-    if (stream) {
-      stream.getTracks().forEach(t => {
-        try { t.stop(); } catch (_) {}
-      });
-    }
-    stream = null;
-    video.srcObject = null;
-    prevFrameData = null;
-    awaySince = sideSince = phoneSince = phoneHits = stillDownSince = 0;
-    lastNoseY = null;
-    seatY = null;
-    calibrated = false;
+    closePip().catch(() => {});
+    if (stream) stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+    stream = null; video.srcObject = null; prevFrame = null;
+    resetTrackers(); lastNoseY = null;
     paintDock();
   }
 
-  function startLoop() {
-    stopLoop();
-    const tick = () => {
-      try {
-        processFrame();
-      } catch (e) {
-        console.error('adhd loop', e);
-      }
-      if (on && stream) rafId = requestAnimationFrame(tick);
-      else rafId = null;
-    };
-    rafId = requestAnimationFrame(tick);
+  // human-readable reason (shown in the status line and the log)
+  function camErr(e) {
+    const n = (e && e.name) || '';
+    if (n === 'NotAllowedError' || n === 'SecurityError') return 'Camera permission denied. iPhone: Settings > Apps > Safari > Camera, or delete the Home Screen app, add it again and tap Allow.';
+    if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No usable camera found.';
+    if (n === 'NotReadableError' || n === 'AbortError') return 'Camera is busy (another app is using it).';
+    return 'Camera error: ' + (n || '') + ' ' + ((e && e.message) || '');
+  }
+  async function getCamStream() {      // try the nice settings first, then plain video:true
+    const md = navigator.mediaDevices;
+    if (!md || !md.getUserMedia) throw Object.assign(new Error('getUserMedia is not available in this app view'), { name: 'NotSupportedError' });
+    const tries = [
+      isLite() ? { video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false}
+               : { video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+      { video: { facingMode: 'user' }, audio: false },
+      { video: true, audio: false }
+    ];
+    let last;
+    for (const c of tries) {
+      try { return await md.getUserMedia(c); }
+      catch (e) { last = e; if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError' || e.name === 'NotReadableError')) throw e; }
+    }
+    throw last;
+  }
+
+  // The detector downloads in the background: if that fails (blocked CDN, no internet, service worker),
+  // the camera picture STAYS open and it retries every 20 s.
+  let modelLoading = null, modelAt = 0;
+  function ensureModels() {
+    if (models || modelLoading || Date.now() - modelAt < 20000) return;
+    modelAt = Date.now();
+    modelLoading = loadModels()
+      .then(() => { resetTrackers(); say('Calibrating…'); logLine('detector ready'); })
+      .catch(e => { const m = (e && e.message) || String(e); say('Camera on, detector not loaded yet: ' + m); logLine('detector failed: ' + m); })
+      .finally(() => { modelLoading = null; });
   }
 
   function startCam() {
     if (starting) return starting;
     starting = (async () => {
       try {
-        say(isLite() ? 'Starting (Lite)…' : 'Starting…');
+        say(isLite() ? 'Starting camera (Lite)…' : 'Starting camera…');
         stopCam();
-        const lite = isLite();
-        const constraints = lite
-          ? { video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }
-          : { video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false };
-
-        const newStream = await navigator.mediaDevices.getUserMedia(constraints);
-        if (!on) {
-          newStream.getTracks().forEach(t => t.stop());
-          return;
-        }
-        stream = newStream;
-        video.srcObject = stream;
-        paintDock();
-        await video.play();
-        await loadModels();
-        if (!on) { stopCam(); return; }
-        calibStart = performance.now();
-        calibrated = false;
-        say('Calibrating…');
-        startLoop();
+        const ns = await getCamStream();
+        if (!on || camMode === 'off') { ns.getTracks().forEach(t => t.stop()); return; }
+        stream = ns; video.srcObject = stream; paintDock();
+        try { await video.play(); } catch (e) { console.warn('adhd play', e); }
+        failCount = 0; resetTrackers();
+        say(models ? 'Calibrating…' : 'Camera on, loading detector…');
+        try { drawPip(); pipVideo.play().catch(() => {}); } catch (e) {} // keep the PiP picture ready so PiP opens instantly
+        ensureModels();                                                  // does not block the camera
       } catch (e) {
+        // the camera is optional: the stopwatch keeps running without it
         console.error('adhd', e);
-        failedAt = Date.now();
-        stopCam();
-        pause('camera is not available');
-        say('Camera failed');
-      } finally {
-        starting = null;
-      }
+        failCount++; failedAt = Date.now(); stopCam();
+        const m = camErr(e);
+        say(m); logLine(m);
+      } finally { starting = null; }
     })();
     return starting;
   }
 
-  function nextTs(rawNow) {
-    const t = Math.max(Math.floor(rawNow), lastTs + 1);
-    lastTs = t;
-    return t;
-  }
+  // ---------- detection ----------
+  function nextTs(raw) { const t = Math.max(Math.floor(raw), lastTs + 1); lastTs = t; return t; }
 
-  function hasMeaningfulMotion() {
+  function sampleFrame() {
     diffCtx.drawImage(video, 0, 0, 64, 48);
     const cur = diffCtx.getImageData(0, 0, 64, 48).data;
-    if (!prevFrameData) {
-      prevFrameData = new Uint8Array(cur);
-      return true;
-    }
-    let changed = 0;
-    for (let i = 0; i < cur.length; i += 16) {
-      if (Math.abs(cur[i] - prevFrameData[i]) > 14) changed++;
-    }
-    prevFrameData.set(cur);
-    return changed > 6;
+    let sum = 0, changed = 0;
+    for (let i = 0; i < cur.length; i += 4) sum += cur[i] * .3 + cur[i + 1] * .59 + cur[i + 2] * .11;
+    if (prevFrame) for (let i = 0; i < cur.length; i += 16) if (Math.abs(cur[i] - prevFrame[i]) > 14) changed++;
+    const motion = !prevFrame || changed > 6;
+    prevFrame = new Uint8Array(cur);
+    return { motion, dark: sum / (cur.length / 4) < 12 }; // very dark = lens covered
   }
 
   function detectPhoneSmart(now, landmarks) {
-    const lite = isLite();
     const fullDet = models.phone.detectForVideo(video, nextTs(now))?.detections || [];
     let cropDet = [];
-
-    if (!lite && video.videoWidth > 0 && video.videoHeight > 0) {
-      const sx = Math.floor(video.videoWidth * 0.12);
-      const sy = Math.floor(video.videoHeight * 0.30);
-      const sw = Math.floor(video.videoWidth * 0.76);
-      const sh = Math.floor(video.videoHeight * 0.70);
-      cropCtx.drawImage(video, sx, sy, sw, sh, 0, 0, cropCanvas.width, cropCanvas.height);
+    const vw = video.videoWidth, vh = video.videoHeight;
+    if (!isLite() && vw > 0 && vh > 0) {
+      // second pass on the lower part of the frame, zoomed in (phones in hands / on the desk are small)
+      const sx = vw * 0.08, sy = vh * 0.28, sw = vw * 0.84, sh = vh * 0.72;
+      const cw = 512, ch = Math.round(cw * sh / sw);
+      if (cropCanvas.width !== cw || cropCanvas.height !== ch) { cropCanvas.width = cw; cropCanvas.height = ch; }
+      cropCtx.drawImage(video, sx, sy, sw, sh, 0, 0, cw, ch);
       cropDet = models.phone.detectForVideo(cropCanvas, nextTs(now))?.detections || [];
     }
-
-    const leftWrist = landmarks?.[15];
-    const rightWrist = landmarks?.[16];
-    const handActive = (leftWrist && leftWrist.visibility > 0.35 && leftWrist.y < 0.92) ||
-                       (rightWrist && rightWrist.visibility > 0.35 && rightWrist.y < 0.92);
-
-    let bestScore = 0;
+    const lw = landmarks?.[15], rw = landmarks?.[16];
+    const handActive = (lw && lw.visibility > 0.35 && lw.y < 0.92) || (rw && rw.visibility > 0.35 && rw.y < 0.92);
+    let best = 0;
     for (const d of [...fullDet, ...cropDet]) {
-      const s = d.categories?.[0]?.score ?? 0;
-      const bb = d.boundingBox;
-      let boosted = s;
-
+      const s = d.categories?.[0]?.score ?? 0, bb = d.boundingBox;
+      let b = s;
       if (bb && bb.width > 0 && bb.height > 0) {
         const ratio = Math.max(bb.width, bb.height) / Math.min(bb.width, bb.height);
-        if (ratio >= 1.35 && ratio <= 2.6) boosted += 0.05;
+        if (ratio >= 1.35 && ratio <= 2.6) b += 0.05; // phone-like shape
       }
-      if (handActive && s >= 0.18) boosted += 0.04;
-
-      if (boosted > bestScore) bestScore = boosted;
+      if (handActive && s >= 0.18) b += 0.04;           // a hand is up near the frame
+      if (b > best) best = b;
     }
-
-    if (bestScore >= 0.34) {
-      phoneHits = Math.max(phoneHits + 1, 2);
-      return true;
-    }
-    if (bestScore >= 0.22) {
-      phoneHits += 1;
-      return phoneHits >= 2;
-    }
-
+    if (best >= 0.34) { phoneHits = Math.max(phoneHits + 1, 2); return true; }
+    if (best >= 0.22) { phoneHits += 1; return phoneHits >= 2; }
     phoneHits = Math.max(0, phoneHits - 1);
     return false;
   }
 
-  function analyzePosture(landmarks, rawNow) {
-    const nose = landmarks?.[0];
-    const leftEye = landmarks?.[2];
-    const rightEye = landmarks?.[5];
-    const leftEar = landmarks?.[7];
-    const rightEar = landmarks?.[8];
-    const allowDown = el('adAllowDown')?.checked ?? true;
-
-    if (!nose || nose.visibility < 0.42) {
-      return { away: true, awayReason: 'away from desk', sideTurn: false, drowsy: false };
-    }
-
-    const outSideOrTop = nose.x < 0.02 || nose.x > 0.98 || nose.y < 0.02;
-    const outBottom = !allowDown && nose.y > 0.98;
-    if (outSideOrTop || outBottom) {
-      return { away: true, awayReason: 'away from desk', sideTurn: false, drowsy: false };
-    }
+  function analyzePosture(lm, raw) {
+    const nose = lm?.[0], le = lm?.[2], re = lm?.[5], lEar = lm?.[7], rEar = lm?.[8];
+    const allowDown = el('adAllowDown').checked;
+    if (!nose || nose.visibility < 0.42) return { away: true, awayReason: 'away from desk', sideTurn: false, drowsy: false };
+    const out = nose.x < 0.02 || nose.x > 0.98 || nose.y < 0.02 || (!allowDown && nose.y > 0.98);
+    if (out) return { away: true, awayReason: 'away from desk', sideTurn: false, drowsy: false };
 
     if (!calibrated) {
-      if (worker) worker.postMessage({ type: 'calibrate', y: nose.y });
-      else seatY = seatY === null ? nose.y : seatY * 0.85 + nose.y * 0.15;
-      if (rawNow - calibStart >= 10000) calibrated = true;
-    } else if (seatY === null) {
-      seatY = nose.y;
-    } else if (Math.abs(nose.y - seatY) < 0.16) {
-      seatY = seatY * 0.95 + nose.y * 0.05;
-    }
+      calibSamples.push(nose.y); if (calibSamples.length > 25) calibSamples.shift();
+      const s = calibSamples.slice().sort((a, b) => a - b); seatY = s[Math.floor(s.length / 2)];
+      if (raw - calibStart >= 10000) calibrated = true;
+    } else if (seatY === null) seatY = nose.y;
+    else if (Math.abs(nose.y - seatY) < 0.16) seatY = seatY * 0.95 + nose.y * 0.05;
 
-    if (seatY !== null && nose.y < seatY - 0.22) {
-      return { away: true, awayReason: 'stood up / left desk', sideTurn: false, drowsy: false };
-    }
+    if (seatY !== null && nose.y < seatY - 0.22) return { away: true, awayReason: 'stood up / left desk', sideTurn: false, drowsy: false };
+    if (!allowDown && seatY !== null && nose.y > seatY + 0.16) return { away: true, awayReason: 'looking down', sideTurn: false, drowsy: false };
 
-    if (!allowDown && seatY !== null && nose.y > seatY + 0.16) {
-      return { away: true, awayReason: 'looking down', sideTurn: false, drowsy: false };
-    }
-
+    // turned sideways: nose far from the middle of the ears, or one ear hidden (profile)
     let sideTurn = false;
-    if (leftEye && rightEye && leftEar && rightEar) {
-      const eyeMidX = (leftEye.x + rightEye.x) / 2;
-      const earSpan = Math.max(0.05, Math.abs(leftEar.x - rightEar.x));
-      if (Math.abs(nose.x - eyeMidX) / earSpan > 0.55) sideTurn = true;
+    if (lEar && rEar) {
+      const span = Math.max(0.05, Math.abs(lEar.x - rEar.x)), mid = (lEar.x + rEar.x) / 2;
+      const yaw = Math.abs(nose.x - mid) / span;
+      const profile = Math.min(lEar.visibility, rEar.visibility) < 0.2 && Math.max(lEar.visibility, rEar.visibility) > 0.5;
+      sideTurn = yaw > 0.4 || profile;
     }
 
     let drowsy = false;
-    const movement = lastNoseY === null ? 1 : Math.abs(nose.y - lastNoseY);
-    lastNoseY = nose.y;
-    if (el('adDrowsyCheck')?.checked && seatY !== null && nose.y > seatY + 0.20 && movement < 0.008) {
-      stillDownSince ||= rawNow;
-      if (rawNow - stillDownSince >= 25000) drowsy = true;
-    } else {
-      stillDownSince = 0;
-    }
-
+    const mv = lastNoseY === null ? 1 : Math.abs(nose.y - lastNoseY); lastNoseY = nose.y;
+    if (el('adDrowsyCheck').checked && seatY !== null && nose.y > seatY + 0.20 && mv < 0.008) {
+      stillDownSince ||= raw; if (raw - stillDownSince >= 25000) drowsy = true;
+    } else stillDownSince = 0;
     return { away: false, awayReason: '', sideTurn, drowsy };
   }
 
+  // camera should be on while the timer is running/paused (any tab), or while the ADHD tab / PiP is open
+  const needed = () => camMode === 'on' || (typeof running !== 'undefined' && running)
+    || !!autoPausedAt || !!starting || !el('adhdTab').classList.contains('hidden') || pipOn();
+
   function processFrame() {
-    paintDock();
     if (!on) return;
+    if (!running && base === 0) autoPausedAt = 0;
+    if (camMode === 'off') { if (stream) stopCam(); say('Camera off — the timer still works'); return; }
 
-    // During site Pomodoro rest break, leave user alone completely
-    const pomo = getSitePomodoroState();
-    if (pomo.isRest) {
-      awaySince = sideSince = phoneSince = phoneHits = 0;
-      say('Rest break');
-      return;
-    }
-
-    const tabHidden = el('adhdTab')?.classList.contains('hidden') ?? true;
-    const needed = running || autoPausedAt || starting || !tabHidden;
-    if (!needed) {
-      if (stream) { stopCam(); say('Ready'); }
-      return;
-    }
+    if (!needed()) { if (stream) { stopCam(); say('Ready'); } return; }
 
     if (!live()) {
-      if (starting) return;
-      if (Date.now() - failedAt > 3500) startCam();
-      else pause('camera is off');
+      if (starting || document.hidden) return;
+      if (failCount >= 3) return; // keep the last error message; tap "Open camera" to try again
+      if (Date.now() - failedAt > (failCount ? 15000 : 800)) startCam();
       return;
     }
+    if (!models) { ensureModels(); return; }
+    if (video.readyState < 2) return;
 
-    if (!models || video.readyState < 2) return;
+    if (inRest()) { awaySince = sideSince = phoneSince = phoneHits = 0; warn = false; say('Rest break'); return; }
 
-    const rawNow = performance.now();
-    const cadenceMs = isLite() ? 750 : 380;
-    if (rawNow - lastRun < cadenceMs) return;
-    lastRun = rawNow;
+    const raw = performance.now();
+    if (raw - lastRun < (isLite() ? 750 : 380)) return;
+    lastRun = raw;
 
-    const activeTrigger = phoneSince || awaySince || sideSince || autoPausedAt;
-    if (!activeTrigger && !hasMeaningfulMotion()) return;
+    const fr = sampleFrame();
+    darkN = fr.dark ? darkN + 1 : 0;
+    const covered = darkN >= 3;
+    // skip heavy work when nothing moves, but ALWAYS look at least every 2 s (so an empty chair is still noticed)
+    const busy = phoneSince || awaySince || sideSince || autoPausedAt;
+    if (!fr.motion && !busy && raw - lastFull < 2000) return;
+    lastFull = raw;
 
-    const poseRes = models.pose.detectForVideo(video, nextTs(rawNow));
-    const landmarks = poseRes?.landmarks?.[0];
-    const seesPhone = detectPhoneSmart(rawNow, landmarks);
-    const posture = analyzePosture(landmarks, rawNow);
+    let lm = null, seesPhone = false, posture;
+    if (covered) posture = { away: true, awayReason: 'camera is covered', sideTurn: false, drowsy: false };
+    else {
+      lm = models.pose.detectForVideo(video, nextTs(raw))?.landmarks?.[0];
+      seesPhone = detectPhoneSmart(raw, lm);
+      posture = analyzePosture(lm, raw);
+    }
+    if (seesPhone) phoneUntil = raw + 1500; // PiP label stays on for 1.5 s after the last hit
+    if (document.hidden || pipOn()) bgRuns++; // proof that detection keeps running outside the page
 
     if (!running) {
-      const clearNow = !seesPhone && !posture.away;
-      if (autoPausedAt) tryAutoResume(clearNow);
-      else say(seesPhone ? 'Phone!' : posture.away ? 'Away' : 'Paused');
+      warn = false;
+      if (autoPausedAt) tryAutoResume(!seesPhone && !posture.away);
+      else say(covered ? 'Camera is covered' : seesPhone ? 'Phone!' : posture.away ? 'Away' : 'Paused');
       return;
     }
 
-    if (posture.drowsy && rawNow - drowsyWarnedAt > 45000) {
-      drowsyWarnedAt = rawNow;
-      logLine('drowsiness reminder');
+    if (posture.drowsy && raw - drowsyWarnedAt > 45000) {
+      drowsyWarnedAt = raw; logLine('drowsiness reminder');
       if (typeof notify === 'function') notify('EDUVEX', 'Feeling sleepy? Stretch a bit!', 'ev-adhd-drowsy');
     }
 
     if (seesPhone) {
-      if (!phoneSince && rawNow - lastPhoneBriefAt > 3000) {
-        lastPhoneBriefAt = rawNow;
-        if (worker) worker.postMessage({ type: 'phoneEvent', now: rawNow });
-        else { phoneCount += 1; recentPhoneCount += 1; paintCounters(); }
-        logLine(`phone seen (#${phoneCount})`);
+      if (!phoneSince && raw - lastPhoneBriefAt > 3000) {
+        lastPhoneBriefAt = raw; phoneCount++; phoneTimes.push(Date.now()); paintCounters();
+        logLine(`phone seen (#${phoneCount})`, snapshot());
       }
-      phoneSince ||= rawNow;
-      phoneLast = rawNow;
-    } else if (rawNow - phoneLast > 1600) {
-      phoneSince = 0;
-    }
+      phoneSince ||= raw; phoneLast = raw;
+    } else if (raw - phoneLast > 1600) phoneSince = 0;
+    phoneTimes = phoneTimes.filter(t => Date.now() - t <= 60000);
 
-    if (posture.away) {
-      awayWhy = posture.awayReason;
-      awaySince ||= rawNow;
+    if (posture.away) { awayWhy = posture.awayReason; awaySince ||= raw; } else awaySince = 0;
+    sideSince = posture.sideTurn ? (sideSince || raw) : 0;
+    warn = !!(phoneSince || awaySince || sideSince);
+
+    const phoneLimit = Math.max(1, +el('adPhone').value || 2) * 1000;
+    const awayLimit = Math.max(5, +el('adAway').value || 30) * 1000;
+    const sideLimit = Math.max(5, +el('adSide').value || 120) * 1000;
+
+    if ((phoneSince && raw - phoneSince >= phoneLimit) || phoneTimes.length >= 4) {
+      pause(phoneTimes.length >= 4 ? 'repeated phone use' : 'phone detected');
+      phoneSince = phoneHits = 0; phoneTimes = [];
+    } else if (awaySince && raw - awaySince >= awayLimit) {
+      pause(awayWhy); awaySince = 0;
+    } else if (sideSince && raw - sideSince >= sideLimit) {
+      pause('looking sideways too long'); sideSince = 0;
     } else {
-      awaySince = 0;
+      say(!calibrated ? 'Calibrating…' : seesPhone ? 'Phone! put it away' : covered ? 'Uncover the camera' : posture.drowsy ? 'Sleepy?'
+        : posture.away ? 'Away…' : posture.sideTurn ? 'Sideways…' : 'Studying');
     }
-
-    sideSince = posture.sideTurn ? (sideSince || rawNow) : 0;
-
-    const phoneLimit = Math.max(1, +el('adPhone')?.value || 1) * 1000;
-    const awayLimit = Math.max(5, +el('adAway')?.value || 240) * 1000;
-    const sideLimit = Math.max(5, +el('adSide')?.value || 300) * 1000;
-
-    if ((phoneSince && rawNow - phoneSince >= phoneLimit) || recentPhoneCount >= 4) {
-      pause(recentPhoneCount >= 4 ? 'repeated phone use' : 'phone detected');
-      phoneSince = phoneHits = 0;
-      recentPhoneCount = 0;
-    } else if (awaySince && rawNow - awaySince >= awayLimit) {
-      pause(awayWhy);
-      awaySince = 0;
-    } else if (sideSince && rawNow - sideSince >= sideLimit) {
-      pause('looking sideways > 5m');
-      sideSince = 0;
-    } else {
-      say(
-        !calibrated ? 'Calibrating…' :
-        seesPhone ? 'Phone!' :
-        posture.drowsy ? 'Sleepy?' :
-        posture.away ? 'Away…' :
-        posture.sideTurn ? 'Sideways…' :
-        'Studying'
-      );
-    }
+    paintDock();
   }
 
-  window.toggleTimer = async function () {
-    autoPausedAt = 0;
-    autoPauseReason = '';
-    autoPauseClearSince = 0;
-
-    if (!on || running) return origToggle.apply(this, arguments);
-    if (starting) return;
-    if (!live() || !models) {
-      failedAt = 0;
-      await startCam();
-    }
-    if (!live() || !models) {
-      return alert('ADHD Control is on: camera must be active to start the stopwatch.');
-    }
-    phoneCount = recentPhoneCount = 0;
-    paintCounters();
-    if (worker) worker.postMessage({ type: 'reset' });
-    calibStart = performance.now();
-    calibrated = false;
-    seatY = null;
-    awaySince = sideSince = phoneSince = phoneHits = 0;
-    origToggle();
-    paintDock();
+  // ---------- the stopwatch NEVER depends on the camera ----------
+  window.toggleTimer = function () {
+    autoPausedAt = 0; autoPauseClearSince = 0;
+    const wasRunning = running, fresh = !wasRunning && base === 0;
+    const r = origToggle.apply(this, arguments);       // the real timer ALWAYS starts / pauses first
+    try {
+      if (on && !wasRunning && running) {               // optional: open the camera together with the timer
+        primeAudio();
+        if (fresh) { phoneCount = 0; phoneTimes = []; paintCounters(); camMode = 'auto'; }
+        resetTrackers();
+        if (camMode !== 'off' && !live()) { failCount = 0; failedAt = 0; startCam(); }
+      }
+      paintDock();
+    } catch (e) { console.error('adhd', e); }
+    return r;
   };
 
+  // ---------- PiP picture: blue frame (red when a phone is seen) + "Phone detected / No phone" ----------
+  function drawPip() {
+    const W = pipCanvas.width, H = pipCanvas.height, c = pipCtx;
+    c.fillStyle = '#0f172a'; c.fillRect(0, 0, W, H);
+    const vw = video.videoWidth, vh = video.videoHeight, camOk = live();
+    if (camOk && vw > 0 && video.readyState >= 2) {
+      const k = Math.max(W / vw, H / vh), dw = vw * k, dh = vh * k;
+      c.save(); c.translate(W, 0); c.scale(-1, 1); c.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh); c.restore();
+    }
+    const det = camOk && performance.now() < phoneUntil;
+    c.lineWidth = 12; c.strokeStyle = det ? '#ef4444' : '#3b82f6'; c.strokeRect(6, 6, W - 12, H - 12);
+    c.fillStyle = det ? 'rgba(127,29,29,.92)' : 'rgba(2,6,23,.78)'; c.fillRect(14, H - 56, W - 28, 42);
+    c.fillStyle = '#ffffff'; c.font = 'bold 22px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(!camOk ? 'Camera off' : det ? '📱 Phone detected' : '✅ No phone', W / 2, H - 35);
+  }
+  function pipActive() {
+    return !!document.pictureInPictureElement || pipVideo.webkitPresentationMode === 'picture-in-picture' || video.webkitPresentationMode === 'picture-in-picture';
+  }
+  async function openPip(v) {           // must be called straight from the tap (no awaits before it)
+    if (document.pictureInPictureEnabled && v.requestPictureInPicture) return await v.requestPictureInPicture();
+    if (v.webkitSupportsPresentationMode && v.webkitSupportsPresentationMode('picture-in-picture')) return v.webkitSetPresentationMode('picture-in-picture');
+    throw new Error('PiP not supported');
+  }
+  async function closePip() {
+    if (document.pictureInPictureElement) await document.exitPictureInPicture();
+    [pipVideo, video].forEach(v => { if (v.webkitPresentationMode === 'picture-in-picture') v.webkitSetPresentationMode('inline'); });
+  }
+  pipVideo.addEventListener('webkitpresentationmodechanged', () => {
+    if (pipVideo.webkitPresentationMode === 'picture-in-picture') { drawPip(); clearInterval(pipTimer); pipTimer = setInterval(drawPip, 200); }
+    else { clearInterval(pipTimer); pipTimer = null; }
+  });
+  pipVideo.addEventListener('enterpictureinpicture', () => { drawPip(); clearInterval(pipTimer); pipTimer = setInterval(drawPip, 200); });
+  pipVideo.addEventListener('leavepictureinpicture', () => { clearInterval(pipTimer); pipTimer = null; });
+  video.addEventListener('enterpictureinpicture', () => {}); // (raw-video fallback needs no drawing)
+
+  // ---------- UI wiring ----------
   el('adBtn').onclick = () => {
-    if (on && running) return say('Pause first');
-    on = !on;
-    set('on', on ? '1' : '0');
-    failedAt = 0;
-    paint();
-    if (on) startCam();
-    else { stopCam(); say(''); }
+    primeAudio();
+    on = !on; set('on', on ? '1' : '0'); failCount = 0; failedAt = 0; camMode = 'auto'; paint();
+    if (on) startCam(); else { stopCam(); say(''); }
     paintDock();
   };
 
   el('adPipBtn').onclick = async () => {
     try {
-      if (!live()) await startCam();
-      if (!document.pictureInPictureEnabled || !video.requestPictureInPicture) {
-        return say('PiP unsupported');
+      if (pipActive()) return await closePip();
+      if (camMode === 'off') camMode = 'on';
+      // The tap must open PiP immediately (Safari/iOS drop the permission after a wait), so the camera has to be ready first.
+      if (!live()) { startCam(); return say('Camera is starting… tap PiP again in a few seconds'); }
+      if (pipStream && pipVideo.readyState >= 1) {          // 1) camera + coloured frame + "Phone detected / No phone"
+        try { drawPip(); await openPip(pipVideo); return; }
+        catch (e) { console.warn('pip canvas failed, trying plain camera', e); }
       }
-      if (document.pictureInPictureElement) await document.exitPictureInPicture();
-      else await video.requestPictureInPicture();
+      await openPip(video);                                  // 2) fallback: plain camera picture
+      say('PiP: camera only (this browser cannot show the frame)');
     } catch (e) {
       console.error('pip', e);
-      say('PiP failed');
+      say('PiP failed: ' + ((e && (e.name || e.message)) || 'unknown'));
     }
   };
 
+  // Self-test: tells exactly what blocks the camera / detector (run it inside the Home Screen web app)
+  el('adDiagBtn').onclick = async () => {
+    const out = el('adDiag'); out.classList.remove('hidden'); out.textContent = 'Testing…\n';
+    const L = (ok, t) => { out.textContent += (ok === null ? '• ' : ok ? '✅ ' : '❌ ') + t + '\n'; };
+    out.textContent = '';
+    try {
+      const standalone = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+      L(null, 'Opened as: ' + (standalone ? 'Home Screen web app' : 'normal browser tab'));
+      L(!!window.isSecureContext, 'Secure page (https): ' + !!window.isSecureContext);
+      L(null, 'Service worker controls this page: ' + !!(navigator.serviceWorker && navigator.serviceWorker.controller));
+      L(navigator.onLine, 'Internet: ' + (navigator.onLine ? 'online' : 'offline'));
+      const hasApi = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+      L(hasApi, 'Camera API available in this view');
+      try { const pm = await navigator.permissions.query({ name: 'camera' }); L(pm.state !== 'denied', 'Camera permission: ' + pm.state); }
+      catch (e) { L(null, 'Camera permission: cannot be read here (normal on iPhone)'); }
+      if (hasApi) {
+        if (live()) L(true, 'Camera is already running in the app');
+        else {
+          try {
+            const ts = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            const st = ts.getVideoTracks()[0], se = (st && st.getSettings && st.getSettings()) || {};
+            L(true, 'Camera opened: ' + ((st && st.label) || 'camera') + ' ' + (se.width || '?') + 'x' + (se.height || '?'));
+            ts.getTracks().forEach(t => t.stop());
+          } catch (e) { L(false, 'Camera failed: ' + (e.name || '') + ' — ' + (e.message || '') + '\n   → ' + camErr(e)); }
+        }
+      }
+      L(!!models, 'Detector loaded: ' + (models ? 'yes' : 'not yet'));
+      for (const [name, url] of [['Detector library (jsdelivr)', CDN + '/vision_bundle.mjs'], ['Phone model (google storage)', PHONE_MODELS[0]], ['Pose model (google storage)', POSE_MODEL]]) {
+        const ac = new AbortController(), t0 = Date.now();
+        try { const r = await fetch(url, { signal: ac.signal }); L(r.ok, name + ': HTTP ' + r.status + ' (' + (Date.now() - t0) + ' ms)'); ac.abort(); }
+        catch (e) { L(false, name + ': ' + (e.name || '') + ' — ' + (e.message || '')); }
+      }
+      L(null, 'Send me a screenshot of this list.');
+    } catch (e) { L(false, 'Self-test crashed: ' + e.message); }
+  };
   el('adPomoSyncBtn').onclick = paintPomodoro;
   el('adDockBtn').onclick = () => window.toggleTimer();
-
+  el('adDockCam').onclick = () => {   // camera only: the stopwatch is never touched
+    primeAudio();
+    if (stream || starting) { camMode = 'off'; stopCam(); say('Camera off — the timer still works'); }
+    else { camMode = 'on'; failCount = 0; failedAt = 0; startCam(); }
+    paintDock();
+  };
   el('adDockSub').onchange = () => {
     const sw = el('swSubject');
     if (!sw || typeof syncSub !== 'function') return;
     sw.value = el('adDockSub').value;
     if (sw.value !== el('adDockSub').value) return;
-    syncSub();
+    syncSub(); paintDock();
   };
 
-  [
-    ['adPhone', 'phone', 1, 1],
-    ['adAway', 'away', 240, 5],
-    ['adSide', 'side', 300, 5],
-    ['adAutoRes', 'autoRes', 30, 5]
-  ].forEach(([id, key, d, minV]) => {
-    el(id).min = minV;
-    el(id).value = get(key, d);
-    el(id).onchange = () => {
-      const v = Math.max(minV, +el(id).value || d);
-      el(id).value = v;
-      set(key, v);
-    };
+  [['adPhone', 'phone', 2, 1], ['adAway', 'away', 30, 5], ['adSide', 'side', 120, 5], ['adAutoRes', 'autoRes', 60, 5]].forEach(([id, key, d, minV]) => {
+    el(id).min = minV; el(id).value = get(key, d);
+    el(id).onchange = () => { const v = Math.max(minV, +el(id).value || d); el(id).value = v; set(key, v); };
   });
-
-  const liteEl = el('adLiteMode');
-  liteEl.checked = get('lite', '0') === '1';
-  liteEl.onchange = () => {
-    set('lite', liteEl.checked ? '1' : '0');
-    paintPomodoro();
-    if (live() && !starting) startCam();
-  };
-
-  const allowDownEl = el('adAllowDown');
-  allowDownEl.checked = get('allowDown', '1') === '1';
+  const liteEl = el('adLiteMode'); liteEl.checked = get('lite', '0') === '1';
+  liteEl.onchange = () => { set('lite', liteEl.checked ? '1' : '0'); if (on && live() && !starting) startCam(); };
+  const allowDownEl = el('adAllowDown'); allowDownEl.checked = get('allowDown', '1') === '1';
   allowDownEl.onchange = () => set('allowDown', allowDownEl.checked ? '1' : '0');
-
-  const drowsyEl = el('adDrowsyCheck');
-  drowsyEl.checked = get('drowsy', '1') === '1';
+  const drowsyEl = el('adDrowsyCheck'); drowsyEl.checked = get('drowsy', '1') === '1';
   drowsyEl.onchange = () => set('drowsy', drowsyEl.checked ? '1' : '0');
-
-  const hideEl = el('adHide');
-  hideEl.checked = get('hide', '0') === '1';
+  const hideEl = el('adHide'); hideEl.checked = get('hide', '0') === '1';
   hideEl.onchange = () => set('hide', hideEl.checked ? '1' : '0');
 
+  // Leaving the page: optional pause + a built-in test that tells you if detection really ran while you were away
   document.addEventListener('visibilitychange', () => {
     if (!on) return;
     if (document.hidden) {
-      if (hideEl.checked) pause('left app');
-    } else {
-      paintDock();
-      if ((running || autoPausedAt) && !live() && !starting) startCam();
+      hiddenAt = Date.now(); bgRuns = 0; hadCamOnHide = !!stream;
+      if (hideEl.checked && running && !pipOn()) pause('left app', true);
+      return;
     }
+    const gap = hiddenAt ? (Date.now() - hiddenAt) / 1000 : 0; hiddenAt = 0;
+    if (gap > 8 && hadCamOnHide) {
+      const ok = bgRuns > 0;
+      const msg = ok ? `Background check: detector ran ${bgRuns}× in ${Math.round(gap)}s — it kept watching while you were away`
+                     : `Background check: detector did NOT run for ${Math.round(gap)}s — the browser froze the page, so nothing was watched`;
+      logLine(msg); say(ok ? 'Background OK' : 'Background froze');
+    }
+    if (hideEl.checked && running && gap > 0 && !pipOn()) { deduct(gap); pause('left app', true); } // the pause could not run in time
+    paintDock();
+    if (needed() && !live() && !starting && failCount < 3) startCam();
   });
 
-  window.addEventListener('beforeunload', () => {
-    stopCam();
-    if (dockPoll) clearInterval(dockPoll);
-    if (worker) worker.terminate();
-  });
+  window.addEventListener('beforeunload', () => { try { stopCam(); } catch (e) {} });
 
-  paint();
-  dockPoll = setInterval(paintDock, 1000);
+  paint(); paintDock();
+  setInterval(() => { try { processFrame(); } catch (e) { console.error('adhd loop', e); } }, 250);
+  setInterval(() => {
+    paintDock(); wakeCheck();
+    if (stream && pipStream && !pipActive()) { drawPip(); if (pipVideo.paused) pipVideo.play().catch(() => {}); } // keep the PiP picture ready
+  }, 1000);
 })();
