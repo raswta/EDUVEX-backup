@@ -5,8 +5,11 @@
   const CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   const GS = 'https://storage.googleapis.com/mediapipe-models/';
   // Bigger model first (finds small / partly hidden phones better); falls back to the light one.
-  const PHONE_MODELS = [GS + 'object_detector/efficientdet_lite2/float16/1/efficientdet_lite2.tflite',
-                        GS + 'object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite'];
+  // Candidates are checked with a quick request first; a wrong / blocked URL is skipped instead of breaking the loader.
+  const PHONE_MODELS = [GS + 'object_detector/efficientdet_lite2/float32/1/efficientdet_lite2.tflite',
+                        GS + 'object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite',
+                        GS + 'object_detector/efficientdet_lite0/float32/1/efficientdet_lite0.tflite',
+                        GS + 'object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite'];
   const POSE_MODEL = GS + 'pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
   const get = (k, d) => localStorage.getItem('ev_adhd_' + k) ?? d;
@@ -282,12 +285,16 @@
       }
       throw last;
     };
-    let phone = null;
+    const reach = async u => { const ac = new AbortController(); try { const r = await fetch(u, { signal: ac.signal }); ac.abort(); return r.ok ? '' : 'HTTP ' + r.status; } catch (e) { return (e.name || 'error') + ' ' + (e.message || ''); } };
+    let phone = null; const errs = [];
     for (const u of PHONE_MODELS) {
-      try { phone = await mk(v.ObjectDetector, u, { scoreThreshold: 0.2, maxResults: 8, categoryAllowlist: ['cell phone'] }); break; }
-      catch (e) { console.warn('adhd phone model', u, e); }
+      const nm = u.split('/').slice(-3).join('/');
+      const bad = await reach(u);
+      if (bad) { errs.push(nm + ': ' + bad); continue; }
+      try { phone = await mk(v.ObjectDetector, u, { scoreThreshold: 0.2, maxResults: 8, categoryAllowlist: ['cell phone'] }); logLine('phone model: ' + nm); break; }
+      catch (e) { errs.push(nm + ': ' + ((e && e.message) || e)); console.warn('adhd phone model', u, e); }
     }
-    if (!phone) throw new Error('phone model');
+    if (!phone) throw new Error('phone model — ' + errs.join(' | '));
     const pose = await mk(v.PoseLandmarker, POSE_MODEL, { numPoses: 1 });
     return (models = { phone, pose });
   }
@@ -593,6 +600,8 @@
   el('adPipBtn').onclick = async () => {
     try {
       if (pipActive()) return await closePip();
+      const pipOk = !!document.pictureInPictureEnabled || !!(video.webkitSupportsPresentationMode && video.webkitSupportsPresentationMode('picture-in-picture'));
+      if (!pipOk) return say('PiP is not available in this view. Apple does not allow it in Home Screen apps — open EDUVEX in Safari for PiP, or on iPad use Split View / Slide Over.');
       if (camMode === 'off') camMode = 'on';
       // The tap must open PiP immediately (Safari/iOS drop the permission after a wait), so the camera has to be ready first.
       if (!live()) { startCam(); return say('Camera is starting… tap PiP again in a few seconds'); }
@@ -635,7 +644,7 @@
         }
       }
       L(!!models, 'Detector loaded: ' + (models ? 'yes' : 'not yet'));
-      for (const [name, url] of [['Detector library (jsdelivr)', CDN + '/vision_bundle.mjs'], ['Phone model (google storage)', PHONE_MODELS[0]], ['Pose model (google storage)', POSE_MODEL]]) {
+      for (const [name, url] of [['Detector library (jsdelivr)', CDN + '/vision_bundle.mjs'], ...PHONE_MODELS.map((u, i) => ['Phone model ' + (i + 1) + ' (' + u.split('/').slice(-3, -1).join('/') + ')', u]), ['Pose model (google storage)', POSE_MODEL]]) {
         const ac = new AbortController(), t0 = Date.now();
         try { const r = await fetch(url, { signal: ac.signal }); L(r.ok, name + ': HTTP ' + r.status + ' (' + (Date.now() - t0) + ' ms)'); ac.abort(); }
         catch (e) { L(false, name + ': ' + (e.name || '') + ' — ' + (e.message || '')); }
