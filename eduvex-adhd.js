@@ -5,12 +5,16 @@
   const CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   const GS = 'https://storage.googleapis.com/mediapipe-models/';
   // Bigger model first (finds small / partly hidden phones better); falls back to the light one.
-  // Candidates are checked with a quick request first; a wrong / blocked URL is skipped instead of breaking the loader.
-  const PHONE_MODELS = [GS + 'object_detector/efficientdet_lite2/float32/1/efficientdet_lite2.tflite',
+  // Each candidate is checked with a quick request first; a missing / blocked (403) / slow URL is skipped.
+  // Order: 1) your own copy in the repo (works everywhere, offline)  2) jsDelivr mirror (reachable where Google storage is blocked)  3) Google storage
+  const JD = 'https://cdn.jsdelivr.net/npm/ptmaker-vision-models@1.1.0/';
+  const PHONE_MODELS = ['models/efficientdet_lite0.tflite',
+                        JD + 'efficientdet_lite0.tflite',
+                        GS + 'object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite',
                         GS + 'object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite',
-                        GS + 'object_detector/efficientdet_lite0/float32/1/efficientdet_lite0.tflite',
-                        GS + 'object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite'];
+                        GS + 'object_detector/efficientdet_lite0/float32/1/efficientdet_lite0.tflite'];
   const POSE_MODEL = GS + 'pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+  const POSE_MODELS = ['models/pose_landmarker_lite.task', JD + 'pose_landmarker_lite.task', POSE_MODEL];
 
   const get = (k, d) => localStorage.getItem('ev_adhd_' + k) ?? d;
   const set = (k, v) => localStorage.setItem('ev_adhd_' + k, v);
@@ -285,7 +289,7 @@
       }
       throw last;
     };
-    const reach = async u => { const ac = new AbortController(); try { const r = await fetch(u, { signal: ac.signal }); ac.abort(); return r.ok ? '' : 'HTTP ' + r.status; } catch (e) { return (e.name || 'error') + ' ' + (e.message || ''); } };
+    const reach = async u => { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 6000); try { const r = await fetch(u, { signal: ac.signal }); ac.abort(); return r.ok ? '' : 'HTTP ' + r.status; } catch (e) { return e.name === 'AbortError' ? 'timeout (blocked or slow)' : (e.name || 'error') + ' ' + (e.message || ''); } finally { clearTimeout(tm); } };
     let phone = null; const errs = [];
     for (const u of PHONE_MODELS) {
       const nm = u.split('/').slice(-3).join('/');
@@ -295,7 +299,14 @@
       catch (e) { errs.push(nm + ': ' + ((e && e.message) || e)); console.warn('adhd phone model', u, e); }
     }
     if (!phone) throw new Error('phone model — ' + errs.join(' | '));
-    const pose = await mk(v.PoseLandmarker, POSE_MODEL, { numPoses: 1 });
+    let pose = null; const perrs = [];
+    for (const u of POSE_MODELS) {
+      const nm = u.split('/').slice(-2).join('/'), bad = await reach(u);
+      if (bad) { perrs.push(nm + ': ' + bad); continue; }
+      try { pose = await mk(v.PoseLandmarker, u, { numPoses: 1 }); logLine('pose model: ' + nm); break; }
+      catch (e) { perrs.push(nm + ': ' + ((e && e.message) || e)); }
+    }
+    if (!pose) throw new Error('pose model — ' + perrs.join(' | '));
     return (models = { phone, pose });
   }
 
@@ -336,13 +347,13 @@
 
   // The detector downloads in the background: if that fails (blocked CDN, no internet, service worker),
   // the camera picture STAYS open and it retries every 20 s.
-  let modelLoading = null, modelAt = 0;
+  let modelLoading = null, modelAt = 0, modelErrMsg = '';
   function ensureModels() {
     if (models || modelLoading || Date.now() - modelAt < 20000) return;
     modelAt = Date.now();
     modelLoading = loadModels()
-      .then(() => { resetTrackers(); say('Calibrating…'); logLine('detector ready'); })
-      .catch(e => { const m = (e && e.message) || String(e); say('Camera on, detector not loaded yet: ' + m); logLine('detector failed: ' + m); })
+      .then(() => { modelErrMsg = ''; resetTrackers(); say('Calibrating…'); logLine('detector ready'); })
+      .catch(e => { const m = (e && e.message) || String(e); modelErrMsg = m; say('Camera on, detector not loaded yet: ' + m); logLine('detector failed: ' + m); })
       .finally(() => { modelLoading = null; });
   }
 
@@ -643,8 +654,9 @@
           } catch (e) { L(false, 'Camera failed: ' + (e.name || '') + ' — ' + (e.message || '') + '\n   → ' + camErr(e)); }
         }
       }
-      L(!!models, 'Detector loaded: ' + (models ? 'yes' : 'not yet'));
-      for (const [name, url] of [['Detector library (jsdelivr)', CDN + '/vision_bundle.mjs'], ...PHONE_MODELS.map((u, i) => ['Phone model ' + (i + 1) + ' (' + u.split('/').slice(-3, -1).join('/') + ')', u]), ['Pose model (google storage)', POSE_MODEL]]) {
+      L(!!models, 'Detector loaded: ' + (models ? 'yes' : 'not yet' + (modelErrMsg ? ' — ' + modelErrMsg : (modelLoading ? ' (loading now…)' : ''))));
+      const lab = u => u.startsWith('models/') ? 'your own copy (optional)' : new URL(u).host;
+      for (const [name, url] of [['Detector library (jsdelivr)', CDN + '/vision_bundle.mjs'], ...PHONE_MODELS.map(u => ['Phone model — ' + lab(u), u]), ...POSE_MODELS.map(u => ['Pose model — ' + lab(u), u])]) {
         const ac = new AbortController(), t0 = Date.now();
         try { const r = await fetch(url, { signal: ac.signal }); L(r.ok, name + ': HTTP ' + r.status + ' (' + (Date.now() - t0) + ' ms)'); ac.abort(); }
         catch (e) { L(false, name + ': ' + (e.name || '') + ' — ' + (e.message || '')); }
