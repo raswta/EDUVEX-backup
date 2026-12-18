@@ -138,6 +138,8 @@
   let autoPausedAt = 0, autoPauseClearSince = 0, warn = false;
   let hiddenAt = 0, bgRuns = 0, hadCamOnHide = false, adWL = null, wlBusy = false, actx = null;
   const origToggle = window.toggleTimer;
+  let forceCpu = false, detErr = 0, lastBest = 0;
+  const dbg = { runs: 0, pose: false, vis: 0, ms: 0 };
 
   const isLite = () => !!(el('adLiteMode') && el('adLiteMode').checked);
   const inRest = () => typeof pomo !== 'undefined' && pomo && typeof pState !== 'undefined' && pState === 'rest';
@@ -279,17 +281,23 @@
   // ---------- models / camera ----------
   async function loadModels() {
     if (models) return models;
-    const v = await import(CDN + '/vision_bundle.mjs');
-    const files = await v.FilesetResolver.forVisionTasks(CDN + '/wasm');
+    const T = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(what + ' timed out after ' + Math.round(ms / 1000) + 's')), ms))]);
+    say('Loading detector library…');
+    const v = await T(import(CDN + '/vision_bundle.mjs'), 30000, 'library');
+    const files = await T(v.FilesetResolver.forVisionTasks(CDN + '/wasm'), 30000, 'wasm files');
+    // iPhone / iPad: the GPU delegate can hang or return nothing, so use CPU first there
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const order = forceCpu ? ['CPU'] : ios ? ['CPU', 'GPU'] : ['GPU', 'CPU'];
     const mk = async (Cls, path, extra) => {
       let last;
-      for (const delegate of ['GPU', 'CPU']) {
-        try { return await Cls.createFromOptions(files, { baseOptions: { modelAssetPath: path, delegate }, runningMode: 'VIDEO', ...extra }); }
+      for (const delegate of order) {
+        try { return await T(Cls.createFromOptions(files, { baseOptions: { modelAssetPath: path, delegate }, runningMode: 'VIDEO', ...extra }), delegate === 'GPU' ? 25000 : 60000, delegate + ' model load'); }
         catch (e) { last = e; console.warn('adhd model', delegate, e); }
       }
       throw last;
     };
     const reach = async u => { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 6000); try { const r = await fetch(u, { signal: ac.signal }); ac.abort(); return r.ok ? '' : 'HTTP ' + r.status; } catch (e) { return e.name === 'AbortError' ? 'timeout (blocked or slow)' : (e.name || 'error') + ' ' + (e.message || ''); } finally { clearTimeout(tm); } };
+    say('Loading phone model…');
     let phone = null; const errs = [];
     for (const u of PHONE_MODELS) {
       const nm = u.split('/').slice(-3).join('/');
@@ -299,6 +307,7 @@
       catch (e) { errs.push(nm + ': ' + ((e && e.message) || e)); console.warn('adhd phone model', u, e); }
     }
     if (!phone) throw new Error('phone model — ' + errs.join(' | '));
+    say('Loading pose model…');
     let pose = null; const perrs = [];
     for (const u of POSE_MODELS) {
       const nm = u.split('/').slice(-2).join('/'), bad = await reach(u);
@@ -421,6 +430,7 @@
       if (handActive && s >= 0.18) b += 0.04;           // a hand is up near the frame
       if (b > best) best = b;
     }
+    lastBest = best;
     if (best >= 0.34) { phoneHits = Math.max(phoneHits + 1, 2); return true; }
     if (best >= 0.22) { phoneHits += 1; return phoneHits >= 2; }
     phoneHits = Math.max(0, phoneHits - 1);
@@ -430,6 +440,7 @@
   function analyzePosture(lm, raw) {
     const nose = lm?.[0], le = lm?.[2], re = lm?.[5], lEar = lm?.[7], rEar = lm?.[8];
     const allowDown = el('adAllowDown').checked;
+    if (!calibrated && raw - calibStart >= 10000) calibrated = true; // time based: never stuck on "Calibrating"
     if (!nose || nose.visibility < 0.42) return { away: true, awayReason: 'away from desk', sideTurn: false, drowsy: false };
     const out = nose.x < 0.02 || nose.x > 0.98 || nose.y < 0.02 || (!allowDown && nose.y > 0.98);
     if (out) return { away: true, awayReason: 'away from desk', sideTurn: false, drowsy: false };
@@ -498,9 +509,18 @@
     let lm = null, seesPhone = false, posture;
     if (covered) posture = { away: true, awayReason: 'camera is covered', sideTurn: false, drowsy: false };
     else {
-      lm = models.pose.detectForVideo(video, nextTs(raw))?.landmarks?.[0];
-      seesPhone = detectPhoneSmart(raw, lm);
-      posture = analyzePosture(lm, raw);
+      try {
+        const t0 = performance.now();
+        lm = models.pose.detectForVideo(video, nextTs(raw))?.landmarks?.[0];
+        seesPhone = detectPhoneSmart(raw, lm);
+        posture = analyzePosture(lm, raw);
+        dbg.runs++; dbg.pose = !!lm; dbg.vis = (lm && lm[0] && lm[0].visibility) || 0; dbg.ms = Math.round(performance.now() - t0); detErr = 0;
+      } catch (e) {
+        detErr++; const m = (e && e.message) || String(e);
+        say('Detector error: ' + m); if (detErr === 1) logLine('detector error: ' + m);
+        if (detErr >= 5 && !forceCpu) { forceCpu = true; models = null; modelAt = 0; detErr = 0; logLine('switching detector to CPU mode'); }
+        return;
+      }
     }
     if (seesPhone) phoneUntil = raw + 1500; // PiP label stays on for 1.5 s after the last hit
     if (document.hidden || pipOn()) bgRuns++; // proof that detection keeps running outside the page
@@ -542,8 +562,8 @@
     } else if (sideSince && raw - sideSince >= sideLimit) {
       pause('looking sideways too long'); sideSince = 0;
     } else {
-      say(!calibrated ? 'Calibrating…' : seesPhone ? 'Phone! put it away' : covered ? 'Uncover the camera' : posture.drowsy ? 'Sleepy?'
-        : posture.away ? 'Away…' : posture.sideTurn ? 'Sideways…' : 'Studying');
+      say(seesPhone ? 'Phone! put it away' : covered ? 'Uncover the camera' : posture.drowsy ? 'Sleepy?'
+        : posture.away ? 'Away… (I can’t see you)' : posture.sideTurn ? 'Sideways…' : !calibrated ? 'Calibrating…' : 'Studying');
     }
     paintDock();
   }
@@ -656,6 +676,7 @@
       }
       L(!!models, 'Detector loaded: ' + (models ? 'yes' : 'not yet' + (modelErrMsg ? ' — ' + modelErrMsg : (modelLoading ? ' (loading now…)' : ''))));
       const lab = u => u.startsWith('models/') ? 'your own copy (optional)' : new URL(u).host;
+      L(null, 'Detector activity: ' + dbg.runs + ' runs · sees you: ' + (dbg.pose ? 'yes' : 'no') + ' · last run ' + dbg.ms + ' ms · best phone score ' + lastBest.toFixed(2) + (forceCpu ? ' · CPU mode' : ''));
       for (const [name, url] of [['Detector library (jsdelivr)', CDN + '/vision_bundle.mjs'], ...PHONE_MODELS.map(u => ['Phone model — ' + lab(u), u]), ...POSE_MODELS.map(u => ['Pose model — ' + lab(u), u])]) {
         const ac = new AbortController(), t0 = Date.now();
         try { const r = await fetch(url, { signal: ac.signal }); L(r.ok, name + ': HTTP ' + r.status + ' (' + (Date.now() - t0) + ' ms)'); ac.abort(); }
