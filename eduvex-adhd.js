@@ -283,15 +283,15 @@
     if (models) return models;
     const T = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(what + ' timed out after ' + Math.round(ms / 1000) + 's')), ms))]);
     loadStage = 'library';
-    const v = await T(import(CDN + '/vision_bundle.mjs'), 30000, 'library');
+    const v = await T(import(CDN + '/vision_bundle.mjs'), 60000, 'library');
     loadStage = 'wasm files';
-    const files = await T(v.FilesetResolver.forVisionTasks(CDN + '/wasm'), 30000, 'wasm files');
+    const files = await T(v.FilesetResolver.forVisionTasks(CDN + '/wasm'), 60000, 'wasm files');
     const order = forceCpu ? ['CPU'] : ['GPU', 'CPU']; // GPU first (fast); CPU if GPU fails or hangs
     const mk = async (Cls, path, extra, what) => {
       let last;
       for (const delegate of order) {
         loadStage = what + ' (' + delegate + ')';
-        try { return await T(Cls.createFromOptions(files, { baseOptions: { modelAssetPath: path, delegate }, runningMode: 'VIDEO', ...extra }), delegate === 'GPU' ? 25000 : 60000, delegate + ' model load'); }
+        try { return await Cls.createFromOptions(files, { baseOptions: { modelAssetPath: path, delegate }, runningMode: 'VIDEO', ...extra }); }
         catch (e) { last = e; console.warn('adhd model', delegate, e); }
       }
       throw last;
@@ -738,7 +738,6 @@
   window.addEventListener('beforeunload', () => { try { stopCam(); } catch (e) {} });
 
   paint(); paintDock();
-  if (on) setTimeout(() => { try { ensureModels(); } catch (e) {} }, 3000); // preload the detector shortly after the app opens, so it is ready when you start the timer
   setInterval(() => { try { processFrame(); } catch (e) { console.error('adhd loop', e); } }, 250);
   setInterval(() => {
     paintDock(); wakeCheck();
