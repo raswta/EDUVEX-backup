@@ -33,7 +33,7 @@
 
   moreTab.insertAdjacentHTML('beforebegin', `
   <div id="adhdTab" class="tab hidden">
-    <div class="card space-y-4" data-col="1">
+    <div class="card space-y-3" data-col="1">
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <h3 class="text-sm font-semibold text-violet-300"><i class="fa-solid fa-eye text-violet-400 mr-1"></i> ADHD Control</h3>
         <div class="flex items-center gap-1.5">
@@ -41,7 +41,15 @@
           <span id="adPomoBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-violet-950 text-violet-300 border border-violet-700/60">Focus</span>
         </div>
       </div>
-      <p class="text-xs text-slate-400">Optional. Your stopwatch works with or without this. Turn it on if you also want the camera to open with the timer and watch for your phone, standing up and leaving your seat.</p>
+
+      <div id="adTips" class="relative rounded-xl bg-violet-950/40 border border-violet-700/40 p-2.5 pr-7 text-[11px] leading-relaxed text-slate-300 space-y-1">
+        <button id="adTipsX" type="button" class="absolute top-1.5 right-2 text-slate-400 hover:text-white" title="Hide guide"><i class="fa-solid fa-xmark"></i></button>
+        <div class="font-semibold text-violet-300">Quick guide</div>
+        <div><b>ADHD Control ON/OFF</b>: the camera opens with your timer and watches for your phone and for leaving your seat. OFF = normal timer.</div>
+        <div><b>PiP</b>: a small floating camera window that stays over other apps (Safari and computers; Apple blocks it in iPhone/iPad Home Screen apps).</div>
+        <div><b>Floating box</b> (bottom right): <b>📷</b> opens/closes only the camera, <b>Pause/Resume</b> controls the timer, the menu changes the subject.</div>
+        <div><b>Settings &amp; tools</b> below: Easy / Normal / Strict, limits, eye-break reminder, log, help tools.</div>
+      </div>
 
       <div class="flex flex-wrap gap-2">
         <button id="adBtn" class="btn flex-1"></button>
@@ -49,23 +57,15 @@
       </div>
 
       <div id="adState" class="text-sm font-semibold text-center text-slate-200"></div>
-      <button id="adDiagBtn" type="button" class="btn bg-slate-800 hover:bg-slate-700 text-xs"><i class="fa-solid fa-stethoscope mr-1"></i> Camera self-test (shows why it will not open)</button>
-      <pre id="adDiag" class="hidden whitespace-pre-wrap break-words text-[11px] leading-relaxed text-slate-200 bg-slate-950 border border-slate-800 rounded-lg p-2.5"></pre>
+      <div id="adStats" class="text-[11px] text-center text-slate-400"></div>
 
-      <details class="rounded-xl bg-slate-900/70 border border-slate-800 p-3 space-y-3">
-        <summary class="text-xs font-semibold text-violet-300 cursor-pointer select-none">
-          Settings, Pomodoro & Log (expand)
-        </summary>
+      <details class="rounded-xl bg-slate-900/70 border border-slate-800 p-3">
+        <summary class="text-xs font-semibold text-violet-300 cursor-pointer select-none">Settings &amp; tools (tap to open)</summary>
+        <div class="pt-3 space-y-3">
+          <div id="adPomoInfo" class="text-[11px] text-slate-400">Active: Focus</div>
 
-        <div class="pt-2 space-y-3">
-          <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800/80 flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-medium text-slate-200">Site Pomodoro Sync</div>
-              <div id="adPomoInfo" class="text-[11px] text-slate-400">Active: Focus</div>
-            </div>
-            <button id="adPomoSyncBtn" type="button" class="btn bg-slate-800 hover:bg-slate-700 !py-1 !px-2.5 text-xs">Sync</button>
-          </div>
-
+          <div><label class="lbl">Strictness</label>
+            <select id="adPreset" class="inp"><option value="easy">Easy (relaxed)</option><option value="normal">Normal</option><option value="strict">Strict (catches fast)</option><option value="custom">Custom</option></select></div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div><label class="lbl">Phone (s)</label><input id="adPhone" type="number" min="1" class="inp"></div>
             <div><label class="lbl">Away (s)</label><input id="adAway" type="number" min="5" class="inp"></div>
@@ -74,19 +74,18 @@
           </div>
 
           <div class="space-y-1.5 text-xs text-slate-300">
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" id="adLiteMode"> Lite / Battery Saver (640x480, slower checks)
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" id="adAllowDown"> Allow looking down (book / iPad)
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" id="adDrowsyCheck"> Remind if drowsy / head drops motionless
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" id="adHide"> Pause when leaving browser / app
-            </label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="adLiteMode"> Lite / Battery Saver (640x480, slower checks)</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="adAllowDown"> Allow looking down (book / iPad)</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="adDrowsyCheck"> Remind if drowsy / head drops motionless</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="adEyeBreak"> Eye-break reminder every 20 min of studying</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="adHide"> Pause when leaving browser / app</label>
           </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button id="adDiagBtn" type="button" class="btn bg-slate-800 hover:bg-slate-700 text-xs flex-1"><i class="fa-solid fa-stethoscope mr-1"></i> Camera self-test</button>
+            <button id="adTipsShow" type="button" class="btn bg-slate-800 hover:bg-slate-700 text-xs flex-1">Show quick guide</button>
+          </div>
+          <pre id="adDiag" class="hidden whitespace-pre-wrap break-words text-[11px] leading-relaxed text-slate-200 bg-slate-950 border border-slate-800 rounded-lg p-2.5"></pre>
 
           <div id="adLog" class="space-y-1.5 text-[11px] text-slate-400 max-h-40 overflow-y-auto border-t border-slate-800/80 pt-2"></div>
           <p class="text-[10px] text-slate-500">Snapshots are kept in memory only and disappear when you close the app.</p>
@@ -140,6 +139,8 @@
   const origToggle = window.toggleTimer;
   let forceCpu = false, detErr = 0, lastBest = 0, loadStage = '', loadT0 = 0;
   const dbg = { runs: 0, pose: false, vis: 0, ms: 0 };
+  let focusPending = 0, lastFocusTs = 0, lastEyeBase = 0, sayLockUntil = 0, sayLockMsg = '';
+  const warned = { phone: false, away: false, side: false };
 
   const isLite = () => !!(el('adLiteMode') && el('adLiteMode').checked);
   const inRest = () => typeof pomo !== 'undefined' && pomo && typeof pState !== 'undefined' && pState === 'rest';
@@ -147,6 +148,7 @@
 
   // ---------- small helpers ----------
   const say = t => {
+    if (Date.now() < sayLockUntil) t = sayLockMsg;
     if (el('adState')) el('adState').textContent = t;
     if (el('adDockSt')) el('adDockSt').textContent = t;
   };
@@ -177,6 +179,24 @@
       primeAudio(); if (!actx) return;
       [0, 0.25].forEach(t => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; g.gain.value = 0.18; o.connect(g); g.connect(actx.destination); o.start(actx.currentTime + t); o.stop(actx.currentTime + t + 0.18); });
     } catch (e) {}
+  }
+  function blip() {                    // short warning beep shortly BEFORE a pause happens
+    try { navigator.vibrate && navigator.vibrate(120); } catch (e) {}
+    try { primeAudio(); if (!actx) return; const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 660; g.gain.value = 0.12; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.12); } catch (e) {}
+  }
+  const dkey = () => (typeof dayKey === 'function' ? dayKey(new Date()) : new Date().toISOString().slice(0, 10));
+  const statsGet = () => { let st = null; try { st = JSON.parse(get('stats', 'null')); } catch (e) {} return (st && st.day === dkey()) ? st : { day: dkey(), phone: 0, away: 0, side: 0, focus: 0 }; };
+  function statBump(k, n) { const st = statsGet(); st[k] = (st[k] || 0) + (n || 1); set('stats', JSON.stringify(st)); }
+  const hmin = sec => { const m = Math.floor(sec / 60); return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + 'm'; };
+  function renderStats() {
+    const st = statsGet(), box = el('adStats'); if (!box) return;
+    box.textContent = 'Today: ' + hmin(st.focus || 0) + ' watched & focused · 📱 ' + st.phone + ' · away ' + st.away + ' · turned ' + st.side;
+  }
+  function eyeBreak() {
+    sayLockMsg = '👀 Look far away for 20 seconds'; sayLockUntil = Date.now() + 20000;
+    el('adState').textContent = sayLockMsg; el('adDockSt').textContent = sayLockMsg;
+    logLine('eye-break reminder'); alarm();
+    if (typeof notify === 'function') notify('EDUVEX', '20 minutes passed: look at something far away for 20 seconds 👀', 'ev-adhd-eye');
   }
   // take back time that was counted while the page was frozen (only used with "pause when leaving app")
   function deduct(sec) {
@@ -245,6 +265,7 @@
   // ---------- pause / auto-resume ----------
   function pause(reason, force) {
     if (!running) return;
+    sayLockUntil = 0;
     if (!force && (!live() || !models)) return; // no working camera = this add-on can never pause your timer
     const snap = snapshot();
     origToggle();
@@ -533,6 +554,10 @@
       return;
     }
 
+    const okNow = calibrated && !posture.away && !seesPhone && !posture.sideTurn && !covered;
+    if (okNow && lastFocusTs) focusPending += Math.min(2, (raw - lastFocusTs) / 1000);
+    lastFocusTs = okNow ? raw : 0;
+
     if (posture.drowsy && raw - drowsyWarnedAt > 45000) {
       drowsyWarnedAt = raw; logLine('drowsiness reminder');
       if (typeof notify === 'function') notify('EDUVEX', 'Feeling sleepy? Stretch a bit!', 'ev-adhd-drowsy');
@@ -541,6 +566,7 @@
     if (seesPhone) {
       if (!phoneSince && raw - lastPhoneBriefAt > 3000) {
         lastPhoneBriefAt = raw; phoneCount++; phoneTimes.push(Date.now()); paintCounters();
+        statBump('phone');
         logLine(`phone seen (#${phoneCount})`, snapshot());
       }
       phoneSince ||= raw; phoneLast = raw;
@@ -555,13 +581,18 @@
     const awayLimit = Math.max(5, +el('adAway').value || 30) * 1000;
     const sideLimit = Math.max(5, +el('adSide').value || 120) * 1000;
 
+    // short beep shortly before a pause, so you can still fix it (put the phone away / sit down)
+    if (!phoneSince) warned.phone = false; else if (!warned.phone && phoneLimit >= 2000 && raw - phoneSince >= phoneLimit - 1000) { warned.phone = true; blip(); }
+    if (!awaySince) warned.away = false; else if (!warned.away && awayLimit >= 10000 && raw - awaySince >= awayLimit - 5000) { warned.away = true; blip(); }
+    if (!sideSince) warned.side = false; else if (!warned.side && sideLimit >= 20000 && raw - sideSince >= sideLimit - 10000) { warned.side = true; blip(); }
+
     if ((phoneSince && raw - phoneSince >= phoneLimit) || phoneTimes.length >= 4) {
       pause(phoneTimes.length >= 4 ? 'repeated phone use' : 'phone detected');
       phoneSince = phoneHits = 0; phoneTimes = [];
     } else if (awaySince && raw - awaySince >= awayLimit) {
-      pause(awayWhy); awaySince = 0;
+      pause(awayWhy); statBump('away'); awaySince = 0;
     } else if (sideSince && raw - sideSince >= sideLimit) {
-      pause('looking sideways too long'); sideSince = 0;
+      pause('looking sideways too long'); statBump('side'); sideSince = 0;
     } else {
       say(seesPhone ? 'Phone! put it away' : covered ? 'Uncover the camera' : posture.drowsy ? 'Sleepy?'
         : posture.away ? 'Away… (I can’t see you)' : posture.sideTurn ? 'Sideways…' : !calibrated ? 'Calibrating…' : 'Studying');
@@ -632,8 +663,6 @@
   el('adPipBtn').onclick = async () => {
     try {
       if (pipActive()) return await closePip();
-      const pipOk = !!document.pictureInPictureEnabled || !!(video.webkitSupportsPresentationMode && video.webkitSupportsPresentationMode('picture-in-picture'));
-      if (!pipOk) return say('PiP is not available in this view. Apple does not allow it in Home Screen apps — open EDUVEX in Safari for PiP, or on iPad use Split View / Slide Over.');
       if (camMode === 'off') camMode = 'on';
       // The tap must open PiP immediately (Safari/iOS drop the permission after a wait), so the camera has to be ready first.
       if (!live()) { startCam(); return say('Camera is starting… tap PiP again in a few seconds'); }
@@ -645,9 +674,16 @@
       say('PiP: camera only (this browser cannot show the frame)');
     } catch (e) {
       console.error('pip', e);
-      say('PiP failed: ' + ((e && (e.name || e.message)) || 'unknown'));
+      const n = (e && (e.name || e.message)) || 'unknown';
+      say(/NotSupported|not supported|NotAllowed|Invalid/i.test(n) ? 'PiP is blocked here (' + n + '). Apple blocks it in iPhone/iPad Home Screen apps: open EDUVEX in Safari, or on iPad use Split View / Slide Over.' : 'PiP failed: ' + n);
     }
   };
+
+  // ---- quick guide (can be hidden, and shown again from Settings) ----
+  const tipsApply = () => { el('adTips').style.display = get('tips', '1') === '1' ? '' : 'none'; };
+  el('adTipsX').onclick = () => { set('tips', '0'); tipsApply(); };
+  el('adTipsShow').onclick = () => { set('tips', '1'); tipsApply(); };
+  tipsApply();
 
   // Self-test: tells exactly what blocks the camera / detector (run it inside the Home Screen web app)
   el('adDiagBtn').onclick = async () => {
@@ -686,7 +722,6 @@
       L(null, 'Send me a screenshot of this list.');
     } catch (e) { L(false, 'Self-test crashed: ' + e.message); }
   };
-  el('adPomoSyncBtn').onclick = paintPomodoro;
   el('adDockBtn').onclick = () => window.toggleTimer();
   el('adDockCam').onclick = () => {   // camera only: the stopwatch is never touched
     primeAudio();
@@ -704,8 +739,15 @@
 
   [['adPhone', 'phone', 2, 1], ['adAway', 'away', 30, 5], ['adSide', 'side', 120, 5], ['adAutoRes', 'autoRes', 60, 5]].forEach(([id, key, d, minV]) => {
     el(id).min = minV; el(id).value = get(key, d);
-    el(id).onchange = () => { const v = Math.max(minV, +el(id).value || d); el(id).value = v; set(key, v); };
+    el(id).onchange = () => { const v = Math.max(minV, +el(id).value || d); el(id).value = v; set(key, v); el('adPreset').value = presetFromValues(); };
   });
+  const PRESETS = { easy: [5, 60, 240, 90], normal: [2, 30, 120, 60], strict: [1, 10, 45, 30] }; // phone, away, turn, auto-resume (seconds)
+  const PNUM = ['adPhone', 'adAway', 'adSide', 'adAutoRes'], PKEY = ['phone', 'away', 'side', 'autoRes'];
+  function presetFromValues() { const v = PNUM.map(id => +el(id).value); return Object.keys(PRESETS).find(k => PRESETS[k].every((x, i) => x === v[i])) || 'custom'; }
+  el('adPreset').value = presetFromValues();
+  el('adPreset').onchange = () => { const pr = PRESETS[el('adPreset').value]; if (!pr) return; PNUM.forEach((id, i) => { el(id).value = pr[i]; set(PKEY[i], pr[i]); }); };
+  const eyeEl = el('adEyeBreak'); eyeEl.checked = get('eye', '0') === '1';
+  eyeEl.onchange = () => { set('eye', eyeEl.checked ? '1' : '0'); lastEyeBase = base; };
   const liteEl = el('adLiteMode'); liteEl.checked = get('lite', '0') === '1';
   liteEl.onchange = () => { set('lite', liteEl.checked ? '1' : '0'); if (on && live() && !starting) startCam(); };
   const allowDownEl = el('adAllowDown'); allowDownEl.checked = get('allowDown', '1') === '1';
@@ -741,6 +783,10 @@
   setInterval(() => { try { processFrame(); } catch (e) { console.error('adhd loop', e); } }, 250);
   setInterval(() => {
     paintDock(); wakeCheck();
+    if (focusPending >= 1) { const n = Math.floor(focusPending); focusPending -= n; statBump('focus', n); }
+    renderStats();
+    if (on && eyeEl.checked && running) { if (base < lastEyeBase) lastEyeBase = base; if (base - lastEyeBase >= 1200) { lastEyeBase = base; eyeBreak(); } }
+    else if (!running) lastEyeBase = base;
     if (stream && pipStream && !pipActive()) { drawPip(); if (pipVideo.paused) pipVideo.play().catch(() => {}); } // keep the PiP picture ready
   }, 1000);
 })();
