@@ -66,6 +66,11 @@
   // ---------- sync: studying members stay visible while the app is closed ----------
   const sync2 = async function () {
     if (!user || !navigator.onLine) return;
+    if (typeof LIVE_OFF !== 'undefined' && LIVE_OFF) {   // Supabase saver: no upsert / no select, only bots + my own row on this device
+      roomRows = typeof evMix === 'function' ? evMix([]) : [];
+      withMe(); roomAt = Date.now(); renderRoom();
+      return;
+    }
     if (inRoom) {
       const { error } = await sb.from('room_members').upsert({
         user_id: user.id,
