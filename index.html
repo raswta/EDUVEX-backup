@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261219-4">
+<meta name="build" content="20261223-8">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -120,6 +120,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     <span class="text-xl font-bold bg-gradient-to-r from-blue-400 to-indigo-500 bg-clip-text text-transparent">EDUVEX</span>
   </div>
   <div id="hdrTools" class="hidden flex items-center gap-2">
+    <button id="bellBtn" onclick="noticeOpen()" class="relative p-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700" title="News"><i class="fa-solid fa-bell"></i><span id="bellDot" class="hidden absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-rose-500 border border-slate-900"></span></button>
     <button id="conn" onclick="modal('offInfo',1)" class="px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
       <span id="connDot" class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span><span id="connText">Online</span></button>
     <button onclick="modal('install',1)" class="bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 px-3 py-1.5 rounded-lg text-xs font-medium"><i class="fa-solid fa-mobile-screen-button mr-1"></i> Add App</button>
@@ -286,6 +287,15 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
         یعنی شما می‌تونید توی استادی روم جوین بشید، اما نمی‌تونید افراد واقعی‌ای که دارن درس می‌خونن رو ببینید؛ فقط ربات‌هایی که این پایین در نظر گرفتم رو می‌بینید.<br>
         این قضیه تا پایان دسامبر هست. راه درست کردنش رو پیدا کردم، اما وقتش برام نمونده و فعلاً باید خاموش باشه.<br>
         ممنون از صبوریتون 🙏
+      </div>
+      <div id="liveOffTeaser" dir="rtl" class="text-sm leading-7 text-slate-100 rounded-xl p-4 text-right border border-fuchsia-500/40" style="background:linear-gradient(135deg,rgba(168,85,247,.16),rgba(59,130,246,.14))">
+        <div class="font-bold text-base text-fuchsia-300 mb-1">🎁 برای جبران، یک سورپرایز!</div>
+        تا فردا یا پس‌فردا یک آپدیت می‌دم که تا حالا مثلش رو ندیدید 🔥<br>
+        اگه جزو کسایی هستید که وقتی یکی نگاهشون می‌کنه بهتر درس می‌خونن، یا هی گوشی دستشون می‌گیرن، یا موقع تمرکز از سر جاشون بلند می‌شن، این آپدیت <b>خداست</b> 🙌<br>
+        <b>دوربینتون</b> رو روشن می‌کنه (بدون مصرف اضافه‌ی باتری و کاملاً آفلاین) و شما رو مثل یک <b>مامان آسیایی</b> می‌شونه پای درس 😎📚<br>
+        هر وقت دست از پا خطا کردید، توی کوتاه‌ترین زمان ممکن تشخیص می‌ده، <b>تایمر رو پاز می‌کنه</b> و بهتون اخطار می‌ده ⚠️<br>
+        خلاصه... مثلش رو ندیدید! ✨<br>
+        <span class="text-slate-300">و تا ژانویه که دوباره استادی روم رو فعال می‌کنم، کارکردش رو کاملاً تغییر می‌دم تا دیگه به هیچ مشکلی برنخوریم.</span>
       </div>
       <div class="flex flex-wrap items-center justify-center gap-4 text-xs">
         <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="anon" checked onchange="saveRoomPrefs()"> Anonymous Name</label>
@@ -475,6 +485,11 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     <button onclick="pushTest()" class="btn bg-slate-800 hover:bg-slate-700 mt-2"><i class="fa-solid fa-paper-plane mr-1"></i> Send test notification</button>
   </div>
   <div>
+    <p class="lbl"><i class="fa-solid fa-mobile-screen mr-1"></i> Live timer on several devices</p>
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="liveMd" onchange="liveMdSave()"> Sync my running timer between my devices</label>
+    <p class="text-[11px] text-slate-500 mt-1">Off by default. When on, the timer is saved only when you start, pause, resume or finish, and read once when the app opens. It works only while the live-timer switch is on for everyone.</p>
+  </div>
+  <div>
     <p class="lbl"><i class="fa-solid fa-key mr-1"></i> Change password</p>
     <div class="space-y-2">
       <div class="relative"><input id="cpOld" type="password" class="inp !pr-9" placeholder="Current password" autocomplete="current-password"><button type="button" onclick="togglePw('cpOld',this)" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 px-1" title="Show / hide"><i class="fa-solid fa-eye"></i></button></div>
@@ -501,6 +516,12 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
   </div>
   <p class="text-[11px] text-slate-400">Changes to title, day or duration count from <b>this week</b> on. Past weeks keep the old time.</p>
   <div class="flex gap-3"><button onclick="modal('clEdit',0)" class="btn bg-slate-800 hover:bg-slate-700">Cancel</button><button onclick="clEditSave()" class="btn bg-emerald-600 hover:bg-emerald-500">Save</button></div>
+</div></div>
+<div id="noticeM" class="modal"><div class="card max-w-sm w-full space-y-3 relative">
+  <button onclick="noticeClose()" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+  <h3 class="text-base font-bold text-blue-400"><i class="fa-solid fa-bell mr-1"></i> News</h3>
+  <div id="noticeList" class="space-y-3 max-h-[60vh] overflow-y-auto"></div>
+  <button onclick="noticeClose()" class="btn bg-blue-600 hover:bg-blue-500">Got it!</button>
 </div></div>
 <div id="offInfo" class="modal"><div class="card max-w-sm w-full space-y-4 relative">
   <button onclick="modal('offInfo',0)" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
@@ -655,22 +676,116 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
 try { Object.keys(localStorage).filter(k => /^ev_lang/i.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
 const sb = supabase.createClient("https://kuescglkkpvsqqxnubww.supabase.co", "sb_publishable_su-MHh5kE2EuainNOAGuJA_EP0p7Mrb");
 const BUILD = (document.querySelector('meta[name="build"]') || {}).content;
-// ===== SUPABASE SAVER SWITCH (Dec 2026) =====
-// LIVE_OFF = true  -> live timer sync, study-room live sync, duels and push reminders send/read NOTHING to/from Supabase.
-// The study room still works on this device with the bots. Set to false to turn everything back on (no code was deleted).
-const LIVE_OFF = true;
+// ===== FEATURE SWITCHES (Dec 2026) - these replace the old single saver switch =====
+// Every optional feature that talks to Supabase has its own switch. ALL OFF by default (= exactly the "saver" behaviour of build 20261219-6).
+// They are turned on from a file named flags.json next to index.html (no re-upload of the app needed), e.g.
+//   {"room": true, "duel": false, "live": false, "push": false, "kill": false, "fuse": 200}
+//   room = study room via Realtime Presence (no table)   duel = duels   live = multi-device live timer (also needs the checkbox in Settings)   push = reminders
+//   kill = true turns EVERYTHING optional off at once   fuse = max Supabase requests per device per day before the optional features switch themselves off
+// To test on ONE device only, open the app once as  index.html?flags=room  (or room,duel / all).  index.html?flags=off  clears it.
+const FLAGS = { room: false, duel: false, live: false, push: false };
+const LOCAL_STOPWATCH_ALERTS = true;   // the 10 / 30 minute "your stopwatch is running" pop-ups made by the app itself (no server involved). false = hide them.
+const DUEL_FULLSYNC = false;   // false = a duel writes to the database only on create / accept / final result (opponent time comes from Presence)
+let FUSE_MAX = 200;
+const fuseDay = () => new Date().toISOString().slice(0, 10);
+let fuseN = 0, fuseD = fuseDay(); try { fuseN = +localStorage.getItem('ev_fuse_' + fuseD) || 0; } catch (e) {}
+function fuseRoll() { const d = fuseDay(); if (d !== fuseD) { fuseD = d; fuseN = 0; } }
+function fuseCount() { fuseRoll(); fuseN++; try { localStorage.setItem('ev_fuse_' + fuseD, String(fuseN)); } catch (e) {} }
+const fuseTripped = () => { fuseRoll(); return fuseN > FUSE_MAX; };
+const ROOM_ON = () => !!FLAGS.room && !fuseTripped();
+const DUEL_ON = () => !!FLAGS.duel && !fuseTripped();
+const LIVE_ON = () => !!FLAGS.live && !fuseTripped() && localStorage.getItem('ev_live_md') === '1';
+const PUSH_OK = () => !!FLAGS.push && !fuseTripped();
+(function () {
+  try {
+    const q = new URLSearchParams(location.search).get('flags');
+    if (q === null) return;
+    if (q === '' || q === 'off') { localStorage.removeItem('ev_flags'); return; }
+    const o = {}; q.split(',').forEach(k => { if (k === 'all') Object.keys(FLAGS).forEach(x => o[x] = true); else if (k in FLAGS) o[k] = true; });
+    localStorage.setItem('ev_flags', JSON.stringify(o));
+  } catch (e) {}
+})();
+// compatibility: older helper scripts (eduvex-*.js) may still read LIVE_OFF; it is true only while every optional feature is off
+try { Object.defineProperty(window, 'LIVE_OFF', { get: () => !(ROOM_ON() || DUEL_ON() || LIVE_ON() || PUSH_OK()), configurable: true }); } catch (e) {}
+let flagSig = '';
+async function loadFlags() {
+  let rem = null;
+  try {
+    const r = await Promise.race([fetch('flags.json?m=' + Math.floor(Date.now() / 60000), { cache: 'no-store' }), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 4000))]);
+    if (r && r.ok) { rem = await r.json(); try { localStorage.setItem('ev_flags_remote', JSON.stringify(rem)); } catch (e) {} }
+    else rem = {};   // file missing: everything stays off (safe)
+  } catch (e) { try { rem = JSON.parse(localStorage.getItem('ev_flags_remote') || 'null') || {}; } catch (x) { rem = {}; } }   // offline: last known switches
+  let loc = {}; try { loc = JSON.parse(localStorage.getItem('ev_flags') || 'null') || {}; } catch (e) {}
+  const kill = !!(rem && rem.kill);
+  Object.keys(FLAGS).forEach(k => { FLAGS[k] = !kill && ((rem && rem[k] === true) || loc[k] === true); });
+  if (rem && +rem.fuse > 0) FUSE_MAX = +rem.fuse;
+  try { noticeApply(rem); } catch (e) {}
+  flagsApply();
+}
+// ---- news bell: texts come from flags.json ("notices"), no Supabase request, no log ingestion ----
+let NOTICES = [], noticeAuto = false;
+function noticeSeen() { try { return JSON.parse(localStorage.getItem('ev_notice_seen') || '[]'); } catch (e) { return []; } }
+function noticeUnseen() { const s = noticeSeen(); return NOTICES.filter(n => s.indexOf(n.id) < 0); }
+function noticeRender() {
+  const box = document.getElementById('noticeList'); if (!box) return;
+  const seen = noticeSeen(); box.textContent = '';
+  if (!NOTICES.length) { const e = document.createElement('div'); e.className = 'text-xs text-slate-400 text-center py-4'; e.textContent = 'No news yet / خبری نیست'; box.appendChild(e); return; }
+  NOTICES.forEach(n => {
+    const d = document.createElement('div'); d.className = 'rounded-xl border p-3 space-y-1 ' + (seen.indexOf(n.id) < 0 ? 'border-rose-500/40 bg-rose-500/5' : 'border-slate-800 bg-slate-950/40');
+    if (n.date) { const t = document.createElement('div'); t.className = 'text-[10px] text-slate-500'; t.textContent = n.date; d.appendChild(t); }
+    if (n.en) { const e = document.createElement('div'); e.className = 'text-sm text-slate-100 leading-relaxed'; e.textContent = n.en; d.appendChild(e); }
+    if (n.fa) { const f = document.createElement('div'); f.dir = 'rtl'; f.className = 'text-[11px] text-slate-400 leading-6 text-right'; f.textContent = n.fa; d.appendChild(f); }
+    box.appendChild(d);
+  });
+}
+function noticeDot() { const d = document.getElementById('bellDot'); if (d) d.classList.toggle('hidden', !noticeUnseen().length); }
+function noticeOpen() { noticeRender(); modal('noticeM', 1); }
+function noticeClose() {
+  modal('noticeM', 0);
+  try { localStorage.setItem('ev_notice_seen', JSON.stringify(NOTICES.map(n => n.id).slice(0, 50))); } catch (e) {}
+  noticeDot();
+}
+function noticeApply(rem) {
+  NOTICES = (rem && Array.isArray(rem.notices) ? rem.notices : []).filter(n => n && n.id && (n.en || n.fa)).slice(0, 10);
+  noticeDot();
+  if (!noticeAuto && user && noticeUnseen().length) { noticeAuto = true; noticeOpen(); }   // unread news opens once when the app starts
+}
+function flagsApply() {
+  const st = document.getElementById('evFlagStyle');
+  if (st) st.textContent = DUEL_ON() ? '' : '#duelCard,#duelBar,#roomDuels{display:none!important}';
+  const n = document.getElementById('liveOffNote'); if (n) n.classList.toggle('hidden', ROOM_ON());
+  const sig = [ROOM_ON(), DUEL_ON(), LIVE_ON(), PUSH_OK()].join();
+  if (sig === flagSig) return;
+  flagSig = sig;
+  if (!user) return;
+  try {
+    if (!DUEL_ON()) { DU = []; duSig = ''; duelsRender(); } else { duelUsers(); duelsLoad(true); }
+    if (LIVE_ON()) remotePull(); else { remote = null; remBar(); }
+    syncRoom(); pushUI();
+  } catch (e) { console.error('flags', e); }
+}
+function liveMdSave() {
+  const on = $('liveMd').checked; localStorage.setItem('ev_live_md', on ? '1' : '0');
+  if (on && LIVE_ON()) remotePull(); else if (!on) { remote = null; remBar(); }
+  flagsApply();
+}
+// LITE = true -> ultra-light data loading until the Supabase log quota is safe again: study_sessions are re-downloaded at most every 6 h
+// (a freshly saved session is added to the local cache instead of re-downloading), all other tables / rest-day / class-skip / special-char syncs at most every 24 h,
+// daily_summary every 48 h, leaderboard every 24 h, login check every 60 min. Set to false to go back to the normal behaviour.
+const LITE = true;
 // Light refresh: only study_sessions + daily_summary are re-downloaded on every refresh(); other tables once per app open / new day / after a write (DIRTY).
 const DIRTY = new Set();
 (function () {
   const _from = sb.from.bind(sb);
   sb.from = function (t) {
+    fuseCount();
     const q = _from(t);
     ['insert', 'update', 'upsert', 'delete'].forEach(function (m) { const o = q[m].bind(q); q[m] = function () { DIRTY.add(t); return o.apply(null, arguments); }; });
     return q;
   };
 })();
 let othersDay = '';
-if (LIVE_OFF) document.head.insertAdjacentHTML('beforeend', '<style>#duelCard,#duelBar,#roomDuels{display:none!important}</style>');
+document.head.insertAdjacentHTML('beforeend', '<style id="evFlagStyle">#duelCard,#duelBar,#roomDuels{display:none!important}</style>');
 const VAPID_PUBLIC = 'BMrEAnSHAO645NCUWQheW_MQM9EmLPcNkRFuFxi3T02KjkAo_ZO56qbpvPDWWVCngfIDtjUz3UpnRwV78vJ9Tvg';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -817,7 +932,7 @@ function tab(id) {
   $(id).classList.remove('hidden');
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('on', b.dataset.t === id));
   if (id === 'chartsTab') { gRender(); renderCharts(); }
-  if (id === 'roomTab') { checkStreakPerks(); syncRoom(); loadLB(); duelFillDays(); duelUsers(); duelsLoad(); }
+  if (id === 'roomTab') { checkStreakPerks(); syncRoom(); loadLB(); duelFillDays(); duelUsers(); duelsLoad(Date.now() - duelLast > 60000); }
   if (id === 'testsTab') renderTests();
   if (id === 'todoTab') todoRender();
   if (id === 'moreTab') fillPeriods();
@@ -837,8 +952,15 @@ const setQ = q => localStorage.setItem('ev_queue', JSON.stringify(q));
 async function save(table, row, conflict) {
   row.user_id = user.id;
   if (navigator.onLine) {
-    const { error } = await (conflict ? sb.from(table).upsert(row, { onConflict: conflict }) : sb.from(table).insert(row));
-    if (!error) return true;
+    const lite = LITE && table === 'study_sessions' && !conflict;
+    const { data: sdata, error } = await (conflict ? sb.from(table).upsert(row, { onConflict: conflict }) : lite ? sb.from(table).insert(row).select() : sb.from(table).insert(row));
+    if (!error) {
+      if (lite) try {   // add the saved session to the local cache so no re-download is needed
+        const k = 'ev_c_' + user.id + '_' + table, c = LS(k, []);
+        if (sdata && sdata[0] && !c.some(x => x.id === sdata[0].id)) { c.push(sdata[0]); localStorage.setItem(k, JSON.stringify(c)); DIRTY.delete(table); }
+      } catch (e) {}
+      return true;
+    }
     console.error(table, error);
     alert('Server save failed: ' + error.message + '\nSaved on this device for now.');
   }
@@ -901,7 +1023,7 @@ function delQ(t, i) {
 }
 let refreshSeq = 0, dataLoaded = false, guardAt = 0;
 async function sessionGuard() {
-  if (!user || !navigator.onLine || Date.now() - guardAt < 600000) return true;
+  if (!user || !navigator.onLine || Date.now() - guardAt < (LITE ? 3600000 : 600000)) return true;
   guardAt = Date.now();
   try {
     const { data, error } = await sb.auth.getUser();
@@ -943,15 +1065,23 @@ async function refresh() {
     await sync(); pushFlush();
     try { await Promise.race([freshAuth(), new Promise(x => setTimeout(x, 6000))]); } catch (e) {}
     if (!await sessionGuard()) return;
-    const full = othersDay !== dayKey(new Date());   // first refresh after the app opens, or after the day changes
-    const dirtyNow = new Set(DIRTY);
-    if (full) { await restSync(); await clxSync(); loadSpecial(); }
-    const got = await Promise.all(TABLES.map(t => rows(t, !(t === 'study_sessions' || full || dirtyNow.has(t)))));
+    const dirtyNow = new Set(DIRTY), HR = 3600e3, NOW = Date.now();
+    const age = k => NOW - (+localStorage.getItem(k) || 0);
+    let full, need;
+    if (LITE) {
+      full = age('ev_fa_x_' + user.id) > 24 * HR;
+      need = t => dirtyNow.has(t) || age('ev_fa_' + user.id + '_' + t) > (t === 'study_sessions' ? 6 : 24) * HR || LS('ev_c_' + user.id + '_' + t, null) === null;
+    } else {
+      full = othersDay !== dayKey(new Date());   // first refresh after the app opens, or after the day changes
+      need = t => t === 'study_sessions' || full || dirtyNow.has(t);
+    }
+    if (full) { await restSync(); await clxSync(); loadSpecial(); if (LITE) localStorage.setItem('ev_fa_x_' + user.id, String(NOW)); }
+    const got = await Promise.all(TABLES.map(async t => { const f = need(t); const r = await rows(t, !f); if (LITE && f) localStorage.setItem('ev_fa_' + user.id + '_' + t, String(NOW)); return r; }));
     dirtyNow.forEach(t => DIRTY.delete(t));
-    if (full) othersDay = dayKey(new Date());
+    if (!LITE && full) othersDay = dayKey(new Date());
     let days; const oldDays = LS('ev_days_' + user.id, []);
     const dsKey = 'ev_days_at_' + user.id, dsAge = Date.now() - (+localStorage.getItem(dsKey) || 0);
-    if (oldDays.length && dsAge < 12 * 3600e3) days = oldDays;   // daily_summary is downloaded at most once every 12 hours
+    if (oldDays.length && dsAge < (LITE ? 48 : 12) * 3600e3) days = oldDays;   // daily_summary is downloaded at most once every 12 hours
     else try {
       const r = await sb.from('daily_summary').select('day,minutes').eq('user_id', user.id);
       if (!r.error && ((r.data || []).length || !oldDays.length)) { days = r.data || []; localStorage.setItem('ev_days_' + user.id, JSON.stringify(days)); localStorage.setItem(dsKey, String(Date.now())); } else days = oldDays;
@@ -1010,10 +1140,11 @@ async function login() {
   if (error) return alert(error.message);
   user = data.user; onLogin();
 }
-async function logout() { await leaveRoom(); await sb.auth.signOut(); location.reload(); }
+async function logout() { await leaveRoom(); presStop(); await sb.auth.signOut(); location.reload(); }
 function onLogin() {
   $('auth').classList.add('hidden'); $('app').classList.remove('hidden'); $('logoutBtn').classList.remove('hidden'); $('hdrTools').classList.remove('hidden');
   loadRoomPrefs(); todoLoad(); applyLbDrawer();
+  loadFlags(); if (!window._evFlagInt) window._evFlagInt = setInterval(() => { if (!document.hidden) loadFlags(); }, 900000);
   if (running || base > 0) {
     inRoom = true;
     syncRoom();
@@ -1023,28 +1154,18 @@ function onLogin() {
   showCached();
   autoSaveForgotten().then(saved => { if (!saved) refresh(); });
   remotePull();
-  setInterval(() => {
-    if (document.hidden) return;
-    const busy = running || base > 0 || !!remote;
-    if (Date.now() - pullLast >= (busy ? 30000 : 90000)) remotePull();
-  }, 5000);
+  // multi-device live timer: read ONCE when the app opens (and when you come back after 30+ minutes away); written only on start / pause / resume / finish
   setTimeout(() => { if (running) remotePush(); }, 4000);
-  setInterval(async () => { if (user && running) { await remotePull(); if (running) remotePush(); } }, 60000);
-  window.addEventListener('online', remotePull); document.addEventListener('visibilitychange', () => { if (!document.hidden) remotePull(); });
+  window.addEventListener('online', remotePull); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - pullLast >= 1800000) remotePull(); });
   initCollapse(); onbMaybe();
   duelFillDays(); duelUsers(); duelsLoad();
-  setInterval(() => {
-    if (!user || document.hidden) return;
-    const live = DU.some(d => d.status === 'accepted' && duMine(d));
-    const gap = 600000;
-    if (Date.now() - duelLast >= gap) duelsLoad();
-  }, 5000);
+  // duels: no polling timer any more (loaded when the app opens, when the Study Room tab opens, and after create / accept / finish)
   duelRtStart();
   setInterval(() => { if (user && DU.length) { duSig = ''; duelsRender(); } }, 1000);
   if (!roomInt) {
     roomInt = setInterval(() => {
       if ((running || base > 0) && !inRoom && !roomLeft && navigator.onLine) inRoom = true;
-      if (inRoom || running || base > 0 || focusActive || !$('roomTab').classList.contains('hidden')) syncRoom(true);
+      if (inRoom || running || base > 0 || focusActive || presCh || !$('roomTab').classList.contains('hidden')) syncRoom(true);
     }, 5000);
     setInterval(() => { if (focusActive || !$('roomTab').classList.contains('hidden')) renderRoom(); }, 1000);
   }
@@ -1389,7 +1510,7 @@ function persist() {
 let remAt = 0, remote = null, pullLast = 0;
 const DEV = localStorage.getItem('ev_dev') || (() => { const d = Math.random().toString(36).slice(2, 10); localStorage.setItem('ev_dev', d); return d; })();
 async function remoteWrite(st) {
-  if (LIVE_OFF) return;
+  if (!LIVE_ON()) return;
   remAt = Date.now(); st.dev = DEV;
   try { const r = await sb.from('live_timer').upsert({ user_id: user.id, state: st, updated_at: new Date(remAt).toISOString() }, { onConflict: 'user_id' }); if (r.error) console.error('live_timer push', r.error); } catch (e) { console.error(e); }
 }
@@ -1399,7 +1520,7 @@ async function remotePush(fin) {
   await remoteWrite({ ...st });
 }
 async function remotePull() {
-  if (LIVE_OFF) { remote = null; return; }
+  if (!LIVE_ON()) { remote = null; return; }
   if (!user || !navigator.onLine) return;
   pullLast = Date.now();
   try {
@@ -1510,7 +1631,7 @@ function tick() {
       modal('pomoAlert', 1); notify($('pomoTitle').textContent, $('pomoDesc').textContent);
     }
   }
-  [[600, '10'], [1800, '30']].forEach(([s, m]) => { if (base >= s && !alerted[m]) { alerted[m] = 1; notify('EDUVEX', `Your stopwatch has been running for ${m} minutes!`, 'ev-alert-' + m); } });
+  if (LOCAL_STOPWATCH_ALERTS) [[600, '10'], [1800, '30']].forEach(([s, m]) => { if (base >= s && !alerted[m]) { alerted[m] = 1; notify('EDUVEX', `Your stopwatch has been running for ${m} minutes!`, 'ev-alert-' + m); } });
   presenceStep();
   if (Date.now() - (tick.dp || 0) >= 600000) { tick.dp = Date.now(); duelsPush(); }
   if (base % 30 === 0) renderStreak();
@@ -1535,7 +1656,7 @@ function toggleTimer() {
     pushClear().then(pushRestSchedule);
     if (inRoom) syncRoom();
   }
-  ui(); persist(); renderStreak(); remotePush(); duelsPush();
+  ui(); persist(); renderStreak(); remotePush(); duelsPush(!running);   // on pause the duel time is saved once (the opponent may not be connected to see it live)
 }
 function syncSub() { curSub = getSubject('swSubject', 'swCustom'); $('swTopic').value = tops[curSub] || ''; showTopic(); }
 function showTopic() {
@@ -1624,7 +1745,7 @@ function presenceExpire() {
   pushClear();
   $('presStopMsg').textContent = `It was paused because you did not confirm that you were still studying. The last ${hm(lost / 60)} of waiting time was not counted. Press Resume to continue, or Finish & Save to keep your time.`;
   modal('presStop', 1);
-  ui(); persist(); renderStreak(); remotePush(); if (inRoom) syncRoom();
+  ui(); persist(); renderStreak(); remotePush(); if (inRoom) syncRoom(); duelsPush(true);
   autoSaveForgotten();
 }
 
@@ -1704,13 +1825,16 @@ const b64u = s => Uint8Array.from(atob((s + '='.repeat((4 - s.length % 4) % 4)).
 const pushSupported = () => 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
 const pushOn = () => localStorage.getItem('ev_push') === 'on' && pushSupported() && Notification.permission === 'granted';
 async function pushEnsure() {
-  if (LIVE_OFF) return;
+  if (!PUSH_OK()) return;
   const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('service worker not ready')), 6000))]);
   let sub = await reg.pushManager.getSubscription();
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUBLIC) });
   if (user && navigator.onLine) {
+    const mark = user.id + '|' + sub.endpoint;   // already registered on the server from this device: no request
+    if (localStorage.getItem('ev_push_ep') === mark) return;
     const { error } = await sb.from('push_subs').upsert({ endpoint: sub.endpoint, user_id: user.id, sub: sub.toJSON() }, { onConflict: 'endpoint' });
     if (error) throw error;
+    localStorage.setItem('ev_push_ep', mark);
   }
 }
 async function pushEnable() {
@@ -1722,43 +1846,50 @@ async function pushEnable() {
     return true;
   } catch (e) { console.error('push', e); return false; }
 }
+const pushPend = () => localStorage.getItem('ev_push_pend') === '1';   // a not-yet-sent reminder row was written by this device
 async function pushClear() {
-  if (LIVE_OFF) return;
+  if (!PUSH_OK()) return;
   localStorage.setItem('ev_push_clear', '1');
   try {
     if (!user || !navigator.onLine) return;
+    if (!pushPend()) { localStorage.removeItem('ev_push_clear'); return; }   // nothing is waiting on the server: no request at all
     const { error } = await sb.from('push_jobs').delete().eq('user_id', user.id).eq('sent', false);
-    if (!error) localStorage.removeItem('ev_push_clear');
+    if (!error) { localStorage.removeItem('ev_push_clear'); localStorage.removeItem('ev_push_pend'); }
   } catch (e) { console.error('push clear', e); }
 }
 async function pushSchedule() {
-  if (LIVE_OFF) return;
+  if (!PUSH_OK()) return;
   try {
     if (!pushOn() || !user || !navigator.onLine) return;
     await pushEnsure();
-    const { error: e1 } = await sb.from('push_jobs').delete().eq('user_id', user.id).eq('sent', false);
-    if (e1) throw e1;
-    localStorage.removeItem('ev_push_clear');
-    const jobs = [[600, 10], [1800, 30]].filter(([sec]) => base < sec)
-      .map(([sec, m]) => ({ user_id: user.id, minutes: m, fire_at: new Date(Date.now() + (sec - base) * 1000).toISOString() }));
-    if (jobs.length) { const { error } = await sb.from('push_jobs').insert(jobs); if (error) throw error; }
+    if (pushPend() || localStorage.getItem('ev_push_clear')) {
+      const { error: e1 } = await sb.from('push_jobs').delete().eq('user_id', user.id).eq('sent', false);
+      if (e1) throw e1;
+      localStorage.removeItem('ev_push_pend'); localStorage.removeItem('ev_push_clear');
+    }
+    if (base < 1800) {   // ONE row per session: the 30-minute "you forgot the stopwatch" reminder (the 10-minute one is off for now)
+      const { error } = await sb.from('push_jobs').insert({ user_id: user.id, minutes: 30, fire_at: new Date(Date.now() + (1800 - base) * 1000).toISOString() });
+      if (error) throw error;
+      localStorage.setItem('ev_push_pend', '1');
+    }
   } catch (e) { console.error('push schedule', e); }
 }
 async function pushRestSchedule() {
-  if (LIVE_OFF) return;
+  if (!PUSH_OK() || localStorage.getItem('ev_push_rest') !== '1') return;   // the 1-hour rest nudge is OFF by default (run localStorage.setItem('ev_push_rest','1') to enable)
   try {
     if (!pushOn() || !user || !navigator.onLine) return;
     const { error } = await sb.from('push_jobs').insert({ user_id: user.id, minutes: -2, fire_at: new Date(Date.now() + 3600e3).toISOString() });
     if (error) throw error;
+    localStorage.setItem('ev_push_pend', '1');
   } catch (e) { console.error('push rest', e); }
 }
 async function pushOffDevice() {
-  if (LIVE_OFF) return;
+  if (!PUSH_OK()) return;
   try {
     if (!pushSupported() || !user || !navigator.onLine) return;
     const reg = await navigator.serviceWorker.getRegistration();
     const sub = reg ? await reg.pushManager.getSubscription() : null;
-    if (sub) await sb.from('push_subs').delete().eq('endpoint', sub.endpoint);
+    if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); localStorage.removeItem('ev_push_ep'); }
   } catch (e) { console.error('push off', e); }
 }
 function pushFlush() { if (localStorage.getItem('ev_push_clear') && !running) pushClear(); }
@@ -1779,12 +1910,12 @@ async function pushInfo() {
   el.textContent = `Permission: ${Notification.permission} · This device registered: ${sub ? 'yes' : 'no'}`;
 }
 async function pushTest() {
-  if (LIVE_OFF) return alert('Reminders are temporarily turned off.');
+  if (!PUSH_OK()) return alert('Reminders are temporarily turned off.');
   if (!pushSupported()) return alert('Background reminders are not available here. On iPhone/iPad, open EDUVEX from the Home Screen icon (iOS 16.4 or newer).');
   if (!user || !navigator.onLine) return alert('You need to be online to send a test.');
   if (Notification.permission !== 'granted' && !await pushEnable()) return alert('Please allow notifications for this site first.');
   try {
-    await pushEnsure();
+    localStorage.removeItem('ev_push_ep'); await pushEnsure();
     const { error } = await sb.from('push_jobs').insert({ user_id: user.id, minutes: 0, fire_at: new Date().toISOString() });
     if (error) throw error;
     alert('Test sent. It should arrive within a minute, even if you close the app.');
@@ -1793,7 +1924,7 @@ async function pushTest() {
 }
 async function notifAnswer(yes) {
   modal('notif', 0);
-  if (LIVE_OFF) { localStorage.setItem('ev_push', 'off'); pushUI(); if (yes) alert('Reminders are temporarily turned off.'); return; }
+  if (!PUSH_OK()) { localStorage.setItem('ev_push', 'off'); pushUI(); if (yes) alert('Reminders are temporarily turned off.'); return; }
   if (!yes) { localStorage.setItem('ev_push', 'off'); pushOffDevice(); pushUI(); return; }
   const ok = await pushEnable();
   localStorage.setItem('ev_push', ok ? 'on' : 'off'); pushUI();
@@ -1801,7 +1932,7 @@ async function notifAnswer(yes) {
   else { if (pushErr) alert('Reminders are on, but this device could not be registered for background messages (' + pushErr + '). They will only appear while the app is open.'); if (running) pushSchedule(); }
 }
 function pushToggle() {
-  if (LIVE_OFF) { localStorage.setItem('ev_push', 'off'); pushUI(); return alert('Reminders are temporarily turned off.'); }
+  if (!PUSH_OK()) { localStorage.setItem('ev_push', 'off'); pushUI(); return alert('Reminders are temporarily turned off.'); }
   if (localStorage.getItem('ev_push') === 'on') { localStorage.setItem('ev_push', 'off'); pushClear(); pushOffDevice(); pushUI(); }
   else notifAnswer(true);
 }
@@ -2225,9 +2356,10 @@ async function pushStreak(n) {
 let lbData = null, lbAt = 0;
 async function loadLB(force) {
   if (!user || !navigator.onLine) return;
-  const LB_TTL = 12 * 3600e3;   // leaderboard is downloaded at most once every 12 hours (manual Refresh: at most every 10 minutes)
+  const LB_TTL = (LITE ? 24 : 12) * 3600e3;   // leaderboard is downloaded at most once every 12 hours (manual Refresh: at most every 10 minutes)
   if (!lbData) { const c = LS('ev_lb_cache', null); if (c && c.data && Date.now() - c.at < LB_TTL) { lbData = c.data; lbAt = c.at; } }
   if (lbData && (force ? Date.now() - lbAt < 600e3 : Date.now() - lbAt < LB_TTL)) { renderLB(); return; }
+  if (lbData && fuseTripped()) { renderLB(); return; }   // daily request fuse tripped: keep showing the cached leaderboard
   if (!await freshAuth()) return;
   const { data, error } = await sb.from('leaderboard').select('*').gte('streak', LB_MIN).order('streak', { ascending: false }).limit(50);
   if (error) return console.error('leaderboard', error);
@@ -2623,7 +2755,7 @@ function duelsRender() {
 
 let duelCh = null, duelRtT = 0;
 function duelRtStart() {
-  if (LIVE_OFF) return;
+  return;   // duels have no Realtime channel of their own any more: the opponent's time comes from the study-room Presence
   if (duelCh || !user) return;
   const kick = () => { clearTimeout(duelRtT); duelRtT = setTimeout(() => duelsLoad(true), 800); };
   duelCh = sb.channel('duels-' + user.id)
@@ -2632,9 +2764,10 @@ function duelRtStart() {
     .subscribe();
 }
 async function duelsLoad(force) {
-  if (LIVE_OFF) { DU = []; return; }
+  if (!DUEL_ON()) { DU = []; return; }
   if (!user || !navigator.onLine) return;
   if (duelBusy && !force) return;
+  if (!force && duelLast && Date.now() - duelLast < 300000) return;   // no polling: at most one automatic download every 5 minutes
   if (!await freshAuth()) return;
   duelBusy = true; duelLast = Date.now();
   try {
@@ -2674,8 +2807,8 @@ async function duelsLoad(force) {
   finally { duelBusy = false; }
 }
 
-async function duelsPush() {
-  if (LIVE_OFF) return;
+async function duelsPush(force) {
+  if (!DUEL_ON()) return;
   const t = todayK();
   for (const d of DU) {
     if (d._bot) { evBotTick(d, t); continue; }
@@ -2700,6 +2833,7 @@ async function duelsPush() {
       d.settled_at = null;
       if (getFinMarker(d, side)) continue;
     }
+    if (!DUEL_FULLSYNC && !force) continue;   // the running time is not written on a timer any more: only on pause / app hidden / final result
     const col = isC ? 'challenger_secs' : 'opponent_secs', v = Math.round(myStopSecs(d.duel_date));
     if (v === (+d[col] || 0) || duelPushed[d.id + col] === v) continue;
     duelPushed[d.id + col] = v;
@@ -2709,7 +2843,7 @@ async function duelsPush() {
 }
 
 async function duelsMarkFinished() {
-  if (LIVE_OFF) return;
+  if (!DUEL_ON()) return;
   if (!user) return;
   const nowIso = new Date().toISOString();
   const tK = todayK();
@@ -2757,7 +2891,7 @@ async function duelsMarkFinished() {
 }
 
 async function duelUsers(force) {
-  if (LIVE_OFF) return;
+  if (!DUEL_ON()) return;
   if (!user || !navigator.onLine) return;
   const e = $('duelWho'); if (!e) return;
   let list = null;
@@ -2781,7 +2915,7 @@ function duelFillDays() {
 }
 
 async function duelSend() {
-  if (LIVE_OFF) return alert('Duels are temporarily turned off.');
+  if (!DUEL_ON()) return alert('Duels are temporarily turned off.');
   if (!user) return;
   if (!navigator.onLine) return alert('You need to be online to send a duel.');
   const whoEl = $('duelWho'), dayEl = $('duelDay');
@@ -2802,7 +2936,7 @@ async function duelSend() {
 }
 
 async function duelAnswer(id, ok) {
-  if (LIVE_OFF) return;
+  if (!DUEL_ON()) return;
   const d = DU.find(x => x.id === id); if (!d) return;
   if (!navigator.onLine) return alert('You need to be online.');
   if (ok && DU.some(x => x.status === 'accepted' && x.duel_date === d.duel_date && (x.challenger_id === d.challenger_id || x.opponent_id === d.challenger_id || x.challenger_id === d.opponent_id || x.opponent_id === d.opponent_id)))
@@ -2814,7 +2948,7 @@ async function duelAnswer(id, ok) {
 }
 
 async function duelDel(id) {
-  if (LIVE_OFF) return;
+  if (!DUEL_ON()) return;
   const d = DU.find(x => x.id === id); if (!d) return;
   if (!confirm(d.status === 'accepted' ? 'Cancel this duel for both of you?' : 'Cancel this request?')) return;
   if (d._bot) { DU = DU.filter(x => x.id !== id); evBotSave(); duSig = ''; duelsRender(); return; }
@@ -2829,6 +2963,7 @@ function loadRoomPrefs() {
   $('anon').checked = localStorage.getItem('ev_room_anon') !== '0';
   $('anonSub').checked = localStorage.getItem('ev_room_anon_sub') !== '0';
   $('anonCls').checked = localStorage.getItem('ev_room_anon_cls') !== '0';
+  if ($('liveMd')) $('liveMd').checked = localStorage.getItem('ev_live_md') === '1';
 }
 function saveRoomPrefs() {
   localStorage.setItem('ev_room_anon', $('anon').checked ? '1' : '0');
@@ -2863,12 +2998,10 @@ async function manualJoin() {
 async function manualLeave() {
   roomLeft = true;
   inRoom = false;
-  if (!LIVE_OFF && user && navigator.onLine) await sb.from('room_members').delete().eq('user_id', user.id);
   syncRoom();
 }
 async function leaveRoom() {
   inRoom = false;
-  if (!LIVE_OFF && user && navigator.onLine) await sb.from('room_members').delete().eq('user_id', user.id);
   syncRoom();
 }
 // ---- Study companions (ev-bots-v10): client-side only, nothing is sent to the server ----
@@ -2970,63 +3103,91 @@ function evMix(rows) {
 }
 window.evBots = () => (navigator.onLine ? fakeRoom() : []);
 if (location.search.indexOf('botcheck') > -1) setTimeout(function () { try { alert('ev-botcheck | build ' + BUILD + ' | hour ' + new Date().getHours() + ' | bots on now: ' + fakeRoom().length + ' | bots in list: ' + roomRows.filter(function (m) { return String(m.user_id).startsWith('bot-'); }).length); } catch (e) { alert('botcheck error: ' + e.message); } }, 15000);
-let roomUpAt = 0, roomSelAt = 0;
-async function syncRoom(auto) {
-  if (!user || !navigator.onLine) return;
-  if (LIVE_OFF) {   // local only: bots + my own row, nothing is sent to or read from Supabase
-    const mine = [];
-    if (inRoom && (running || base > 0)) mine.push({ user_id: user.id, username: $('anon').checked ? 'Anonymous Member' : user.email.split('@')[0], is_studying: running && pState === 'study', live_seconds: base, current_subject: packSubject(), last_active: new Date().toISOString() });
-    roomRows = evMix(mine); roomAt = Date.now(); renderRoom();
-    return;
-  }
-  // Saves Supabase data: the full member list is downloaded only while someone is LOOKING at the room
-  // (room tab / focus mode) or has a live duel; otherwise only a small heartbeat is sent every 20 s.
-  const dIds = duelIds(), duelNow = dIds.has(user.id);
-  const viewing = focusActive || !$('roomTab').classList.contains('hidden');
-  let doUp = true, doSel = viewing || duelNow;
-  if (auto) {
-    const t = Date.now();
-    doUp = inRoom && t - roomUpAt >= 20000 - 400;
-    doSel = doSel && t - roomSelAt >= 10000 - 400;
-    if (!doUp && !doSel) return;
-  }
-  if (!await freshAuth()) return;
-  if (inRoom && doUp) {
-    roomUpAt = Date.now();
-    const inDuel = duelIds().has(user.id);
-    const row = {
-      user_id: user.id,
-      username: ($('anon').checked && !inDuel) ? 'Anonymous Member' : user.email.split('@')[0],
-      is_studying: running && pState === 'study',
-      live_seconds: base,
-      current_subject: packSubject(),
-      last_active: new Date().toISOString()
-    };
-    let { error } = await sb.from('room_members').upsert(row, { onConflict: 'user_id' });
-    if (error && authErr(error) && await freshAuth(true)) {
-      ({ error } = await sb.from('room_members').upsert({ ...row, user_id: user.id }, { onConflict: 'user_id' }));
-    }
-    if (error) {
-      console.error('room', error);
-      if (!authErr(error) && !syncRoom.warned) { syncRoom.warned = 1; alert('Could not join the study room: ' + error.message); }
-    }
-  }
-  if (!doSel) return;
-  roomSelAt = Date.now();
-  let rq = sb.from('room_members').select('user_id,username,is_studying,live_seconds,current_subject,last_active').order('last_active', { ascending: false }).limit(40);
-  if (!viewing) { const ids = [...dIds].filter(id => id !== user.id && !String(id).startsWith('bot-')); if (!ids.length) return; rq = rq.in('user_id', ids); }
-  const { data } = await rq;
-  roomRows = (data || []).filter(m => !m.last_active || Date.now() - new Date(m.last_active) < (m.is_studying ? ROOM_STALE_STUDY : ROOM_STALE)); roomAt = Date.now(); roomRows = evMix(roomRows);
-  
+// ---- Study room over Realtime Presence (Dec 2026): nothing is written to or read from a table ----
+// Each studying person announces {name, studying?, seconds, time} on ONE channel only when something changes (start / pause / resume / subject / duel)
+// no heartbeat (see PRES_REFRESH_MS). Everybody else computes the running seconds locally from a shared wall clock.
+// A closed app or a dead phone disappears from the list by itself (Presence detects the lost connection).
+let presCh = null, presStatus = '', presTracked = '', presTrackAt = 0;
+const PRES_REFRESH_MS = 0;   // 0 = no heartbeat at all: messages are sent only when something changes (receivers count the seconds themselves). A number of ms here would re-announce that often while studying.
+const presName = () => ($('anon').checked ? 'Anonymous Member' : user.email.split('@')[0]);
+function presPayload() {
+  const inDuel = duelIds().has(user.id);
+  return { n: (inDuel || !$('anon').checked) ? user.email.split('@')[0] : 'Anonymous Member', st: (running && pState === 'study') ? 1 : 0, sec: base, t0: Math.round(Date.now() / 1000) * 1000, sub: packSubject(), d: inDuel ? 1 : 0 };
+}
+const presSig = p => [p.n, p.st, p.d, String(p.sub).split('\x1f').slice(0, 2).join('|')].join('#');   // the ticking total (3rd part of sub) is not part of the signature
+function presSecs(m, now) {   // every row counts whole wall-clock seconds, so all clocks in the list step at the same instant
+  const t0 = Math.min(+m._t0 || now, now);
+  const add = m.is_studying ? Math.max(0, Math.min(Math.floor(now / 1000) - Math.floor(t0 / 1000), 4 * 3600)) : 0;
+  return Math.max(0, (+m.live_seconds || 0) + add);
+}
+function presRows() {
+  if (!presCh) return [];
+  let st = {}; try { st = presCh.presenceState() || {}; } catch (e) {}
+  const out = [];
+  Object.keys(st).forEach(key => {
+    if (user && key === user.id) return;   // my own row comes from this device
+    const p = (st[key] || []).filter(x => x && x.n !== undefined).sort((a, b) => (+b.t0 || 0) - (+a.t0 || 0))[0];
+    if (!p) return;
+    const t0 = Math.min(+p.t0 || Date.now(), Date.now());
+    out.push({ user_id: key, username: p.n, is_studying: !!p.st, live_seconds: +p.sec || 0, current_subject: p.sub || '', last_active: new Date(t0).toISOString(), _pres: 1, _t0: t0 });
+  });
+  return out.slice(0, 60);
+}
+function presRefresh(resetDuel) {
+  if (!user) return;
+  const mine = [];
+  if (inRoom && (running || base > 0)) mine.push({ user_id: user.id, username: presName(), is_studying: running && pState === 'study', live_seconds: base, current_subject: packSubject(), last_active: new Date().toISOString() });
+  roomRows = evMix(mine.concat(presRows())); roomAt = Date.now();
   // people in today's duel are always shown by name (use the duel's names if their own row still says Anonymous)
   try { const tk = todayK(); roomRows.forEach(m => { if (m.username !== 'Anonymous Member') return; const d = (DU || []).find(x => x.status === 'accepted' && x.duel_date === tk && !isDuelFinished(x) && (x.challenger_id === m.user_id || x.opponent_id === m.user_id)); if (d) m.username = d.challenger_id === m.user_id ? d.challenger_name : d.opponent_name; }); } catch (e) {}
+  if (resetDuel) duSig = '';
   renderRoom();
+}
+function presStart() {
+  if (presCh || !user) return;
+  let ch;
+  try { ch = sb.channel('eduvex-room-v1', { config: { presence: { key: user.id } } }); } catch (e) { console.error('presence', e); return; }
+  presCh = ch; presStatus = '';
+  ch.on('presence', { event: 'sync' }, () => { if (presCh === ch) presRefresh(true); })
+    .subscribe(status => {
+      if (presCh !== ch) return;
+      presStatus = status;
+      if (status === 'SUBSCRIBED') { presTracked = ''; syncRoom(); }   // (re)connected: announce myself again
+    });
+}
+function presStop() {
+  const ch = presCh; if (!ch) return;
+  presCh = null; presStatus = ''; presTracked = '';
+  try { ch.untrack(); } catch (e) {}
+  try { sb.removeChannel(ch); } catch (e) {}
+}
+async function syncRoom(auto) {
+  if (!user || !navigator.onLine) return;
+  const wantTrack = inRoom && (running || base > 0);
+  const wantConn = ROOM_ON() && (wantTrack || focusActive || !$('roomTab').classList.contains('hidden'));   // connect only while studying or while the room is on screen
+  if (!wantConn) { presStop(); presRefresh(); return; }
+  if (!presCh) presStart();
+  const presUp = !!presCh && (!presCh.state || presCh.state === 'joined');
+  if (presCh && presStatus === 'SUBSCRIBED' && !presUp) presTracked = '';   // connection dropped (phone locked, network lost): announce myself again when it is back
+  if (presCh && presStatus === 'SUBSCRIBED' && presUp) {
+    if (wantTrack) {
+      const p = presPayload(), sig = presSig(p);
+      if (sig !== presTracked || (PRES_REFRESH_MS && p.st && Date.now() - presTrackAt >= PRES_REFRESH_MS)) {
+        presTracked = sig; presTrackAt = Date.now();
+        try { await presCh.track(p); } catch (e) { console.error('presence track', e); presTracked = ''; }
+      }
+    } else if (presTracked) {
+      presTracked = '';
+      try { await presCh.untrack(); } catch (e) {}
+    }
+  }
+  presRefresh();
 }
 const hms = s => { s = Math.max(0, Math.floor(s)); const p = n => String(n).padStart(2, '0'); return `${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`; };
 function renderRoom() {
   if (!user) return;
-  const el = Math.max(0, Math.min(10, (Date.now() - roomAt) / 1000));
-  const secs = m => { if (String(m.user_id).startsWith('bot-')) return m.live_seconds; if (m.user_id === user.id && (running || base > 0)) return base; const age = m.last_active ? (Date.now() - new Date(m.last_active).getTime()) / 1000 : 0; return (m.live_seconds || 0) + (m.is_studying ? (age > 20 ? Math.min(age, ROOM_STALE_STUDY / 1000) : el) : 0); };
+  const NOW = Date.now(), el = Math.max(0, Math.min(10, (NOW - roomAt) / 1000));
+  const secs = m => { if (String(m.user_id).startsWith('bot-')) return m.live_seconds; if (m.user_id === user.id && (running || base > 0)) return base; if (m._pres) return presSecs(m, NOW); const age = m.last_active ? (Date.now() - new Date(m.last_active).getTime()) / 1000 : 0; return (m.live_seconds || 0) + (m.is_studying ? (age > 20 ? Math.min(age, ROOM_STALE_STUDY / 1000) : el) : 0); };
   const ds = duelIds();
   roomRows = evMix(roomRows);
   const allRows = roomRows;
@@ -3144,7 +3305,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.addEventListener('offline', status);
   window.addEventListener('pageshow', () => autoSaveForgotten()); window.addEventListener('focus', () => autoSaveForgotten());
   ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, presenceTouch, { passive: true }));
-  document.addEventListener('visibilitychange', async () => { if (document.hidden) { if (inRoom) syncRoom(); duelsPush(); return; } if (!document.hidden) { await freshAuth(); if (running) tick(); if (inRoom) syncRoom(); duelsPush(); autoSaveForgotten(); checkUpdate(false); if (focusActive) wakeOn(); } });
+  document.addEventListener('visibilitychange', async () => { if (document.hidden) { if (inRoom) syncRoom(); duelsPush(true); return; } if (!document.hidden) { await freshAuth(); if (running) tick(); if (inRoom) syncRoom(); duelsPush(); autoSaveForgotten(); checkUpdate(false); if (focusActive) wakeOn(); } });
   window.addEventListener('storage', e => { if ((e.key === 'ev_timer_done' || e.key === 'ev_timer_finished_at') && runId && (e.newValue === runId || isStale(runId))) abandon(); });
   checkUpdate(true);
   let session = null, slow = false;
@@ -3164,9 +3325,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 </script>
 <script src="eduvex-polish.js?v=4"></script>
-<script src="eduvex-library.js?v=10"></script>
+<script src="eduvex-library.js?v=11"></script>
 <script src="eduvex-hall.js?v=21"></script>
-<script src="eduvex-adhd.js?v=12"></script>
+<script src="eduvex-adhd.js?v=14"></script>
 
 
 
