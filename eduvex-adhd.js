@@ -42,13 +42,15 @@
         </div>
       </div>
 
-      <div id="adTips" class="relative rounded-xl bg-violet-950/40 border border-violet-700/40 p-2.5 pr-7 text-[11px] leading-relaxed text-slate-300 space-y-1">
-        <button id="adTipsX" type="button" class="absolute top-1.5 right-2 text-slate-400 hover:text-white" title="Hide guide"><i class="fa-solid fa-xmark"></i></button>
-        <div class="font-semibold text-violet-300">Quick guide</div>
-        <div><b>ADHD Control ON/OFF</b>: the camera opens with your timer and watches for your phone and for leaving your seat. OFF = normal timer.</div>
-        <div><b>PiP</b>: a small floating camera window that stays over other apps (Safari and computers; Apple blocks it in iPhone/iPad Home Screen apps).</div>
-        <div><b>Floating box</b> (bottom right): <b>📷</b> opens/closes only the camera, <b>Pause/Resume</b> controls the timer, the menu changes the subject.</div>
-        <div><b>Settings &amp; tools</b> below: Easy / Normal / Strict, limits, eye-break reminder, log, help tools.</div>
+      <div id="adTips" class="relative rounded-xl bg-violet-950/40 border border-violet-700/40 p-3 pr-8 space-y-2">
+        <button id="adTipsX" type="button" class="absolute top-2 right-2 text-slate-400 hover:text-white" title="Hide tour"><i class="fa-solid fa-xmark"></i></button>
+        <div class="text-[10px] text-violet-300/80 font-semibold tracking-wide uppercase">Quick tour · <span id="adTourN">1/8</span></div>
+        <div id="adTourBody" class="min-h-[96px] space-y-1"></div>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button id="adTourPrev" type="button" class="btn bg-slate-800 hover:bg-slate-700 !py-1 !px-3 text-xs">Back</button>
+          <div id="adTourDots" class="flex items-center gap-1"></div>
+          <button id="adTourNext" type="button" class="btn bg-violet-600 hover:bg-violet-500 !py-1 !px-3 text-xs">Next</button>
+        </div>
       </div>
 
       <div class="flex flex-wrap gap-2">
@@ -65,26 +67,28 @@
           <div id="adPomoInfo" class="text-[11px] text-slate-400">Active: Focus</div>
 
           <div><label class="lbl">Strictness</label>
-            <select id="adPreset" class="inp"><option value="easy">Easy (relaxed)</option><option value="normal">Normal</option><option value="strict">Strict (catches fast)</option><option value="custom">Custom</option></select></div>
+            <select id="adPreset" class="inp"><option value="easy">Easy (relaxed)</option><option value="normal">Normal</option><option value="strict">Strict (catches fast)</option><option value="custom">Custom</option></select><div class="text-[11px] text-slate-400 leading-snug mt-0.5">How fast it reacts. Easy = forgiving, Strict = pauses quickly.</div><div dir="rtl" class="text-[10px] text-slate-500 leading-5 text-right">سختگیری: «Easy» ملایم است، «Strict» سریع پاز می‌کند.</div></div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div><label class="lbl">Phone (s)</label><input id="adPhone" type="number" min="1" class="inp"></div>
             <div><label class="lbl">Away (s)</label><input id="adAway" type="number" min="5" class="inp"></div>
             <div><label class="lbl">Turn L/R (s)</label><input id="adSide" type="number" min="5" class="inp"></div>
             <div><label class="lbl">Auto-resume (s)</label><input id="adAutoRes" type="number" min="5" class="inp"></div>
           </div>
+          <div><div class="text-[11px] text-slate-400 leading-snug mt-0.5">Seconds before it pauses: <b>Phone</b> = phone seen · <b>Away</b> = you left the seat · <b>Turn L/R</b> = looking sideways · <b>Auto-resume</b> = how long it may restart by itself (after that, tap Resume).</div><div dir="rtl" class="text-[10px] text-slate-500 leading-5 text-right">ثانیه‌ها: «Phone» دیدن گوشی، «Away» ترک صندلی، «Turn» نگاه به کنار، «Auto-resume» مدتی که خودش دوباره شروع می‌کند (بعدش باید خودتان Resume بزنید).</div></div>
 
           <div class="space-y-1.5 text-xs text-slate-300">
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="adLiteMode"> Lite / Battery Saver (640x480, slower checks)</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="adAllowDown"> Allow looking down (book / iPad)</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="adDrowsyCheck"> Remind if drowsy / head drops motionless</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="adEyeBreak"> Eye-break reminder every 20 min of studying</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="adHide"> Pause when leaving browser / app</label>
+            <div><label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="adLiteMode"> Lite / Battery Saver (640x480, slower checks)</label><div class="text-[11px] text-slate-400 leading-snug mt-0.5 pl-6">Saves battery and works on weak phones.</div><div dir="rtl" class="text-[10px] text-slate-500 leading-5 text-right pr-0">کم‌مصرف: باتری کمتر، برای گوشی‌های ضعیف.</div></div>
+            <div><label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="adAllowDown"> Allow looking down (book / iPad)</label><div class="text-[11px] text-slate-400 leading-snug mt-0.5 pl-6">Looking down is OK (reading a book).</div><div dir="rtl" class="text-[10px] text-slate-500 leading-5 text-right pr-0">نگاه به پایین (کتاب/آیپد) مشکلی ندارد.</div></div>
+            <div><label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="adDrowsyCheck"> Remind if drowsy / head drops motionless</label><div class="text-[11px] text-slate-400 leading-snug mt-0.5 pl-6">Beeps if your head drops and stays still.</div><div dir="rtl" class="text-[10px] text-slate-500 leading-5 text-right pr-0">اگر سرتان افتاد و بی‌حرکت ماند هشدار می‌دهد.</div></div>
+            <div><label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="adEyeBreak"> Eye-break reminder every 20 min of studying</label><div class="text-[11px] text-slate-400 leading-snug mt-0.5 pl-6">Every 20 min: look far away for 20 s.</div><div dir="rtl" class="text-[10px] text-slate-500 leading-5 text-right pr-0">هر ۲۰ دقیقه: ۲۰ ثانیه به دور نگاه کنید.</div></div>
+            <div><label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="adHide"> Pause when leaving browser / app</label><div class="text-[11px] text-slate-400 leading-snug mt-0.5 pl-6">Pauses if you switch to another app.</div><div dir="rtl" class="text-[10px] text-slate-500 leading-5 text-right pr-0">با رفتن به برنامه دیگر، تایمر پاز می‌شود.</div></div>
           </div>
 
           <div class="flex flex-wrap gap-2">
             <button id="adDiagBtn" type="button" class="btn bg-slate-800 hover:bg-slate-700 text-xs flex-1"><i class="fa-solid fa-stethoscope mr-1"></i> Camera self-test</button>
-            <button id="adTipsShow" type="button" class="btn bg-slate-800 hover:bg-slate-700 text-xs flex-1">Show quick guide</button>
+            <button id="adTipsShow" type="button" class="btn bg-slate-800 hover:bg-slate-700 text-xs flex-1">Show quick tour</button>
           </div>
+          <div><div class="text-[11px] text-slate-400 leading-snug mt-0.5"><b>Camera self-test</b>: if your camera does not work, tap it and send me a screenshot of the list.</div><div dir="rtl" class="text-[10px] text-slate-500 leading-5 text-right">«Camera self-test»: اگر دوربین کار نکرد روی آن بزنید و عکس صفحه را برایم بفرستید.</div></div>
           <pre id="adDiag" class="hidden whitespace-pre-wrap break-words text-[11px] leading-relaxed text-slate-200 bg-slate-950 border border-slate-800 rounded-lg p-2.5"></pre>
 
           <div id="adLog" class="space-y-1.5 text-[11px] text-slate-400 max-h-40 overflow-y-auto border-t border-slate-800/80 pt-2"></div>
@@ -438,6 +442,18 @@
     });
   }
 
+  // hand resting on the chin / cheek: the box covers a hand that is right next to the mouth
+  function handAtFace(box, lm) {
+    const a = lm && lm[9], b = lm && lm[10];
+    if (!a || !b) return false;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    return [15, 16, 17, 18, 19, 20, 21, 22].some(i => {
+      const p = lm[i];
+      return p && p.visibility > 0.3 && Math.hypot(p.x - mx, p.y - my) < 0.2
+        && p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h;
+    });
+  }
+
   function detectPhoneSmart(now, landmarks) {
     const vw = video.videoWidth, vh = video.videoHeight;
     if (!(vw > 0 && vh > 0)) return false;
@@ -466,6 +482,7 @@
         w: bb.width / f.iw * f.aw / vw, h: bb.height / f.ih * f.ah / vh
       };
       if (s < 0.70 && looksLikeHand(box, ratio, landmarks)) continue;
+      if (s < 0.65 && handAtFace(box, landmarks)) continue;
       const l = s >= 0.70 ? 3 : s >= 0.50 ? 2 : (s >= 0.36 && ratio >= 1.4 && ratio <= 2.8) ? 1 : 0;
       level = Math.max(level, l);
     }
@@ -520,12 +537,33 @@
   const needed = () => camMode === 'on' || (typeof running !== 'undefined' && running)
     || !!autoPausedAt || !!starting || !el('adhdTab').classList.contains('hidden') || pipOn();
 
+  // after a system popup (low battery, call) iOS can leave the video paused or frozen
+  let mutedAt = 0, frameT = -1, frameAt = 0;
+  function wakeVideo() {
+    if (!stream) return;
+    [video, pipVideo].forEach(v => { if (v.paused && v.srcObject) v.play().catch(() => {}); });
+  }
+  function cameraStuck() {
+    const t = performance.now(), muted = stream.getVideoTracks().some(x => x.muted);
+    if (muted) { mutedAt ||= t; wakeVideo(); return t - mutedAt > 5000; }
+    mutedAt = 0;
+    if (video.paused) wakeVideo();
+    if (video.currentTime !== frameT || t - frameAt > 20000) { frameT = video.currentTime; frameAt = t; return false; }
+    return t - frameAt > 5000;
+  }
+  ['focus', 'pageshow', 'pointerdown'].forEach(ev => window.addEventListener(ev, () => { wakeVideo(); frameAt = performance.now(); }));
+
   function processFrame() {
     if (!on) return;
     if (!running && base === 0) autoPausedAt = 0;
     if (camMode === 'off') { if (stream) stopCam(); say('Camera off — the timer still works'); return; }
 
     if (!needed()) { if (stream) { stopCam(); say('Ready'); } return; }
+
+    if (stream && !starting && !document.hidden && stream.getVideoTracks().every(x => x.readyState === 'live')) {
+      if (cameraStuck()) { mutedAt = 0; frameT = -1; logLine('camera froze: restarting'); startCam(); return; }
+      if (!live()) { say('Camera interrupted…'); return; }
+    }
 
     if (!live()) {
       if (starting || document.hidden) return;
@@ -701,10 +739,38 @@
     }
   };
 
+  // ---- quick tour (UI only; can be hidden and shown again from Settings) ----
+  const TOUR = [
+    ['What is ADHD Control?', 'An optional camera helper. It watches for your phone and for leaving your seat. Your timer works perfectly without it.', 'یک کمک‌ابزار اختیاری با دوربین؛ گوشی و ترک صندلی را می‌بیند. تایمر بدون آن هم کامل کار می‌کند.'],
+    ['It is NOT required', 'Skip it any time. Turn it off and everything is a normal stopwatch.', 'اجباری نیست؛ هر وقت خواستید خاموشش کنید، تایمر عادی می‌ماند.'],
+    ['Turn it on', 'Tap the big button, allow the camera, then start your timer. The camera opens with the timer. Pictures are processed on your device only, nothing is uploaded.', 'دکمه بزرگ را بزنید، اجازه دوربین بدهید و تایمر را شروع کنید. تصویر فقط روی گوشی خودتان پردازش می‌شود و جایی ارسال نمی‌شود.'],
+    ['Floating box (bottom right)', '📷 opens/closes only the camera · Pause/Resume controls the timer · the menu changes the subject.', 'جعبه پایین سمت راست: 📷 فقط دوربین، Pause/Resume تایمر، و منو برای تغییر درس.'],
+    ['Sound & vibration', 'It beeps shortly before a pause and when it pauses. Mind the volume in a library or class!', 'قبل از پاز و هنگام پاز صدا می‌دهد؛ در کتابخانه یا کلاس حواستان به صدا باشد!'],
+    ['Phone too often = manual resume', 'If you pick up your phone many times, the timer pauses and will NOT restart by itself. Put the phone away and tap Resume yourself.', 'اگر زیاد گوشی را بردارید، تایمر پاز می‌شود و خودش شروع نمی‌شود؛ گوشی را کنار بگذارید و خودتان Resume بزنید.'],
+    ['Do not fully close the app', 'If the small PiP picture does not appear, keep the app open (do not swipe it away), use Picture-in-Picture, or place another device in front of you.', 'اپ را کامل نبندید. اگر PiP بالا نیامد، اپ را باز نگه دارید، حالت Picture-in-Picture را بزنید یا یک دستگاه دیگر جلوی خودتان بگذارید.'],
+    ['Works offline · camera problem?', 'The timer always works offline, and the detector too once it has loaded on this device. Camera not working? Open Settings and run “Camera self-test”.', 'تایمر آفلاین هم کار می‌کند و تشخیص‌دهنده هم بعد از یک‌بار بارگذاری. دوربین کار نکرد؟ از تنظیمات «Camera self-test» را بزنید.']
+  ];
+  let tourI = 0;
+  function tourPaint() {
+    const t = TOUR[tourI], body = el('adTourBody'); if (!body) return;
+    body.textContent = '';
+    const h = document.createElement('div'); h.className = 'text-sm font-bold text-violet-200'; h.textContent = t[0];
+    const e = document.createElement('div'); e.className = 'text-xs text-slate-200 leading-relaxed'; e.textContent = t[1];
+    const f = document.createElement('div'); f.dir = 'rtl'; f.className = 'text-[10px] text-slate-400 leading-5 text-right'; f.textContent = t[2];
+    body.append(h, e, f);
+    el('adTourN').textContent = (tourI + 1) + '/' + TOUR.length;
+    el('adTourDots').innerHTML = TOUR.map((_, i) => '<span style="width:6px;height:6px;border-radius:9999px;background:' + (i === tourI ? '#a78bfa' : '#475569') + '"></span>').join('');
+    el('adTourPrev').style.visibility = tourI ? 'visible' : 'hidden';
+    el('adTourNext').textContent = tourI === TOUR.length - 1 ? 'Done' : 'Next';
+  }
+  el('adTourPrev').onclick = () => { if (tourI > 0) { tourI--; tourPaint(); } };
+  el('adTourNext').onclick = () => { if (tourI < TOUR.length - 1) { tourI++; tourPaint(); } else { set('tips', '0'); tipsApply(); } };
+  tourPaint();
+
   // ---- quick guide (can be hidden, and shown again from Settings) ----
   const tipsApply = () => { el('adTips').style.display = get('tips', '1') === '1' ? '' : 'none'; };
   el('adTipsX').onclick = () => { set('tips', '0'); tipsApply(); };
-  el('adTipsShow').onclick = () => { set('tips', '1'); tipsApply(); };
+  el('adTipsShow').onclick = () => { set('tips', '1'); tourI = 0; tourPaint(); tipsApply(); };
   tipsApply();
 
   // Self-test: tells exactly what blocks the camera / detector (run it inside the Home Screen web app)
@@ -782,6 +848,8 @@
   // Leaving the page: optional pause + a built-in test that tells you if detection really ran while you were away
   document.addEventListener('visibilitychange', () => {
     if (!on) return;
+    frameAt = performance.now(); mutedAt = 0;
+    if (!document.hidden) wakeVideo();
     if (document.hidden) {
       hiddenAt = Date.now(); bgRuns = 0; hadCamOnHide = !!stream;
       if (hideEl.checked && running && !pipOn()) pause('left app', true);
