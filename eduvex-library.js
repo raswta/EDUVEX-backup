@@ -4,7 +4,7 @@
   // Self-contained constants (do not depend on index.html having them)
   const STUDY_STALE = (3 * 3600 + 10 * 60) * 1000;
   const ROOM_STALE_MS = 180000;
-  const origSync = window.syncRoom, origRender = window.renderRoom;
+  const origRender = window.renderRoom;
 
   // ---------- styles ----------
   const st = document.createElement('style');
@@ -63,42 +63,14 @@
     return '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + stars + desk + body + '</svg>';
   }
 
-  // ---------- sync: studying members stay visible while the app is closed ----------
-  const sync2 = async function () {
-    if (!user || !navigator.onLine) return;
-    if (typeof LIVE_OFF !== 'undefined' && LIVE_OFF) {   // Supabase saver: no upsert / no select, only bots + my own row on this device
-      roomRows = typeof evMix === 'function' ? evMix([]) : [];
-      withMe(); roomAt = Date.now(); renderRoom();
-      return;
-    }
-    if (inRoom) {
-      const { error } = await sb.from('room_members').upsert({
-        user_id: user.id,
-        username: $('anon').checked ? 'Anonymous Member' : user.email.split('@')[0],
-        is_studying: running && pState === 'study',
-        live_seconds: base,
-        current_subject: packSubject(),
-        last_active: new Date().toISOString()
-      }, { onConflict: 'user_id' });
-      if (error) { console.error('room', error); if (!window._roomWarned) { window._roomWarned = 1; alert('Could not join the study room: ' + error.message); } }
-    }
-    const { data, error: selErr } = await sb.from('room_members').select('*');
-    window._rd = { raw: (data || []).length, err: selErr ? selErr.message : '' };
-    roomRows = (data || []).filter(m => !m.last_active || Date.now() - new Date(m.last_active) < (m.is_studying ? STUDY_STALE : ROOM_STALE_MS));
-    if (typeof evMix === 'function') roomRows = evMix(roomRows);   // study companions (bots)
-    withMe();
-    roomAt = Date.now();
-    renderRoom();
-  };
+  // ---------- sync ----------
+  // The study room now runs on Realtime Presence inside index.html (no polling, no room_members requests).
+  // This file therefore does NOT replace window.syncRoom any more - it only draws the Library view.
   function withMe() {
     if (!user || !(running || base > 0) || roomRows.some(m => m.user_id === user.id)) return;
     roomRows.push({ user_id: user.id, username: $('anon').checked ? 'Anonymous Member' : user.email.split('@')[0],
       is_studying: running && pState === 'study', live_seconds: base, current_subject: packSubject(), last_active: new Date().toISOString() });
   }
-  window.syncRoom = async function () {
-    try { await sync2(); }
-    catch (e) { console.error('library sync', e); try { await origSync(); } catch (e2) {} }
-  };
 
   // ---------- render ----------
   const render2 = function () {
@@ -108,6 +80,7 @@
     const secs = m => {
       if (String(m.user_id).startsWith('bot-')) return m.live_seconds || 0;
       if (m.user_id === user.id && (running || base > 0)) return base;
+      if (m._pres && typeof presSecs === 'function') return presSecs(m, Date.now());   // Presence rows: all clocks step on the same second
       const age = m.last_active ? (Date.now() - new Date(m.last_active).getTime()) / 1000 : 0;
       return (m.live_seconds || 0) + (m.is_studying ? (age > 20 ? Math.min(age, STUDY_STALE / 1000) : el) : 0);
     };
@@ -119,7 +92,7 @@
     const rowH = m => {
       const { sub, cls } = unpackSubject(m.current_subject);
       return `<div class="row"><div><i class="fa-solid fa-user-graduate text-blue-400 mr-1"></i> <b>${esc(m.username)}</b>${m.user_id === user.id ? ' (You)' : ''}${duBadge(m.user_id)}${sub ? `<span class="block text-[10px] text-slate-400">${esc(sub)}</span>` : ''}</div>
-      <div class="text-right"><div class="font-mono text-sm">${hms(secs(m))}</div>
+      <div class="text-right"><div class="font-mono text-sm" data-rt="${esc(m.user_id)}">${hms(secs(m))}</div>
       <div class="text-[10px]"><span class="px-1.5 py-0.5 rounded ${m.is_studying ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-800 text-slate-400'}">${m.is_studying ? 'Studying' : 'Resting'}</span>${cls ? ` <span class="text-emerald-400 font-mono">${esc(cls)}</span>` : ''}</div></div></div>`;
     };
     const libH = m => {
@@ -127,7 +100,7 @@
       const tier = !on ? 0 : s >= 36000 ? 3 : s >= 21600 ? 2 : s >= 10800 ? 1 : 0, duel = ds.has(m.user_id);
       return `<div class="lib-cell ${on ? (duel ? 'lib-duel' : 'lib-on') : 'lib-off'} ${tier >= 2 ? 'lib-hot' : ''} ${me ? 'me' : ''}">${deskSVG(on, tier)}
         <span class="lib-name ${on ? 'text-slate-100' : 'text-slate-400'}">${di ? (di.lead ? '🎖️' : '') + '⚔️ ' : ''}${esc(m.username)}${me ? ' (You)' : ''}</span>
-        <span class="lib-time ${on ? 'text-slate-100' : 'text-slate-500'}">${hms(s)}</span>
+        <span data-rt="${esc(m.user_id)}" class="lib-time ${on ? 'text-slate-100' : 'text-slate-500'}">${hms(s)}</span>
         ${sub ? `<span class="lib-sub">${esc(sub)}</span>` : ''}
         <span class="lib-pill"><span>${on ? (duel ? 'Duel' : 'Studying') : 'Resting'}</span></span></div>`;
     };
