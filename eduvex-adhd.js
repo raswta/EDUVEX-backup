@@ -427,36 +427,58 @@
     return { motion, dark: sum / (cur.length / 4) < 12 }; // very dark = lens covered
   }
 
+  // A squarish "phone" sitting right on a hand is almost always a fist / palm
+  function looksLikeHand(box, ratio, lm) {
+    if (!lm || ratio >= 1.4) return false;
+    return [[15, 17, 19, 21], [16, 18, 20, 22]].some(ids => {
+      const pts = ids.map(i => lm[i]).filter(p => p && p.visibility > 0.3);
+      if (!pts.length) return false;
+      const x = pts.reduce((t, p) => t + p.x, 0) / pts.length, y = pts.reduce((t, p) => t + p.y, 0) / pts.length;
+      return x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
+    });
+  }
+
   function detectPhoneSmart(now, landmarks) {
-    const fullDet = models.phone.detectForVideo(video, nextTs(now))?.detections || [];
-    let cropDet = [];
     const vw = video.videoWidth, vh = video.videoHeight;
-    if (!isLite() && vw > 0 && vh > 0) {
+    if (!(vw > 0 && vh > 0)) return false;
+    // each detection keeps the area it was found in, so its box can be mapped back to the full frame
+    const found = (models.phone.detectForVideo(video, nextTs(now))?.detections || [])
+      .map(d => ({ d, ox: 0, oy: 0, aw: vw, ah: vh, iw: vw, ih: vh }));
+    if (!isLite()) {
       // second pass on the lower part of the frame, zoomed in (phones in hands / on the desk are small)
       const sx = vw * 0.08, sy = vh * 0.28, sw = vw * 0.84, sh = vh * 0.72;
       const cw = 512, ch = Math.round(cw * sh / sw);
       if (cropCanvas.width !== cw || cropCanvas.height !== ch) { cropCanvas.width = cw; cropCanvas.height = ch; }
       cropCtx.drawImage(video, sx, sy, sw, sh, 0, 0, cw, ch);
-      cropDet = models.phone.detectForVideo(cropCanvas, nextTs(now))?.detections || [];
+      (models.phone.detectForVideo(cropCanvas, nextTs(now))?.detections || [])
+        .forEach(d => found.push({ d, ox: sx, oy: sy, aw: sw, ah: sh, iw: cw, ih: ch }));
     }
-    const lw = landmarks?.[15], rw = landmarks?.[16];
-    const handActive = (lw && lw.visibility > 0.35 && lw.y < 0.92) || (rw && rw.visibility > 0.35 && rw.y < 0.92);
-    let best = 0;
-    for (const d of [...fullDet, ...cropDet]) {
-      const s = d.categories?.[0]?.score ?? 0, bb = d.boundingBox;
-      let b = s;
-      if (bb && bb.width > 0 && bb.height > 0) {
-        const ratio = Math.max(bb.width, bb.height) / Math.min(bb.width, bb.height);
-        if (ratio >= 1.35 && ratio <= 2.6) b += 0.05; // phone-like shape
-      }
-      if (handActive && s >= 0.18) b += 0.04;           // a hand is up near the frame
-      if (b > best) best = b;
+
+    // level: 0 = nothing, 1 = weak (must be phone-shaped), 2 = good, 3 = certain
+    let best = 0, level = 0;
+    for (const f of found) {
+      const s = f.d.categories?.[0]?.score ?? 0, bb = f.d.boundingBox;
+      if (!bb || !(bb.width > 0 && bb.height > 0)) continue;
+      best = Math.max(best, s);
+      const ratio = Math.max(bb.width, bb.height) / Math.min(bb.width, bb.height);
+      const box = {
+        x: (f.ox + bb.originX / f.iw * f.aw) / vw, y: (f.oy + bb.originY / f.ih * f.ah) / vh,
+        w: bb.width / f.iw * f.aw / vw, h: bb.height / f.ih * f.ah / vh
+      };
+      if (s < 0.70 && looksLikeHand(box, ratio, landmarks)) continue;
+      const l = s >= 0.70 ? 3 : s >= 0.50 ? 2 : (s >= 0.36 && ratio >= 1.4 && ratio <= 2.8) ? 1 : 0;
+      level = Math.max(level, l);
     }
     lastBest = best;
-    if (best >= 0.34) { phoneHits = Math.max(phoneHits + 1, 2); return true; }
-    if (best >= 0.22) { phoneHits += 1; return phoneHits >= 2; }
-    phoneHits = Math.max(0, phoneHits - 1);
-    return false;
+
+    // decide from the last 5 checks, not from a single frame
+    const hist = detectPhoneSmart.hist || (detectPhoneSmart.hist = []);
+    if (!phoneHits) hist.length = 0;
+    hist.push(level);
+    if (hist.length > 5) hist.shift();
+    phoneHits = hist.filter(x => x > 0).length;
+    const good = hist.filter(x => x >= 2).length;
+    return level === 3 || (level > 0 && (good >= 2 || phoneHits >= 3));
   }
 
   function analyzePosture(lm, raw) {
@@ -524,7 +546,7 @@
     darkN = fr.dark ? darkN + 1 : 0;
     const covered = darkN >= 3;
     // skip heavy work when nothing moves, but ALWAYS look at least every 2 s (so an empty chair is still noticed)
-    const busy = phoneSince || awaySince || sideSince || autoPausedAt;
+    const busy = phoneSince || phoneHits || awaySince || sideSince || autoPausedAt;
     if (!fr.motion && !busy && raw - lastFull < 2000) return;
     lastFull = raw;
 
