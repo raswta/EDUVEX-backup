@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261223-8">
+<meta name="build" content="20261224-11">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -183,6 +183,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     <button class="tab-btn" data-t="roomTab" onclick="tab('roomTab')"><span class="flex items-center gap-1.5">Study Room <span class="flex h-2 w-2 relative"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span></span></button>
     <button class="tab-btn" data-t="chartsTab" onclick="tab('chartsTab')">Charts &amp; Grades</button>
     <button class="tab-btn" data-t="todoTab" onclick="tab('todoTab')">To-Do</button>
+    <button class="tab-btn" data-t="reportTab" onclick="tab('reportTab')">Report</button>
     <button class="tab-btn" data-t="moreTab" onclick="tab('moreTab')">More</button>
   </div>
 
@@ -194,6 +195,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
           <h3 class="text-sm font-semibold text-slate-400"><i class="fa-solid fa-stopwatch text-blue-500 mr-1"></i> General Study Timer</h3>
           <label class="flex items-center gap-1.5 text-xs cursor-pointer"><input type="checkbox" id="pomoOn" onchange="togglePomo()"> Pomodoro</label>
         </div>
+        <div id="evQuote" class="mb-3 -mt-1 hidden"><div id="evQuoteEn" class="text-[11px] text-slate-500 leading-snug"></div><div id="evQuoteFa" dir="rtl" class="text-[10px] text-slate-600 leading-5 text-right"></div></div>
         <div id="pomoSet" class="hidden grid grid-cols-2 gap-2 mb-3 text-xs">
           <div><label class="lbl">Study (min)</label><input id="pomoStudy" type="number" value="50" class="inp"></div>
           <div><label class="lbl">Rest (min)</label><input id="pomoRest" type="number" value="10" class="inp"></div>
@@ -287,15 +289,6 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
         یعنی شما می‌تونید توی استادی روم جوین بشید، اما نمی‌تونید افراد واقعی‌ای که دارن درس می‌خونن رو ببینید؛ فقط ربات‌هایی که این پایین در نظر گرفتم رو می‌بینید.<br>
         این قضیه تا پایان دسامبر هست. راه درست کردنش رو پیدا کردم، اما وقتش برام نمونده و فعلاً باید خاموش باشه.<br>
         ممنون از صبوریتون 🙏
-      </div>
-      <div id="liveOffTeaser" dir="rtl" class="text-sm leading-7 text-slate-100 rounded-xl p-4 text-right border border-fuchsia-500/40" style="background:linear-gradient(135deg,rgba(168,85,247,.16),rgba(59,130,246,.14))">
-        <div class="font-bold text-base text-fuchsia-300 mb-1">🎁 برای جبران، یک سورپرایز!</div>
-        تا فردا یا پس‌فردا یک آپدیت می‌دم که تا حالا مثلش رو ندیدید 🔥<br>
-        اگه جزو کسایی هستید که وقتی یکی نگاهشون می‌کنه بهتر درس می‌خونن، یا هی گوشی دستشون می‌گیرن، یا موقع تمرکز از سر جاشون بلند می‌شن، این آپدیت <b>خداست</b> 🙌<br>
-        <b>دوربینتون</b> رو روشن می‌کنه (بدون مصرف اضافه‌ی باتری و کاملاً آفلاین) و شما رو مثل یک <b>مامان آسیایی</b> می‌شونه پای درس 😎📚<br>
-        هر وقت دست از پا خطا کردید، توی کوتاه‌ترین زمان ممکن تشخیص می‌ده، <b>تایمر رو پاز می‌کنه</b> و بهتون اخطار می‌ده ⚠️<br>
-        خلاصه... مثلش رو ندیدید! ✨<br>
-        <span class="text-slate-300">و تا ژانویه که دوباره استادی روم رو فعال می‌کنم، کارکردش رو کاملاً تغییر می‌دم تا دیگه به هیچ مشکلی برنخوریم.</span>
       </div>
       <div class="flex flex-wrap items-center justify-center gap-4 text-xs">
         <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="anon" checked onchange="saveRoomPrefs()"> Anonymous Name</label>
@@ -392,19 +385,28 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
   </div>
 
   <!-- MORE -->
-  <div id="moreTab" class="tab hidden space-y-6">
+  <div id="reportTab" class="tab hidden space-y-4">
     <div class="card space-y-4">
-      <h3 class="text-sm font-semibold text-slate-400"><i class="fa-solid fa-file-pdf text-red-400 mr-1"></i> Download summary (PDF)</h3>
+      <h3 class="text-sm font-semibold text-slate-400"><i class="fa-solid fa-chart-pie text-blue-400 mr-1"></i> Choose a report</h3>
       <div class="grid grid-cols-2 gap-3">
         <div><label class="lbl">Summary type</label>
-          <select id="repKind" onchange="fillPeriods()" class="inp"><option value="daily">Daily</option><option value="weekly" selected>Weekly</option><option value="monthly">Monthly</option><option value="range">Certain period</option></select></div>
-        <div id="repPerBox"><label class="lbl">Period</label><select id="repPeriod" class="inp"></select></div>
+          <select id="repKind" onchange="fillPeriods();openReport()" class="inp"><option value="daily" selected>Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="range">Certain period</option></select></div>
+        <div id="repPerBox"><label class="lbl">Period</label><select id="repPeriod" onchange="openReport()" class="inp"></select></div>
         <div id="repRangeBox" class="hidden col-span-2"><label class="lbl">From → To</label><div class="space-y-2"><div class="flex items-center gap-2"><span class="text-[11px] text-slate-400 w-9 shrink-0">From</span><div id="repFrom" class="grid grid-cols-3 gap-1.5 flex-1"></div></div><div class="flex items-center gap-2"><span class="text-[11px] text-slate-400 w-9 shrink-0">To</span><div id="repTo" class="grid grid-cols-3 gap-1.5 flex-1"></div></div></div></div>
       </div>
-      <label class="flex items-center gap-2 text-xs cursor-pointer"><input type="checkbox" id="repClasses" checked> Include classes in hours and charts</label>
-      <label id="repTodoBox" class="hidden flex items-center gap-2 text-xs cursor-pointer"><input type="checkbox" id="repTodo"> Include today's to-do list</label>
-      <button onclick="openReport()" class="btn bg-blue-600 hover:bg-blue-500"><i class="fa-solid fa-eye mr-1"></i> Preview summary</button>
+      <label class="flex items-center gap-2 text-xs cursor-pointer"><input type="checkbox" id="repClasses" checked onchange="openReport()"> Include classes in hours and charts</label>
+      <label id="repTodoBox" class="hidden flex items-center gap-2 text-xs cursor-pointer"><input type="checkbox" id="repTodo" onchange="openReport()"> Include today's to-do list</label>
+      <button onclick="openReport()" class="btn bg-blue-600 hover:bg-blue-500"><i class="fa-solid fa-rotate mr-1"></i> Update report</button>
     </div>
+    <div class="card space-y-3">
+      <div class="flex items-center justify-between gap-2"><h3 class="text-sm font-semibold text-slate-400"><i class="fa-solid fa-file-lines text-emerald-400 mr-1"></i> Your report</h3><span class="text-[10px] text-slate-500">Exactly what the PDF will contain</span></div>
+      <div id="repBox" class="overflow-auto rounded-xl bg-white mx-auto max-w-full"><div id="repSizer" style="overflow:hidden"><div id="rep" class="rep" style="transform-origin:0 0"></div></div></div>
+      <div class="flex gap-3 flex-wrap"><button id="repDl" onclick="downloadPdf()" class="btn bg-blue-600 hover:bg-blue-500 flex-1"><i class="fa-solid fa-download mr-1"></i> Download PDF</button>
+        <button id="repShare" onclick="sharePng()" class="btn bg-emerald-600 hover:bg-emerald-500 flex-1"><i class="fa-solid fa-share-nodes mr-1"></i> Share Photo</button></div>
+    </div>
+  </div>
+
+  <div id="moreTab" class="tab hidden space-y-6">
 
     <div class="rounded-2xl p-[1px] bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-500">
       <div class="rounded-2xl bg-slate-900 p-5 space-y-4 text-center">
@@ -548,12 +550,6 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
 <div id="pomoAlert" class="modal"><div class="card max-w-sm w-full text-center space-y-4"><div class="text-5xl text-amber-400 animate-bounce"><i class="fa-solid fa-bell"></i></div>
   <h3 id="pomoTitle" class="text-2xl font-bold"></h3><p id="pomoDesc" class="text-sm text-slate-300"></p>
   <button onclick="modal('pomoAlert',0)" class="btn bg-blue-600">Continue</button>
-</div></div>
-<div id="repModal" class="modal"><div class="w-full max-w-3xl max-h-[92vh] flex flex-col gap-3">
-  <div class="flex gap-3"><button id="repDl" onclick="downloadPdf()" class="btn bg-blue-600 hover:bg-blue-500"><i class="fa-solid fa-download mr-1"></i> Download PDF</button>
-    <button id="repShare" onclick="sharePng()" class="btn bg-emerald-600 hover:bg-emerald-500"><i class="fa-solid fa-share-nodes mr-1"></i> Share Photo</button>
-    <button onclick="modal('repModal',0)" class="btn bg-slate-800 hover:bg-slate-700">Close</button></div>
-  <div id="repBox" class="overflow-auto rounded-xl bg-white mx-auto max-w-full"><div id="repSizer" style="overflow:hidden"><div id="rep" class="rep" style="transform-origin:0 0"></div></div></div>
 </div></div>
 <div id="presence" class="modal"><div class="card max-w-sm w-full text-center space-y-4">
   <div class="text-amber-400 text-5xl"><i class="fa-solid fa-user-clock"></i></div>
@@ -750,6 +746,16 @@ function noticeApply(rem) {
   noticeDot();
   if (!noticeAuto && user && noticeUnseen().length) { noticeAuto = true; noticeOpen(); }   // unread news opens once when the app starts
 }
+// ---- daily one-liner under the timer title: picked by the study day, so it changes by itself at 3 AM (no server, no manual work) ----
+const EV_QUOTES = [["Big change starts with these extra 10 minutes.", "تغییر بزرگ از همین ۱۰ دقیقه اضافه‌تر شروع می‌شه."], ["Today's session is a brick. Keep stacking, and you build a future.", "جلسه امروز یه آجره. بچینش، آینده‌ات ساخته می‌شه."], ["The rank you want is paid for in hours. Start paying.", "رتبه‌ای که می‌خوای با ساعت خریده می‌شه. شروع کن پرداخت."], ["One focused hour today puts you ahead of who you were yesterday.", "یه ساعت تمرکز امروز، تو رو جلوتر از دیروزِ خودت می‌ذاره."], ["You are 25 minutes away from feeling proud of today.", "فقط ۲۵ دقیقه با حس غرور از امروز فاصله داری."], ["The hardest part is the first minute. You already know how it ends.", "سخت‌ترین قسمت دقیقه اوله. آخرش رو خودت می‌دونی."], ["Hours nobody sees become results everybody notices.", "ساعت‌هایی که کسی نمی‌بینه، نتیجه‌ای می‌شن که همه می‌بینن."], ["Your dream school does not know your name yet. Give it a reason to.", "دانشگاه رویاهات هنوز اسمت رو نمی‌دونه. یه دلیل بهش بده."], ["Open the book. Future you is already smiling.", "کتاب رو باز کن. خودِ آینده‌ات الان داره لبخند می‌زنه."], ["Every page you finish is one the others have not.", "هر صفحه‌ای که تموم می‌کنی، صفحه‌ایه که بقیه نخوندن."], ["You do not have to be great to start. You have to start to be great.", "لازم نیست عالی باشی تا شروع کنی. باید شروع کنی تا عالی بشی."], ["Imagine the day results come out. Now go earn that feeling.", "روزی که نتایج میاد رو تصور کن. حالا برو اون حس رو بخر."], ["Ten extra minutes a day is 60 extra hours a year. Take them.", "ده دقیقه اضافه در روز، سالی ۶۰ ساعت اضافه‌ست. بردارشون."], ["The version of you that you admire studies today.", "اون نسخه‌ای از خودت که تحسینش می‌کنی، امروز درس می‌خونه."], ["Focus is a superpower. This session is your training.", "تمرکز یه ابرقدرته. این جلسه تمرین توئه."], ["Nobody ever regretted a good study session.", "هیچ‌کس تا حالا از یه جلسه خوب درس خوندن پشیمون نشده."], ["Start with the subject you like least. The rest will feel easy.", "با درسی شروع کن که کمتر دوستش داری. بقیه راحت می‌شن."], ["You will never feel ready. Begin and ready arrives.", "هیچ‌وقت آماده نمی‌شی. شروع کن، آمادگی دنبالش میاد."], ["Your streak is a story. Write today's line.", "استریکت یه داستانه. خط امروزش رو بنویس."], ["The people you envy simply showed up more often. Show up.", "اونایی که بهشون حسودی می‌کنی فقط بیشتر حاضر شدن. تو هم حاضر شو."], ["Make future you say: thank God I did not quit that day.", "کاری کن آینده‌ات بگه: خوب شد اون روز ول نکردم."], ["Today you are building the version of you that wins.", "امروز داری نسخه برنده‌ی خودت رو می‌سازی."], ["A hard topic is just an easy topic you have not repeated yet.", "یه مبحث سخت فقط یه مبحث راحته که هنوز تکرارش نکردی."], ["Do it now, enjoy the evening guilt-free.", "الان بخون، عصرت رو بی‌عذاب وجدان لذت ببر."], ["You are closer than you think. Do not stop at the doorstep.", "از چیزی که فکر می‌کنی نزدیک‌تری. دم در متوقف نشو."], ["One more session. That is how legends are made, quietly.", "یه جلسه دیگه. افسانه‌ها همین‌طور و بی‌سروصدا ساخته می‌شن."], ["Your brain is a muscle. It grows when it hurts a little.", "مغزت یه عضله‌ست. وقتی یه کم اذیت می‌شه رشد می‌کنه."], ["In a month you will wish you had started today.", "یه ماه دیگه آرزو می‌کنی کاش از امروز شروع کرده بودی."], ["Beat yesterday's total. Even by one minute.", "مجموع دیروزت رو ببر. حتی با یک دقیقه."], ["Phone down, timer on. Watch what happens to your life.", "گوشی پایین، تایمر روشن. ببین زندگیت چی می‌شه."], ["Scrolling gives you nothing. This hour gives you everything you want.", "اسکرول چیزی بهت نمی‌ده. این یه ساعت هر چی می‌خوای رو بهت می‌ده."], ["Nobody is coming to save your grades. Good thing you are here.", "کسی نمیاد نمره‌هات رو نجات بده. خوبه که خودت اینجایی."], ["The gap between you and your goal is hours, not talent.", "فاصله تو و هدفت ساعته، نه استعداد."], ["Study like the rank you want is already yours.", "جوری بخون که انگار اون رتبه همین الان مال توئه."], ["Quit later. Right now, just one more page.", "ول کردن رو بذار بعد. الان فقط یه صفحه دیگه."], ["You said you wanted this. Prove it for 25 minutes.", "گفتی این رو می‌خوای. ۲۵ دقیقه ثابتش کن."], ["Some people will be sleeping through the hours you are using now.", "بعضی‌ها دارن ساعت‌هایی رو می‌خوابن که تو الان داری استفاده می‌کنی."], ["Tired is a feeling. Results are a fact. Pick one.", "خستگی یه حسه. نتیجه یه واقعیته. یکی رو انتخاب کن."], ["Your parents' hope, your own dream, one desk. Sit down.", "امید خانواده، رویای خودت، یه میز. بشین."], ["Small, boring, daily: that is the whole secret.", "کوچیک، کسل‌کننده، روزانه: کل راز همینه."], ["The exam hall will reward you for exactly the hours you put in.", "جلسه امتحان دقیقاً به اندازه ساعت‌هایی که گذاشتی بهت پاداش می‌ده."], ["Build the habit and you will not need motivation.", "عادت رو بساز، دیگه به انگیزه نیازی نداری."], ["A calm mind, a clear desk, one subject. Go.", "ذهن آروم، میز مرتب، یه درس. برو."], ["You have survived every hard day so far. Today is no different.", "تا حالا از همه روزهای سخت جون سالم به در بردی. امروز هم فرقی نداره."], ["Rest is part of the plan. Quitting is not.", "استراحت جزو برنامه‌ست. ول کردن نه."], ["Make today the day you stop saying \"someday\".", "امروز رو روزی کن که دیگه نگی «یه روز»."], ["Let the numbers on the timer do the talking.", "بذار عددهای تایمر به جات حرف بزنن."], ["Be the one who is still going when others stop.", "اون کسی باش که وقتی بقیه ایستادن، هنوز می‌ره."], ["Think of the relief on exam day. Study for it.", "به آسودگی روز امتحان فکر کن. برای اون بخون."], ["You are not studying for a grade. You are buying options for your life.", "برای نمره نمی‌خونی. داری برای زندگیت گزینه می‌خری."], ["This is your quiet advantage. Use it.", "این مزیت بی‌صدای توئه. ازش استفاده کن."], ["Every expert once sat where you sit now, confused and still going.", "هر متخصصی یه روز همین‌جا که تو نشستی، گیج ولی ادامه‌دهنده نشسته بود."], ["Win the next 25 minutes. That is the whole game.", "۲۵ دقیقه بعدی رو ببر. کل بازی همینه."], ["Your effort today is invisible. Your result will not be.", "تلاش امروزت دیده نمی‌شه. نتیجه‌اش می‌شه."], ["Do not wait for a perfect start. Start, and make it perfect.", "منتظر شروع بی‌نقص نباش. شروع کن و بی‌نقصش کن."], ["Another day, another chance to outwork your doubts.", "یه روز دیگه، یه فرصت دیگه برای شکست دادن شک‌هات."], ["Look how far a few weeks of consistency took you. Keep going.", "ببین چند هفته پیوستگی تا کجا آوردت. ادامه بده."], ["The future is built by whoever does the boring part.", "آینده رو کسی می‌سازه که قسمت کسل‌کننده رو انجام می‌ده."], ["You do not need a better day. You need a start button.", "روز بهتر نمی‌خوای. یه دکمه شروع می‌خوای."], ["Be so consistent that luck gets jealous.", "اونقدر مداوم باش که شانس حسودیش بشه."]];
+function quoteRender() {
+  const en = document.getElementById('evQuoteEn'), fa = document.getElementById('evQuoteFa'), box = document.getElementById('evQuote');
+  if (!en || !fa || !box) return;
+  const p = dayKey(new Date()).split('-').map(Number), n = Math.floor(Date.UTC(p[0], p[1] - 1, p[2]) / 864e5);
+  const q = EV_QUOTES[((n % EV_QUOTES.length) + EV_QUOTES.length) % EV_QUOTES.length];
+  en.textContent = q[0]; fa.textContent = q[1]; box.classList.remove('hidden');
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && user) { try { quoteRender(); } catch (e) {} } });
 function flagsApply() {
   const st = document.getElementById('evFlagStyle');
   if (st) st.textContent = DUEL_ON() ? '' : '#duelCard,#duelBar,#roomDuels{display:none!important}';
@@ -936,6 +942,7 @@ function tab(id) {
   if (id === 'testsTab') renderTests();
   if (id === 'todoTab') todoRender();
   if (id === 'moreTab') fillPeriods();
+  if (id === 'reportTab') { fillPeriods(); openReport(); }
   duSig = ''; duelsRender();
 }
 function status() {
@@ -1144,6 +1151,7 @@ async function logout() { await leaveRoom(); presStop(); await sb.auth.signOut()
 function onLogin() {
   $('auth').classList.add('hidden'); $('app').classList.remove('hidden'); $('logoutBtn').classList.remove('hidden'); $('hdrTools').classList.remove('hidden');
   loadRoomPrefs(); todoLoad(); applyLbDrawer();
+  try { quoteRender(); } catch (e) {}
   loadFlags(); if (!window._evFlagInt) window._evFlagInt = setInterval(() => { if (!document.hidden) loadFlags(); }, 900000);
   if (running || base > 0) {
     inRoom = true;
@@ -1401,6 +1409,7 @@ function renderStreak() {
   $('streakNum').textContent = f.cur;
   $('streakBtn').className = 'w-24 shrink-0 rounded-2xl border bg-slate-900 flex flex-col items-center justify-center py-2 transition ' + (f.blaze ? 'border-orange-500/60 fire-glow' : f.studiedToday ? 'border-amber-500/40' : 'border-slate-800');
   checkStreakPerks(); renderThemes();
+  myStreakNow = f.cur;
   if (f.cur !== lastLB && dataLoaded) { lastLB = f.cur; pushStreak(f.cur); }
 }
 const THEMES = { blue: '#3b82f6', pink: '#c2678f', purple: '#8e6cc9', green: '#4f9d78' };
@@ -2217,6 +2226,7 @@ function repCollect() {
   return { kind, days, label };
 }
 async function openReport() {
+  if (!$('reportTab') || $('reportTab').classList.contains('hidden')) return;
   if (!oldLoaded && repCollect().days[0] < winStart()) { oldLoaded = true; await refresh(); }
   const { kind, days, label } = repCollect(), withCl = $('repClasses').checked;
   if (!days.length) return alert('Choose a valid period: the From date must not be after the To date.');
@@ -2266,7 +2276,7 @@ async function openReport() {
     h += '<h2>Study hours per day</h2><canvas id="repC1" width="730" height="260"></canvas>';
     if (tests) h += '<h2>Tests per day</h2><canvas id="repC2" width="730" height="260"></canvas>';
   }
-  repPngBlob = null; $('rep').innerHTML = h; modal('repModal', 1); fitRep(); repName = `EDUVEX-${kind}-${keys[0]}`;
+  repPngBlob = null; $('rep').innerHTML = h; fitRep(); repName = `EDUVEX-${kind}-${keys[0]}`;
   if (repC1) repC1.destroy(); if (repC2) repC2.destroy(); repC1 = repC2 = null;
   if (kind === 'daily') return;
   const labels = days.map(d => kind === 'weekly' ? [(CAL === 'shamsi' ? DAYSF : DAYSE)[dayIdx(d)], fmt(d)] : kind === 'range' ? fmt(d) : pc(d).d);
@@ -2284,15 +2294,14 @@ function fitRep(reset) {
   rep.style.transform = ''; sz.style.width = ''; sz.style.height = '';
   if (reset) return;
   const W = 794, H = rep.offsetHeight || 1;
-  const availW = Math.min(window.innerWidth - 32, 768);
-  const availH = window.innerHeight * 0.92 - 70;
-  const sc = Math.min(1, availW / W, availH / H);
+  const availW = Math.max(240, Math.min((box.parentElement ? box.parentElement.clientWidth : window.innerWidth) - 2, 768));
+  const sc = Math.min(1, availW / W);
   if (sc < 1) {
     rep.style.transform = `scale(${sc})`;
     sz.style.width = (W * sc) + 'px'; sz.style.height = (H * sc) + 'px';
   }
 }
-window.addEventListener('resize', () => { if ($('repModal').classList.contains('show')) fitRep(); });
+window.addEventListener('resize', () => { const t = $('reportTab'); if (t && !t.classList.contains('hidden')) fitRep(); });
 async function downloadPdf() {
   const btn = $('repDl'), old = btn.innerHTML;
   btn.disabled = true; btn.textContent = 'Preparing...';
@@ -2371,13 +2380,30 @@ function evLB(rows) {
   var bots = BOTS.map(function (b, i) { return { user_id: 'bot-' + (i + 1), username: BOT_MARK + b.n, streak: b.st + d }; });
   return rows.filter(function (m) { return !String(m.user_id).startsWith('bot-'); }).concat(bots).sort(function (a, b) { return b.streak - a.streak; }).slice(0, 50);
 }
+let myStreakNow = 0, lbAll = false;
+const LB_TOP = 15;   // the board shows the top 15; "Show all" expands it (no request, the list is already downloaded)
+function lbRow(m, i, extra) {
+  return `<div class="row ${m.user_id === user.id ? '!border-blue-500' : ''}">
+    <div class="flex items-center gap-2 flex-wrap min-w-0"><span class="w-7 text-slate-400 font-mono">${extra || (i + 1)}</span>
+    <img src="${skinFor(m.username, levelOf(m.streak))}" class="w-9 h-9 object-contain ${/_sprout\.png/.test(skinFor(m.username, levelOf(m.streak))) ? 'sprout-zoom' : ''}" alt=""><b class="truncate">${esc(m.username)}</b>${m.user_id === user.id ? ' (You)' : ''}${duBadge(m.user_id)}</div>
+    <span class="font-mono text-sm text-amber-300 shrink-0 ml-2">${m.streak} day${m.streak === 1 ? '' : 's'}</span></div>`;
+}
+function lbToggleAll() { lbAll = !lbAll; renderLB(); }
 function renderLB() {
   applyLbDrawer();
   const el = $('lbList'); if (!el || !lbData) return;
-  el.innerHTML = evLB(lbData).map((m, i) => `<div class="row ${m.user_id === user.id ? '!border-blue-500' : ''}">
-    <div class="flex items-center gap-2 flex-wrap min-w-0"><span class="w-5 text-slate-400 font-mono">${i + 1}</span>
-    <img src="${skinFor(m.username, levelOf(m.streak))}" class="w-9 h-9 object-contain ${/_sprout\.png/.test(skinFor(m.username, levelOf(m.streak))) ? 'sprout-zoom' : ''}" alt=""><b class="truncate">${esc(m.username)}</b>${m.user_id === user.id ? ' (You)' : ''}${duBadge(m.user_id)}</div>
-    <span class="font-mono text-sm text-amber-300 shrink-0 ml-2">${m.streak} day${m.streak === 1 ? '' : 's'}</span></div>`).join('') || empty('fa-trophy', 'No streaks on the board yet. Study today to be the first!');
+  const rows = evLB(lbData);
+  if (!rows.length) { el.innerHTML = empty('fa-trophy', 'No streaks on the board yet. Study today to be the first!'); return; }
+  const meIdx = rows.findIndex(m => m.user_id === user.id);
+  const shown = lbAll ? rows.length : Math.min(LB_TOP, rows.length);
+  let h = rows.slice(0, shown).map((m, i) => lbRow(m, i)).join('');
+  if (!lbAll && meIdx >= LB_TOP) {            // I am not in the top 5: show me separately below
+    h += '<div class="text-center text-slate-600 text-xs leading-none">⋯</div>' + lbRow(rows[meIdx], meIdx);
+  } else if (!lbAll && meIdx < 0 && myStreakNow >= LB_MIN) {   // not even in the downloaded list
+    h += '<div class="text-center text-slate-600 text-xs leading-none">⋯</div>' + lbRow({ user_id: user.id, username: uname(), streak: myStreakNow }, 0, '50+');
+  }
+  if (rows.length > LB_TOP) h += `<button type="button" onclick="lbToggleAll()" class="w-full text-center text-[11px] text-slate-400 hover:text-slate-200 py-1">${lbAll ? 'Show less' : 'Show all (' + rows.length + ')'}</button>`;
+  el.innerHTML = h;
 }
 
 const LB_MIN = 1;
