@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261224-11">
+<meta name="build" content="20261224-12">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -120,10 +120,10 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     <span class="text-xl font-bold bg-gradient-to-r from-blue-400 to-indigo-500 bg-clip-text text-transparent">EDUVEX</span>
   </div>
   <div id="hdrTools" class="hidden flex items-center gap-2">
-    <button id="bellBtn" onclick="noticeOpen()" class="relative p-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700" title="News"><i class="fa-solid fa-bell"></i><span id="bellDot" class="hidden absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-rose-500 border border-slate-900"></span></button>
     <button id="conn" onclick="modal('offInfo',1)" class="px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
       <span id="connDot" class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span><span id="connText">Online</span></button>
     <button onclick="modal('install',1)" class="bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 px-3 py-1.5 rounded-lg text-xs font-medium"><i class="fa-solid fa-mobile-screen-button mr-1"></i> Add App</button>
+    <button id="bellBtn" onclick="noticeOpen()" class="relative p-2 rounded-lg bg-orange-800 text-orange-100 hover:bg-orange-700" title="News"><i class="fa-solid fa-bell"></i><span id="bellDot" class="hidden absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-yellow-300 border border-slate-900"></span></button>
     <button onclick="focusOn()" class="p-2 rounded-lg bg-violet-600/20 text-violet-300 hover:bg-violet-600/30" title="Focus mode"><i class="fa-solid fa-expand"></i></button>
     <button onclick="modal('guide',1)" class="p-2 rounded-lg bg-blue-600/20 text-blue-400 hover:bg-blue-600/30"><i class="fa-solid fa-lightbulb"></i></button>
     <button onclick="modal('settings',1);renderSubjects()" class="p-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700" title="Settings"><i class="fa-solid fa-gear"></i></button>
@@ -182,8 +182,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     <button class="tab-btn" data-t="testsTab" onclick="tab('testsTab')">Tests</button>
     <button class="tab-btn" data-t="roomTab" onclick="tab('roomTab')"><span class="flex items-center gap-1.5">Study Room <span class="flex h-2 w-2 relative"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span></span></button>
     <button class="tab-btn" data-t="chartsTab" onclick="tab('chartsTab')">Charts &amp; Grades</button>
+    <button class="tab-btn" data-t="reportTab" onclick="tab('reportTab')">Summary</button>
     <button class="tab-btn" data-t="todoTab" onclick="tab('todoTab')">To-Do</button>
-    <button class="tab-btn" data-t="reportTab" onclick="tab('reportTab')">Report</button>
     <button class="tab-btn" data-t="moreTab" onclick="tab('moreTab')">More</button>
   </div>
 
@@ -400,7 +400,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     </div>
     <div class="card space-y-3">
       <div class="flex items-center justify-between gap-2"><h3 class="text-sm font-semibold text-slate-400"><i class="fa-solid fa-file-lines text-emerald-400 mr-1"></i> Your report</h3><span class="text-[10px] text-slate-500">Exactly what the PDF will contain</span></div>
-      <div id="repBox" class="overflow-auto rounded-xl bg-white mx-auto max-w-full"><div id="repSizer" style="overflow:hidden"><div id="rep" class="rep" style="transform-origin:0 0"></div></div></div>
+      <div id="repBox" class="overflow-hidden w-fit rounded-xl bg-white mx-auto max-w-full"><div id="repSizer" style="overflow:hidden"><div id="rep" class="rep" style="transform-origin:0 0"></div></div></div>
       <div class="flex gap-3 flex-wrap"><button id="repDl" onclick="downloadPdf()" class="btn bg-blue-600 hover:bg-blue-500 flex-1"><i class="fa-solid fa-download mr-1"></i> Download PDF</button>
         <button id="repShare" onclick="sharePng()" class="btn bg-emerald-600 hover:bg-emerald-500 flex-1"><i class="fa-solid fa-share-nodes mr-1"></i> Share Photo</button></div>
     </div>
@@ -643,7 +643,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     <details class="gd"><summary><i class="fa-solid fa-square-check text-emerald-400"></i> To-Do</summary><div>
       <p>A simple list for today only. It stays on this device and is deleted automatically when the study day ends (3:00 AM). You can tick, edit or delete tasks.</p></div></details>
 
-    <details class="gd"><summary><i class="fa-solid fa-file-pdf text-red-400"></i> PDF summary (More tab)</summary><div>
+    <details class="gd"><summary><i class="fa-solid fa-file-pdf text-red-400"></i> PDF summary (Summary tab)</summary><div>
       <p>Choose Daily, Weekly, Monthly or a Certain period, then <b>Preview summary</b> and <b>Download PDF</b>.</p>
       <p>You can include or leave out classes. A daily summary can also include today's to-do list. Manual entries and their reasons are listed separately.</p></div></details>
 
@@ -747,14 +747,21 @@ function noticeApply(rem) {
   if (!noticeAuto && user && noticeUnseen().length) { noticeAuto = true; noticeOpen(); }   // unread news opens once when the app starts
 }
 // ---- daily one-liner under the timer title: picked by the study day, so it changes by itself at 3 AM (no server, no manual work) ----
-const EV_QUOTES = [["Big change starts with these extra 10 minutes.", "تغییر بزرگ از همین ۱۰ دقیقه اضافه‌تر شروع می‌شه."], ["Today's session is a brick. Keep stacking, and you build a future.", "جلسه امروز یه آجره. بچینش، آینده‌ات ساخته می‌شه."], ["The rank you want is paid for in hours. Start paying.", "رتبه‌ای که می‌خوای با ساعت خریده می‌شه. شروع کن پرداخت."], ["One focused hour today puts you ahead of who you were yesterday.", "یه ساعت تمرکز امروز، تو رو جلوتر از دیروزِ خودت می‌ذاره."], ["You are 25 minutes away from feeling proud of today.", "فقط ۲۵ دقیقه با حس غرور از امروز فاصله داری."], ["The hardest part is the first minute. You already know how it ends.", "سخت‌ترین قسمت دقیقه اوله. آخرش رو خودت می‌دونی."], ["Hours nobody sees become results everybody notices.", "ساعت‌هایی که کسی نمی‌بینه، نتیجه‌ای می‌شن که همه می‌بینن."], ["Your dream school does not know your name yet. Give it a reason to.", "دانشگاه رویاهات هنوز اسمت رو نمی‌دونه. یه دلیل بهش بده."], ["Open the book. Future you is already smiling.", "کتاب رو باز کن. خودِ آینده‌ات الان داره لبخند می‌زنه."], ["Every page you finish is one the others have not.", "هر صفحه‌ای که تموم می‌کنی، صفحه‌ایه که بقیه نخوندن."], ["You do not have to be great to start. You have to start to be great.", "لازم نیست عالی باشی تا شروع کنی. باید شروع کنی تا عالی بشی."], ["Imagine the day results come out. Now go earn that feeling.", "روزی که نتایج میاد رو تصور کن. حالا برو اون حس رو بخر."], ["Ten extra minutes a day is 60 extra hours a year. Take them.", "ده دقیقه اضافه در روز، سالی ۶۰ ساعت اضافه‌ست. بردارشون."], ["The version of you that you admire studies today.", "اون نسخه‌ای از خودت که تحسینش می‌کنی، امروز درس می‌خونه."], ["Focus is a superpower. This session is your training.", "تمرکز یه ابرقدرته. این جلسه تمرین توئه."], ["Nobody ever regretted a good study session.", "هیچ‌کس تا حالا از یه جلسه خوب درس خوندن پشیمون نشده."], ["Start with the subject you like least. The rest will feel easy.", "با درسی شروع کن که کمتر دوستش داری. بقیه راحت می‌شن."], ["You will never feel ready. Begin and ready arrives.", "هیچ‌وقت آماده نمی‌شی. شروع کن، آمادگی دنبالش میاد."], ["Your streak is a story. Write today's line.", "استریکت یه داستانه. خط امروزش رو بنویس."], ["The people you envy simply showed up more often. Show up.", "اونایی که بهشون حسودی می‌کنی فقط بیشتر حاضر شدن. تو هم حاضر شو."], ["Make future you say: thank God I did not quit that day.", "کاری کن آینده‌ات بگه: خوب شد اون روز ول نکردم."], ["Today you are building the version of you that wins.", "امروز داری نسخه برنده‌ی خودت رو می‌سازی."], ["A hard topic is just an easy topic you have not repeated yet.", "یه مبحث سخت فقط یه مبحث راحته که هنوز تکرارش نکردی."], ["Do it now, enjoy the evening guilt-free.", "الان بخون، عصرت رو بی‌عذاب وجدان لذت ببر."], ["You are closer than you think. Do not stop at the doorstep.", "از چیزی که فکر می‌کنی نزدیک‌تری. دم در متوقف نشو."], ["One more session. That is how legends are made, quietly.", "یه جلسه دیگه. افسانه‌ها همین‌طور و بی‌سروصدا ساخته می‌شن."], ["Your brain is a muscle. It grows when it hurts a little.", "مغزت یه عضله‌ست. وقتی یه کم اذیت می‌شه رشد می‌کنه."], ["In a month you will wish you had started today.", "یه ماه دیگه آرزو می‌کنی کاش از امروز شروع کرده بودی."], ["Beat yesterday's total. Even by one minute.", "مجموع دیروزت رو ببر. حتی با یک دقیقه."], ["Phone down, timer on. Watch what happens to your life.", "گوشی پایین، تایمر روشن. ببین زندگیت چی می‌شه."], ["Scrolling gives you nothing. This hour gives you everything you want.", "اسکرول چیزی بهت نمی‌ده. این یه ساعت هر چی می‌خوای رو بهت می‌ده."], ["Nobody is coming to save your grades. Good thing you are here.", "کسی نمیاد نمره‌هات رو نجات بده. خوبه که خودت اینجایی."], ["The gap between you and your goal is hours, not talent.", "فاصله تو و هدفت ساعته، نه استعداد."], ["Study like the rank you want is already yours.", "جوری بخون که انگار اون رتبه همین الان مال توئه."], ["Quit later. Right now, just one more page.", "ول کردن رو بذار بعد. الان فقط یه صفحه دیگه."], ["You said you wanted this. Prove it for 25 minutes.", "گفتی این رو می‌خوای. ۲۵ دقیقه ثابتش کن."], ["Some people will be sleeping through the hours you are using now.", "بعضی‌ها دارن ساعت‌هایی رو می‌خوابن که تو الان داری استفاده می‌کنی."], ["Tired is a feeling. Results are a fact. Pick one.", "خستگی یه حسه. نتیجه یه واقعیته. یکی رو انتخاب کن."], ["Your parents' hope, your own dream, one desk. Sit down.", "امید خانواده، رویای خودت، یه میز. بشین."], ["Small, boring, daily: that is the whole secret.", "کوچیک، کسل‌کننده، روزانه: کل راز همینه."], ["The exam hall will reward you for exactly the hours you put in.", "جلسه امتحان دقیقاً به اندازه ساعت‌هایی که گذاشتی بهت پاداش می‌ده."], ["Build the habit and you will not need motivation.", "عادت رو بساز، دیگه به انگیزه نیازی نداری."], ["A calm mind, a clear desk, one subject. Go.", "ذهن آروم، میز مرتب، یه درس. برو."], ["You have survived every hard day so far. Today is no different.", "تا حالا از همه روزهای سخت جون سالم به در بردی. امروز هم فرقی نداره."], ["Rest is part of the plan. Quitting is not.", "استراحت جزو برنامه‌ست. ول کردن نه."], ["Make today the day you stop saying \"someday\".", "امروز رو روزی کن که دیگه نگی «یه روز»."], ["Let the numbers on the timer do the talking.", "بذار عددهای تایمر به جات حرف بزنن."], ["Be the one who is still going when others stop.", "اون کسی باش که وقتی بقیه ایستادن، هنوز می‌ره."], ["Think of the relief on exam day. Study for it.", "به آسودگی روز امتحان فکر کن. برای اون بخون."], ["You are not studying for a grade. You are buying options for your life.", "برای نمره نمی‌خونی. داری برای زندگیت گزینه می‌خری."], ["This is your quiet advantage. Use it.", "این مزیت بی‌صدای توئه. ازش استفاده کن."], ["Every expert once sat where you sit now, confused and still going.", "هر متخصصی یه روز همین‌جا که تو نشستی، گیج ولی ادامه‌دهنده نشسته بود."], ["Win the next 25 minutes. That is the whole game.", "۲۵ دقیقه بعدی رو ببر. کل بازی همینه."], ["Your effort today is invisible. Your result will not be.", "تلاش امروزت دیده نمی‌شه. نتیجه‌اش می‌شه."], ["Do not wait for a perfect start. Start, and make it perfect.", "منتظر شروع بی‌نقص نباش. شروع کن و بی‌نقصش کن."], ["Another day, another chance to outwork your doubts.", "یه روز دیگه، یه فرصت دیگه برای شکست دادن شک‌هات."], ["Look how far a few weeks of consistency took you. Keep going.", "ببین چند هفته پیوستگی تا کجا آوردت. ادامه بده."], ["The future is built by whoever does the boring part.", "آینده رو کسی می‌سازه که قسمت کسل‌کننده رو انجام می‌ده."], ["You do not need a better day. You need a start button.", "روز بهتر نمی‌خوای. یه دکمه شروع می‌خوای."], ["Be so consistent that luck gets jealous.", "اونقدر مداوم باش که شانس حسودیش بشه."]];
+const EV_QUOTES = {"s":[["No need to feel like it. Just hit start.","لازم نیست حسش باشه، تو فقط تایمر رو بزن."],["Today is still untouched. Start it well.","امروز هنوز دست‌نخورده‌ست. خوب شروعش کن."],["Sit for ten minutes. You can quit after. (You usually won’t.)","ده دقیقه بشین، اگه نشد پاشو. (معمولاً می‌شه.)"],["Open the book first, overthink later.","اول کتاب رو باز کن، فکر کردن باشه واسه بعد."],["That subject you left for tomorrow? It’s tomorrow.","همون درسی که دیشب گفتی «فردا»، الان فرداست."],["A small start is enough. The rest gets moving.","یه شروع جمع‌وجور کافیه، بقیه‌ش راه میفته."],["Phone face down. Your turn now.","گوشی رو برعکس بذار، نوبت خودته."],["What do you want to say tonight? Start on it now.","شب دوست داری چی بگی؟ همونو الان شروع کن."],["Do the first one. The second comes easier.","اولی رو بزن، دومی خودش راحت‌تر میاد."],["The desk is ready. It’s only missing you.","میزت آماده‌ست، فقط تو رو کم داره."]],"k":[["You’re moving. Just keep it going.","راه افتادی، حالا فقط نگهش دار."],["Starting was the hardest part, and it’s done.","سخت‌ترین قسمتش شروع بود که ردش کردی."],["You’re doing well. No need to rush.","خوب داری پیش می‌ری، عجله هم نکن."],["Water, sit up straight, and back to it.","یه آب بخور، کمرتو صاف کن، برگرد."],["Enjoy your break, just keep it short.","استراحتت نوش جونت، فقط طولانیش نکن."],["Close this one topic. The next can wait.","همین یه مبحث رو ببند، بعدیش بعداً."],["Got distracted? Fine. Pick up where you were.","حواست پرت شد؟ اشکال نداره، از همون‌جا ادامه بده."],["Everything so far is your own work. Nice.","تا اینجاش کار خودته، دمت گرم."],["You’re still warm. Don’t cool off.","گرمی هنوز، نذار سرد شی."],["One more, just like the last.","یکی دیگه، مثل همین قبلی."]],"p":[["Up to here was habit. From here on is growth.","تا اینجاش عادتت بود، از اینجا به بعدش پیشرفته."],["Nice hours. We both know that’s not your limit.","ساعتت خوبه، ولی هر دومون می‌دونیم سقفت این نیست."],["Still comfortable? Time to make it harder.","اگه هنوز راحته، وقتشه سخت‌ترش کنی."],["Before you pack up, 25 more minutes.","قبل از جمع کردن، فقط ۲۵ دقیقه دیگه."],["That question you skipped? Go back to it.","اون سوالی که ازش رد شدی؟ برگرد سراغش."],["Reviewing what you know feels nice. Go for what you don’t.","بلدی‌ها رو دوره کردن کیف می‌ده، برو سراغ نابلدها."],["While you’re on a roll, close one extra topic.","الان که رو دوری، یه مبحث اضافه هم ببند."],["The session you don’t feel like? Do that one.","همونی که حسشو نداری، همون آخری رو بزن."],["Don’t let “good” replace “great”.","نذار «خوب بود» جای «عالی بود» رو بگیره."],["Get a little ahead of yesterday’s you.","امروز یه کم از خودِ دیروزت جلو بزن."],["Your brain says enough. Bargain for 15 more minutes.","مغزت می‌گه بسه، یه ربع دیگه باهاش چونه بزن."],["Solve this one without peeking.","این یکی رو بدون نگاه کردن به جواب حل کن."],["This is your comfort zone. Try one step past it.","جای امنت همین‌جاست. یه قدم اون‌ورتر رو امتحان کن."],["Your record is sitting right there. Beat it.","رکوردت همین‌جا نشسته، برو بزنش."]]};
 function quoteRender() {
   const en = document.getElementById('evQuoteEn'), fa = document.getElementById('evQuoteFa'), box = document.getElementById('evQuote');
   if (!en || !fa || !box) return;
   const p = dayKey(new Date()).split('-').map(Number), n = Math.floor(Date.UTC(p[0], p[1] - 1, p[2]) / 864e5);
-  const q = EV_QUOTES[((n % EV_QUOTES.length) + EV_QUOTES.length) % EV_QUOTES.length];
+  const t0 = dayStart(), studied = D.sessions.filter(s => new Date(s.created_at) >= t0).reduce((a, s) => a + (+s.duration_minutes || 0), 0) + base / 60;
+  const by = {}, from = t0.getTime() - 14 * DAY;
+  D.sessions.forEach(s => { const at = new Date(s.created_at).getTime(); if (at >= from && at < t0.getTime()) { const k = dayKey(s.created_at); by[k] = (by[k] || 0) + (+s.duration_minutes || 0); } });
+  const days = Object.values(by).filter(m => m > 0).sort((x, y) => y - x), top = days.slice(0, Math.ceil(days.length / 2));
+  const high = days.length >= 3 ? top.reduce((a, m) => a + m, 0) / top.length : 360;
+  const set = EV_QUOTES[!running && studied < 1 ? 's' : studied < high * 0.8 ? 'k' : 'p'];
+  const q = set[n % set.length];
   en.textContent = q[0]; fa.textContent = q[1]; box.classList.remove('hidden');
 }
+setInterval(() => { if (user) quoteRender(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && user) { try { quoteRender(); } catch (e) {} } });
 function flagsApply() {
   const st = document.getElementById('evFlagStyle');
@@ -2293,13 +2300,12 @@ function fitRep(reset) {
   if (!rep || !sz || !box) return;
   rep.style.transform = ''; sz.style.width = ''; sz.style.height = '';
   if (reset) return;
-  const W = 794, H = rep.offsetHeight || 1;
-  const availW = Math.max(240, Math.min((box.parentElement ? box.parentElement.clientWidth : window.innerWidth) - 2, 768));
-  const sc = Math.min(1, availW / W);
-  if (sc < 1) {
-    rep.style.transform = `scale(${sc})`;
-    sz.style.width = (W * sc) + 'px'; sz.style.height = (H * sc) + 'px';
-  }
+  const card = box.parentElement, cs = getComputedStyle(card);
+  const w = card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const h = Math.max(280, window.innerHeight * 0.6);
+  const sc = Math.min(1, w / 794, h / (rep.offsetHeight || 1));
+  rep.style.transform = 'scale(' + sc + ')';
+  sz.style.width = 794 * sc + 'px'; sz.style.height = rep.offsetHeight * sc + 'px';
 }
 window.addEventListener('resize', () => { const t = $('reportTab'); if (t && !t.classList.contains('hidden')) fitRep(); });
 async function downloadPdf() {
