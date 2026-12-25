@@ -442,16 +442,63 @@
     });
   }
 
-  // hand resting on the chin / cheek: the box covers a hand that is right next to the mouth
-  function handAtFace(box, lm) {
+  // Where is this box relative to the face?  'chin' = in front of / under the mouth (a hand resting on the chin),
+  // 'ear' = beside an ear (a phone held to the ear), 'cheek' = side of the face lower down, '' = not near the face
+  function faceZone(box, lm) {
     const a = lm && lm[9], b = lm && lm[10];
-    if (!a || !b) return false;
+    if (!a || !b) return '';
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const e1 = lm[7], e2 = lm[8];
+    const fw = e1 && e2 ? Math.max(0.12, Math.abs(e1.x - e2.x)) : 0.25;   // face width in frame units
+    const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+    if (Math.hypot(cx - mx, cy - my) > fw * 1.6) return '';             // chest / lap / desk are not 'face'
+    // distance to the nearest ear
+    let de = 9;
+    for (const e of [e1, e2]) if (e && e.visibility > 0.2) de = Math.min(de, Math.hypot(cx - e.x, cy - e.y));
+    if (de < fw * 0.75 && cy < my + fw * 0.35) return 'ear';
+    if (Math.abs(cx - mx) < fw * 0.65 && cy > my - fw * 0.25 && cy < my + fw * 0.9) return 'chin';
+    return 'cheek';
+  }
+  // a wrist / finger point sits inside the box
+  function handInBox(box, lm) {
     return [15, 16, 17, 18, 19, 20, 21, 22].some(i => {
-      const p = lm[i];
-      return p && p.visibility > 0.3 && Math.hypot(p.x - mx, p.y - my) < 0.2
-        && p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h;
+      const p = lm && lm[i];
+      return p && p.visibility > 0.3 && p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h;
     });
+  }
+
+  // Local-contrast boost (unsharp mask on brightness). A pale phone against a pale wall has almost no
+  // contrast, so the detector misses it; this exaggerates the thin edge around it. Used only as an extra pass.
+  const enhCanvas = document.createElement('canvas');
+  const enhCtx = enhCanvas.getContext('2d', { willReadFrequently: true });
+  let enhInt = null;
+  function enhanceCrop() {
+    const w = cropCanvas.width, h = cropCanvas.height;
+    if (enhCanvas.width !== w || enhCanvas.height !== h) { enhCanvas.width = w; enhCanvas.height = h; }
+    const img = cropCtx.getImageData(0, 0, w, h), d = img.data, W = w + 1, n = W * (h + 1);
+    if (!enhInt || enhInt.length !== n) enhInt = new Uint32Array(n);
+    const I = enhInt;
+    for (let x = 0; x <= w; x++) I[x] = 0;
+    for (let y = 0; y < h; y++) {
+      let row = 0; const o = (y + 1) * W; I[o] = 0;
+      for (let x = 0; x < w; x++) {
+        const p = (y * w + x) * 4;
+        row += (d[p] * 77 + d[p + 1] * 151 + d[p + 2] * 28) >> 8;
+        I[o + x + 1] = I[o - W + x + 1] + row;
+      }
+    }
+    const R = 12, K = 3;
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - R), y1 = Math.min(h, y + R + 1);
+      for (let x = 0; x < w; x++) {
+        const x0 = Math.max(0, x - R), x1 = Math.min(w, x + R + 1);
+        const mean = (I[y1 * W + x1] - I[y0 * W + x1] - I[y1 * W + x0] + I[y0 * W + x0]) / ((x1 - x0) * (y1 - y0));
+        const p = (y * w + x) * 4;
+        const dl = K * (((d[p] * 77 + d[p + 1] * 151 + d[p + 2] * 28) >> 8) - mean);
+        d[p] += dl; d[p + 1] += dl; d[p + 2] += dl;
+      }
+    }
+    enhCtx.putImageData(img, 0, 0);
   }
 
   function detectPhoneSmart(now, landmarks) {
@@ -468,6 +515,14 @@
       cropCtx.drawImage(video, sx, sy, sw, sh, 0, 0, cw, ch);
       (models.phone.detectForVideo(cropCanvas, nextTs(now))?.detections || [])
         .forEach(d => found.push({ d, ox: sx, oy: sy, aw: sw, ah: sh, iw: cw, ih: ch }));
+      // third pass (only when nothing convincing was found yet): same crop with boosted edges, for pale phones on pale walls
+      if (!phoneSince && (detectPhoneSmart.n = (detectPhoneSmart.n || 0) + 1) % 2 === 0 && !found.some(f => (f.d.categories?.[0]?.score ?? 0) >= 0.5)) {
+        try {
+          enhanceCrop();
+          (models.phone.detectForVideo(enhCanvas, nextTs(now))?.detections || [])
+            .forEach(d => found.push({ d, ox: sx, oy: sy, aw: sw, ah: sh, iw: cw, ih: ch, enh: true }));
+        } catch (e) { console.warn('adhd enhance pass', e); }
+      }
     }
 
     // level: 0 = nothing, 1 = weak (must be phone-shaped), 2 = good, 3 = certain
@@ -481,9 +536,13 @@
         x: (f.ox + bb.originX / f.iw * f.aw) / vw, y: (f.oy + bb.originY / f.ih * f.ah) / vh,
         w: bb.width / f.iw * f.aw / vw, h: bb.height / f.ih * f.ah / vh
       };
-      if (s < 0.70 && looksLikeHand(box, ratio, landmarks)) continue;
-      if (s < 0.65 && handAtFace(box, landmarks)) continue;
-      const l = s >= 0.70 ? 3 : s >= 0.50 ? 2 : (s >= 0.36 && ratio >= 1.4 && ratio <= 2.8) ? 1 : 0;
+      if ((f.enh || s < 0.70) && looksLikeHand(box, ratio, landmarks)) continue;
+      // Hand on the chin must NOT count, but a phone held to the ear must. Decide by where the box is and what shape it has.
+      const zone = faceZone(box, landmarks), phoneShape = ratio >= 1.45 && ratio <= 3;
+      // same strength as the original filter (score < 0.65), but a phone-shaped box with no hand inside it passes
+      if (f.enh) { if ((zone === 'chin' || zone === 'cheek') && s < 0.85) continue; if (zone === 'ear' && !phoneShape) continue; }
+      else if (s < 0.65 && ((zone === 'chin' && (handInBox(box, landmarks) || !phoneShape)) || (zone === 'cheek' && !phoneShape) || (zone === 'ear' && !phoneShape && s < 0.60))) continue;
+      const l = s >= 0.70 ? 3 : s >= 0.50 ? 2 : (s >= (f.enh ? 0.30 : 0.36) && ratio >= 1.4 && ratio <= 2.8) ? 1 : 0;
       level = Math.max(level, l);
     }
     lastBest = best;
