@@ -1,6 +1,22 @@
 {
-  "room": false, "duel": false, "live": false, "push": false, "kill": false, "fuse": 200,
+  "room": false,
+  "duel": false,
+  "live": false,
+  "push": false,
+  "kill": false,
+  "fuse": 200,
   "notices": [
-    { "id": "n1", "date": "2026-12-23", "en": "Welcome! This is the news bell. New announcements will appear here.", "fa": "سلام! این زنگوله اخبار است. اعلان‌های جدید اینجا نمایش داده می‌شود." }
+    {
+      "id": "n2",
+      "date": "2026-12-25",
+      "en": "Hi!\nAs promised, the ADHD Control tab is here, with explanations and a step-by-step guide inside — feel free to use it.\nAlso, above your timer you'll now see short, tough motivational lines that change with how long you've studied.\nMerry Christmas 🎄",
+      "fa": "سلام !\nطبق قولم تب adhd control اضافه شد\nتوضیحات مربوطه و یه گاید مو به مو توش هست، می‌تونید استفاده کنید.\nهمچنین بالای تایمرتون از این به بعد، یک سری جملات تاکسیک انگیزشی نوشته میشه بسته به ساعت مطالعه‌تون.\nکریسمس خوبی رو داشته باشید🎄"
+    },
+    {
+      "id": "n1",
+      "date": "2026-12-23",
+      "en": "Welcome! This is the news bell. New announcements will appear here.",
+      "fa": "سلام! این زنگوله اخبار است. اعلان‌های جدید اینجا نمایش داده می‌شود."
+    }
   ]
 }
