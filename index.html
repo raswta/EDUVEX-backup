@@ -729,8 +729,8 @@ function noticeRender() {
   NOTICES.forEach(n => {
     const d = document.createElement('div'); d.className = 'rounded-xl border p-3 space-y-1 ' + (seen.indexOf(n.id) < 0 ? 'border-rose-500/40 bg-rose-500/5' : 'border-slate-800 bg-slate-950/40');
     if (n.date) { const t = document.createElement('div'); t.className = 'text-[10px] text-slate-500'; t.textContent = n.date; d.appendChild(t); }
-    if (n.en) { const e = document.createElement('div'); e.className = 'text-sm text-slate-100 leading-relaxed'; e.textContent = n.en; d.appendChild(e); }
-    if (n.fa) { const f = document.createElement('div'); f.dir = 'rtl'; f.className = 'text-[11px] text-slate-400 leading-6 text-right'; f.textContent = n.fa; d.appendChild(f); }
+    if (n.en) { const e = document.createElement('div'); e.className = 'text-sm text-slate-100 leading-relaxed whitespace-pre-line'; e.textContent = n.en; d.appendChild(e); }
+    if (n.fa) { const f = document.createElement('div'); f.dir = 'rtl'; f.className = 'text-[11px] text-slate-400 leading-6 text-right whitespace-pre-line'; f.textContent = n.fa; d.appendChild(f); }
     box.appendChild(d);
   });
 }
