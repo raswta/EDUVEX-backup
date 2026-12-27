@@ -328,7 +328,7 @@
       const nm = u.split('/').slice(-3).join('/');
       const bad = await reach(u);
       if (bad) { errs.push(nm + ': ' + bad); continue; }
-      try { phone = await mk(v.ObjectDetector, u, { scoreThreshold: 0.2, maxResults: 8, categoryAllowlist: ['cell phone'] }, 'phone model'); logLine('phone model: ' + nm); break; }
+      try { phone = await mk(v.ObjectDetector, u, { scoreThreshold: 0.2, maxResults: 12, categoryAllowlist: ['cell phone', 'book'] }, 'phone model'); logLine('phone model: ' + nm); break; }
       catch (e) { errs.push(nm + ': ' + ((e && e.message) || e)); console.warn('adhd phone model', u, e); }
     }
     if (!phone) throw new Error('phone model — ' + errs.join(' | '));
@@ -433,7 +433,7 @@
 
   // A squarish "phone" sitting right on a hand is almost always a fist / palm
   function looksLikeHand(box, ratio, lm) {
-    if (!lm || ratio >= 1.4) return false;
+    if (!lm || ratio >= 1.25) return false;
     return [[15, 17, 19, 21], [16, 18, 20, 22]].some(ids => {
       const pts = ids.map(i => lm[i]).filter(p => p && p.visibility > 0.3);
       if (!pts.length) return false;
@@ -515,7 +515,7 @@
 
   // one tuned profile (no setting, to keep the UI simple): sure = score that counts as certain, mid = good,
   // goodN = good checks needed out of the last 5, face = score needed for a box in front of the face
-  const SENS = { id: 'bal', sure: 0.78, mid: 0.55, weak: false, goodN: 3, face: 0.88 };
+  const SENS = { id: 'bal', sure: 0.78, mid: 0.45, weak: false, goodN: 3, face: 0.88 };
   const sensProfile = () => SENS;
 
   function detectPhoneSmart(now, landmarks) {
@@ -524,7 +524,7 @@
     // each detection keeps the area it was found in, so its box can be mapped back to the full frame
     const found = (models.phone.detectForVideo(video, nextTs(now))?.detections || [])
       .map(d => ({ d, ox: 0, oy: 0, aw: vw, ah: vh, iw: vw, ih: vh }));
-    if (!isLite()) {
+    if (!isLite() || lastBest > 0 || phoneHits || (detectPhoneSmart.c = (detectPhoneSmart.c || 0) + 1) % 6 === 0) { // lite: zoom only when something looks like a phone, else every 6th check
       // second pass on the lower part of the frame, zoomed in (phones in hands / on the desk are small)
       const sx = vw * 0.08, sy = vh * 0.28, sw = vw * 0.84, sh = vh * 0.72;
       const cw = 512, ch = Math.round(cw * sh / sw);
@@ -533,7 +533,7 @@
       (models.phone.detectForVideo(cropCanvas, nextTs(now))?.detections || [])
         .forEach(d => found.push({ d, ox: sx, oy: sy, aw: sw, ah: sh, iw: cw, ih: ch }));
       // third pass (only when nothing convincing was found yet): same crop with boosted edges, for pale phones on pale walls
-      if (!phoneSince && !handNearFace(landmarks) && (detectPhoneSmart.n = (detectPhoneSmart.n || 0) + 1) % 2 === 0 && !found.some(f => (f.d.categories?.[0]?.score ?? 0) >= 0.5)) {
+      if (!isLite() && !phoneSince && !handNearFace(landmarks) && (detectPhoneSmart.n = (detectPhoneSmart.n || 0) + 1) % 2 === 0 && !found.some(f => f.d.categories?.[0]?.categoryName === 'cell phone' && f.d.categories[0].score >= 0.5)) {
         try {
           enhanceCrop();
           (models.phone.detectForVideo(enhCanvas, nextTs(now))?.detections || [])
@@ -542,10 +542,28 @@
       }
     }
 
+    const norm = f => { const b = f.d.boundingBox; return {
+      x: (f.ox + b.originX / f.iw * f.aw) / vw, y: (f.oy + b.originY / f.ih * f.ah) / vh,
+      w: b.width / f.iw * f.aw / vw, h: b.height / f.ih * f.ah / vh }; };
+    const isBook = f => f.d.categories?.[0]?.categoryName === 'book';
+    const books = found.filter(f => isBook(f) && f.d.boundingBox);
+    const F = faceInfo(landmarks);
+    const overlap = (a, b) => {
+      const i = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+                Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+      return i / (a.w * a.h + b.w * b.h - i || 1);
+    };
+    const phones = found.filter(f => {
+      if (isBook(f) || !f.d.boundingBox) return false;
+      const p = norm(f), s = f.d.categories?.[0]?.score ?? 0;
+      if (p.w * p.h > 0.25) return false; // too big to be a phone
+      if (F && Math.max(p.w * vw, p.h * vh) > F.fw * vw * 1.9) return false; // too big next to the face
+      return !books.some(b => overlap(p, norm(b)) > 0.45 && b.d.categories[0].score >= s * 0.8);
+    });
     const P = sensProfile();
     // level: 0 = nothing, 1 = weak (must be phone-shaped), 2 = good, 3 = certain
     let best = 0, level = 0;
-    for (const f of found) {
+    for (const f of phones) {
       const s = f.d.categories?.[0]?.score ?? 0, bb = f.d.boundingBox;
       if (!bb || !(bb.width > 0 && bb.height > 0)) continue;
       best = Math.max(best, s);
