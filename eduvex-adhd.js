@@ -316,7 +316,7 @@
       let last;
       for (const delegate of order) {
         loadStage = what + ' (' + delegate + ')';
-        try { return await Cls.createFromOptions(files, { baseOptions: { modelAssetPath: path, delegate }, runningMode: 'VIDEO', ...extra }); }
+        try { const m = await Cls.createFromOptions(files, { baseOptions: { modelAssetPath: path, delegate }, runningMode: 'VIDEO', ...extra }); dbg.delegate = delegate; return m; }
         catch (e) { last = e; console.warn('adhd model', delegate, e); }
       }
       throw last;
@@ -366,8 +366,8 @@
     const md = navigator.mediaDevices;
     if (!md || !md.getUserMedia) throw Object.assign(new Error('getUserMedia is not available in this app view'), { name: 'NotSupportedError' });
     const tries = [
-      isLite() ? { video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false}
-               : { video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+      isLite() ? { video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 8, max: 10 } }, audio: false}
+               : { video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 15, max: 20 } }, audio: false },
       { video: { facingMode: 'user' }, audio: false },
       { video: true, audio: false }
     ];
@@ -442,22 +442,34 @@
     });
   }
 
-  // Where is this box relative to the face?  'chin' = in front of / under the mouth (a hand resting on the chin),
-  // 'ear' = beside an ear (a phone held to the ear), 'cheek' = side of the face lower down, '' = not near the face
-  function faceZone(box, lm) {
-    const a = lm && lm[9], b = lm && lm[10];
-    if (!a || !b) return '';
-    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    const e1 = lm[7], e2 = lm[8];
+  // Where is this box relative to the face?  'chin' = in front of the lower face (a hand on the chin / mouth / cheek),
+  // 'ear' = out beside an ear (a phone held to the ear), 'cheek' = the rest of the face area, '' = not near the face.
+  // Uses the nose as the anchor too, because long hair / a hand over the mouth makes the mouth points unreliable.
+  function faceInfo(lm) {
+    const nose = lm && lm[0];
+    if (!nose || nose.visibility < 0.3) return null;
+    const a = lm[9], b = lm[10], e1 = lm[7], e2 = lm[8];
     const fw = e1 && e2 ? Math.max(0.12, Math.abs(e1.x - e2.x)) : 0.25;   // face width in frame units
-    const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
-    if (Math.hypot(cx - mx, cy - my) > fw * 1.6) return '';             // chest / lap / desk are not 'face'
-    // distance to the nearest ear
+    const mx = a && b ? (a.x + b.x) / 2 : nose.x, my = a && b ? (a.y + b.y) / 2 : nose.y + fw * 0.45;
+    return { nose, e1, e2, fw, mx, my };
+  }
+  function faceZone(box, lm) {
+    const F = faceInfo(lm); if (!F) return '';
+    const { nose, e1, e2, fw, my } = F, cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+    if (Math.hypot(cx - nose.x, cy - nose.y) > fw * 2.0) return '';                 // chest / lap / desk are not 'face'
     let de = 9;
     for (const e of [e1, e2]) if (e && e.visibility > 0.2) de = Math.min(de, Math.hypot(cx - e.x, cy - e.y));
-    if (de < fw * 0.75 && cy < my + fw * 0.35) return 'ear';
-    if (Math.abs(cx - mx) < fw * 0.65 && cy > my - fw * 0.25 && cy < my + fw * 0.9) return 'chin';
+    if (de < fw * 0.7 && Math.abs(cx - nose.x) > fw * 0.55 && cy < my + fw * 0.3) return 'ear';
+    if (Math.abs(cx - nose.x) < fw * 0.9 && cy > nose.y - fw * 0.3 && cy < my + fw * 1.1) return 'chin';
     return 'cheek';
+  }
+  // is any hand point (wrist / fingers) close to the face?
+  function handNearFace(lm) {
+    const F = faceInfo(lm); if (!F) return false;
+    return [15, 16, 17, 18, 19, 20, 21, 22].some(i => {
+      const p = lm[i];
+      return p && p.visibility > 0.3 && Math.hypot(p.x - F.nose.x, p.y - F.nose.y) < F.fw * 1.5;
+    });
   }
   // a wrist / finger point sits inside the box
   function handInBox(box, lm) {
@@ -501,6 +513,11 @@
     enhCtx.putImageData(img, 0, 0);
   }
 
+  // one tuned profile (no setting, to keep the UI simple): sure = score that counts as certain, mid = good,
+  // goodN = good checks needed out of the last 5, face = score needed for a box in front of the face
+  const SENS = { id: 'bal', sure: 0.78, mid: 0.55, weak: false, goodN: 3, face: 0.88 };
+  const sensProfile = () => SENS;
+
   function detectPhoneSmart(now, landmarks) {
     const vw = video.videoWidth, vh = video.videoHeight;
     if (!(vw > 0 && vh > 0)) return false;
@@ -516,7 +533,7 @@
       (models.phone.detectForVideo(cropCanvas, nextTs(now))?.detections || [])
         .forEach(d => found.push({ d, ox: sx, oy: sy, aw: sw, ah: sh, iw: cw, ih: ch }));
       // third pass (only when nothing convincing was found yet): same crop with boosted edges, for pale phones on pale walls
-      if (!phoneSince && (detectPhoneSmart.n = (detectPhoneSmart.n || 0) + 1) % 2 === 0 && !found.some(f => (f.d.categories?.[0]?.score ?? 0) >= 0.5)) {
+      if (!phoneSince && !handNearFace(landmarks) && (detectPhoneSmart.n = (detectPhoneSmart.n || 0) + 1) % 2 === 0 && !found.some(f => (f.d.categories?.[0]?.score ?? 0) >= 0.5)) {
         try {
           enhanceCrop();
           (models.phone.detectForVideo(enhCanvas, nextTs(now))?.detections || [])
@@ -525,6 +542,7 @@
       }
     }
 
+    const P = sensProfile();
     // level: 0 = nothing, 1 = weak (must be phone-shaped), 2 = good, 3 = certain
     let best = 0, level = 0;
     for (const f of found) {
@@ -539,10 +557,12 @@
       if ((f.enh || s < 0.70) && looksLikeHand(box, ratio, landmarks)) continue;
       // Hand on the chin must NOT count, but a phone held to the ear must. Decide by where the box is and what shape it has.
       const zone = faceZone(box, landmarks), phoneShape = ratio >= 1.45 && ratio <= 3;
-      // same strength as the original filter (score < 0.65), but a phone-shaped box with no hand inside it passes
-      if (f.enh) { if ((zone === 'chin' || zone === 'cheek') && s < 0.85) continue; if (zone === 'ear' && !phoneShape) continue; }
-      else if (s < 0.65 && ((zone === 'chin' && (handInBox(box, landmarks) || !phoneShape)) || (zone === 'cheek' && !phoneShape) || (zone === 'ear' && !phoneShape && s < 0.60))) continue;
-      const l = s >= 0.70 ? 3 : s >= 0.50 ? 2 : (s >= (f.enh ? 0.30 : 0.36) && ratio >= 1.4 && ratio <= 2.8) ? 1 : 0;
+      // A hand on the chin / mouth / cheek is not a phone (needs a very sure model). A phone held to the ear is allowed.
+      if (f.enh) { if (zone === 'chin' || zone === 'cheek' || (zone === 'ear' && !phoneShape)) continue; }
+      else if (zone === 'chin' && s < P.face && (handInBox(box, landmarks) || !phoneShape || handNearFace(landmarks))) continue;
+      else if (zone === 'cheek' && s < P.face - 0.02 && (!phoneShape || handInBox(box, landmarks))) continue;
+      else if (zone === 'ear' && !phoneShape && s < 0.70) continue;
+      const l = s >= P.sure ? 3 : s >= P.mid ? 2 : (P.weak && s >= (f.enh ? 0.30 : 0.36) && ratio >= 1.4 && ratio <= 2.8) ? 1 : 0;
       level = Math.max(level, l);
     }
     lastBest = best;
@@ -554,9 +574,11 @@
     if (hist.length > 5) hist.shift();
     phoneHits = hist.filter(x => x > 0).length;
     const good = hist.filter(x => x >= 2).length;
-    return level === 3 || (level > 0 && (good >= 2 || phoneHits >= 3));
+    if (P.id === 'high') return level === 3 || (level > 0 && (good >= 2 || phoneHits >= 3));
+    return (level === 3 && good >= 2) || good >= P.goodN;   // never from a single lucky frame
   }
 
+  let yawAvg = null, lastSideTurn = false, calm = false, calmSince = 0;
   function analyzePosture(lm, raw) {
     const nose = lm?.[0], le = lm?.[2], re = lm?.[5], lEar = lm?.[7], rEar = lm?.[8];
     const allowDown = el('adAllowDown').checked;
@@ -579,10 +601,14 @@
     let sideTurn = false;
     if (lEar && rEar) {
       const span = Math.max(0.05, Math.abs(lEar.x - rEar.x)), mid = (lEar.x + rEar.x) / 2;
-      const yaw = Math.abs(nose.x - mid) / span;
+      const yawNow = Math.abs(nose.x - mid) / span;
+      // smooth over a few checks, so a quick glance at the book / a small head tilt does not count
+      yawAvg = yawAvg === null ? yawNow : yawAvg * 0.6 + yawNow * 0.4;
       const profile = Math.min(lEar.visibility, rEar.visibility) < 0.2 && Math.max(lEar.visibility, rEar.visibility) > 0.5;
-      sideTurn = yaw > 0.4 || profile;
-    }
+      // clearly turned away (not just a slightly turned head); once flagged it stays flagged until you are clearly facing the screen again
+      sideTurn = lastSideTurn ? (yawAvg > 0.6 || (profile && yawAvg > 0.4)) : (yawAvg > 0.9 || (profile && yawAvg > 0.7));
+      lastSideTurn = sideTurn;
+    } else { yawAvg = null; lastSideTurn = false; }
 
     let drowsy = false;
     const mv = lastNoseY === null ? 1 : Math.abs(nose.y - lastNoseY); lastNoseY = nose.y;
@@ -636,7 +662,8 @@
     if (inRest()) { awaySince = sideSince = phoneSince = phoneHits = 0; warn = false; say('Rest break'); return; }
 
     const raw = performance.now();
-    if (raw - lastRun < (isLite() ? 750 : 380)) return;
+    // calm (nothing suspicious last time) = check rarely; the moment something looks like a phone / you leave, check fast
+    if (raw - lastRun < (calm ? (isLite() ? (raw - calmSince > 45000 ? 3000 : 2000) : 900) : (isLite() ? 550 : 380))) return;
     lastRun = raw;
 
     const fr = sampleFrame();
@@ -644,7 +671,7 @@
     const covered = darkN >= 3;
     // skip heavy work when nothing moves, but ALWAYS look at least every 2 s (so an empty chair is still noticed)
     const busy = phoneSince || phoneHits || awaySince || sideSince || autoPausedAt;
-    if (!fr.motion && !busy && raw - lastFull < 2000) return;
+    if (!fr.motion && !busy && raw - lastFull < (isLite() ? 2500 : 2000)) return;
     lastFull = raw;
 
     let lm = null, seesPhone = false, posture;
@@ -655,7 +682,7 @@
         lm = models.pose.detectForVideo(video, nextTs(raw))?.landmarks?.[0];
         seesPhone = detectPhoneSmart(raw, lm);
         posture = analyzePosture(lm, raw);
-        dbg.runs++; dbg.pose = !!lm; dbg.vis = (lm && lm[0] && lm[0].visibility) || 0; dbg.ms = Math.round(performance.now() - t0); detErr = 0;
+        dbg.runs++; dbg.t0 ||= Date.now(); dbg.pose = !!lm; dbg.vis = (lm && lm[0] && lm[0].visibility) || 0; dbg.ms = Math.round(performance.now() - t0); detErr = 0;
       } catch (e) {
         detErr++; const m = (e && e.message) || String(e);
         say('Detector error: ' + m); if (detErr === 1) logLine('detector error: ' + m);
@@ -673,6 +700,8 @@
       return;
     }
 
+    calm = !covered && !seesPhone && !phoneHits && lastBest < 0.3 && !posture.away && !posture.sideTurn && !handNearFace(lm);
+    if (!calm) calmSince = raw; else if (!calmSince) calmSince = raw;   // calm for 45 s+ = checks drop to every 3 s
     const okNow = calibrated && !posture.away && !seesPhone && !posture.sideTurn && !covered;
     if (okNow && lastFocusTs) focusPending += Math.min(2, (raw - lastFocusTs) / 1000);
     lastFocusTs = okNow ? raw : 0;
@@ -764,10 +793,10 @@
     [pipVideo, video].forEach(v => { if (v.webkitPresentationMode === 'picture-in-picture') v.webkitSetPresentationMode('inline'); });
   }
   pipVideo.addEventListener('webkitpresentationmodechanged', () => {
-    if (pipVideo.webkitPresentationMode === 'picture-in-picture') { drawPip(); clearInterval(pipTimer); pipTimer = setInterval(drawPip, 200); }
+    if (pipVideo.webkitPresentationMode === 'picture-in-picture') { drawPip(); clearInterval(pipTimer); pipTimer = setInterval(drawPip, 400); }
     else { clearInterval(pipTimer); pipTimer = null; }
   });
-  pipVideo.addEventListener('enterpictureinpicture', () => { drawPip(); clearInterval(pipTimer); pipTimer = setInterval(drawPip, 200); });
+  pipVideo.addEventListener('enterpictureinpicture', () => { drawPip(); clearInterval(pipTimer); pipTimer = setInterval(drawPip, 400); });
   pipVideo.addEventListener('leavepictureinpicture', () => { clearInterval(pipTimer); pipTimer = null; });
   video.addEventListener('enterpictureinpicture', () => {}); // (raw-video fallback needs no drawing)
 
@@ -860,7 +889,7 @@
       }
       L(!!models, 'Detector loaded: ' + (models ? 'yes' : 'not yet' + (modelErrMsg ? ' — ' + modelErrMsg : (modelLoading ? ' (loading: ' + loadStage + ', ' + Math.round((Date.now() - loadT0) / 1000) + 's)' : ''))));
       const lab = u => u.startsWith('models/') ? 'your own copy (optional)' : new URL(u).host;
-      L(null, 'Detector activity: ' + dbg.runs + ' runs · sees you: ' + (dbg.pose ? 'yes' : 'no') + ' · last run ' + dbg.ms + ' ms · best phone score ' + lastBest.toFixed(2) + (forceCpu ? ' · CPU mode' : ''));
+      L(null, 'Detector activity: ' + dbg.runs + ' runs · sees you: ' + (dbg.pose ? 'yes' : 'no') + ' · last run ' + dbg.ms + ' ms · ' + (dbg.delegate || '?') + ' · ' + (dbg.t0 ? (dbg.runs / Math.max(1 / 60, (Date.now() - dbg.t0) / 60000)).toFixed(0) : 0) + ' checks/min · best phone score ' + lastBest.toFixed(2) + (forceCpu ? ' · CPU mode' : ''));
       for (const [name, url] of [['Detector library (jsdelivr)', CDN + '/vision_bundle.mjs'], ...PHONE_MODELS.map(u => ['Phone model — ' + lab(u), u]), ...POSE_MODELS.map(u => ['Pose model — ' + lab(u), u])]) {
         const ac = new AbortController(), t0 = Date.now();
         try { const r = await fetch(url, { signal: ac.signal }); L(r.ok, name + ': HTTP ' + r.status + ' (' + (Date.now() - t0) + ' ms)'); ac.abort(); }
@@ -895,8 +924,8 @@
   el('adPreset').onchange = () => { const pr = PRESETS[el('adPreset').value]; if (!pr) return; PNUM.forEach((id, i) => { el(id).value = pr[i]; set(PKEY[i], pr[i]); }); };
   const eyeEl = el('adEyeBreak'); eyeEl.checked = get('eye', '0') === '1';
   eyeEl.onchange = () => { set('eye', eyeEl.checked ? '1' : '0'); lastEyeBase = base; };
-  const liteEl = el('adLiteMode'); liteEl.checked = get('lite', '0') === '1';
-  liteEl.onchange = () => { set('lite', liteEl.checked ? '1' : '0'); if (on && live() && !starting) startCam(); };
+  const liteEl = el('adLiteMode'); liteEl.checked = get('lite2', '1') === '1';
+  liteEl.onchange = () => { set('lite2', liteEl.checked ? '1' : '0'); if (on && live() && !starting) startCam(); };
   const allowDownEl = el('adAllowDown'); allowDownEl.checked = get('allowDown', '1') === '1';
   allowDownEl.onchange = () => set('allowDown', allowDownEl.checked ? '1' : '0');
   const drowsyEl = el('adDrowsyCheck'); drowsyEl.checked = get('drowsy', '1') === '1';
