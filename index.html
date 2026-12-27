@@ -223,6 +223,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
 
   <div id="duelBar" class="hidden space-y-2"></div>
 
+  <button id="remCheck" onclick="remCheck()" class="hidden btn bg-slate-800 hover:bg-slate-700 text-xs"><i class="fa-solid fa-mobile-screen mr-1"></i> Check my other device</button>
   <div id="remBar" class="hidden card !p-3 flex items-center justify-between gap-3 border-blue-500/40">
     <div class="min-w-0"><div class="text-[10px] text-blue-300"><i class="fa-solid fa-mobile-screen mr-1"></i> Stopwatch on another device</div><div class="flex items-baseline gap-2"><span id="remTime" class="font-mono text-xl font-bold">00:00:00</span><span id="remSub" class="text-[11px] text-slate-400 truncate"></span></div></div>
     <div class="flex gap-2 shrink-0"><button id="remPause" onclick="remToggle()" class="btn bg-blue-600 hover:bg-blue-500 !py-1.5 !px-3 text-xs"></button><button onclick="remFinish()" class="btn bg-emerald-600 hover:bg-emerald-500 !py-1.5 !px-3 text-xs"><i class="fa-solid fa-check mr-1"></i> Finish</button></div>
@@ -532,11 +533,11 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
       <button onclick="addSubj()" class="bg-blue-600 hover:bg-blue-500 px-4 rounded-lg" title="Add"><i class="fa-solid fa-plus"></i></button></div>
   </div>
   <div>
-    <p class="lbl"><i class="fa-solid fa-bell mr-1"></i> Stopwatch reminders</p>
+    <p class="lbl"><i class="fa-solid fa-bell mr-1"></i> Stopwatch alerts</p>
     <button id="pushBtn" onclick="pushToggle()" class="btn"></button>
-    <p class="text-[11px] text-slate-500 mt-2">If you forget the stopwatch is running, you get a message after 10 minutes and again after 30 minutes. You also get a nudge at 10:00 AM if you have not started studying yet, and when you rest for more than an hour.</p>
+    <p class="text-[11px] text-slate-500 mt-2">If you forget the stopwatch is running, this device shows a message after 10 minutes and again after 30 minutes. It is made by the app itself on your device (nothing is sent from a server), so it works while EDUVEX is open or running in the background.</p>
     <p id="pushInfo" class="text-[11px] text-slate-400 mt-2"></p>
-    <button onclick="pushTest()" class="btn bg-slate-800 hover:bg-slate-700 mt-2"><i class="fa-solid fa-paper-plane mr-1"></i> Send test notification</button>
+    <button onclick="pushTest()" class="btn bg-slate-800 hover:bg-slate-700 mt-2"><i class="fa-solid fa-paper-plane mr-1"></i> Show a test alert</button>
   </div>
   <div>
     <p class="lbl"><i class="fa-solid fa-mobile-screen mr-1"></i> Live timer on several devices</p>
@@ -617,9 +618,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
 </div></div>
 <div id="notif" class="modal"><div class="card max-w-sm w-full text-center space-y-4">
   <div class="text-emerald-400 text-5xl"><i class="fa-solid fa-bell"></i></div>
-  <h3 class="text-xl font-bold">Turn on reminders?</h3>
-  <p class="text-sm text-slate-300 leading-relaxed">If you forget that the stopwatch is running, EDUVEX will send you a message after <b>10 minutes</b> and again after <b>30 minutes</b> to tell you it is still on. After that, no more messages. It works even when the app is closed.</p>
-  <p class="text-[11px] text-slate-500">iPhone / iPad: this only works if you added EDUVEX to your Home Screen and opened it from that icon.</p>
+  <h3 class="text-xl font-bold">Turn on stopwatch alerts?</h3>
+  <p class="text-sm text-slate-300 leading-relaxed">If you forget that the stopwatch is running, EDUVEX will show you a message after <b>10 minutes</b> and again after <b>30 minutes</b>. It runs on your device only.</p>
   <div class="flex gap-3"><button onclick="notifAnswer(false)" class="btn bg-slate-800 hover:bg-slate-700">No, thanks</button><button onclick="notifAnswer(true)" class="btn bg-emerald-600 hover:bg-emerald-500">Turn on</button></div>
 </div></div>
 <div id="onb" class="modal"><div class="card max-w-sm w-full text-center space-y-4 relative">
@@ -702,11 +702,11 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     <details class="gd"><summary><i class="fa-solid fa-expand text-violet-300"></i> Focus mode</summary><div>
       <p>The expand icon in the header opens a full-screen flip clock that keeps your screen awake. You can hide the seconds and hide the study room list with the two buttons in the corners.</p></div></details>
 
-    <details class="gd"><summary><i class="fa-solid fa-gear text-slate-300"></i> Settings &amp; reminders</summary><div>
+    <details class="gd"><summary><i class="fa-solid fa-gear text-slate-300"></i> Settings &amp; alerts</summary><div>
       <p><b>Theme:</b> blue is default, other colours unlock at a 15-day streak.</p>
       <p><b>Calendar:</b> switch every date on the site between Shamsi and Gregorian.</p>
       <p><b>Subjects:</b> add, rename or delete. A deleted subject keeps its recorded time under "Other".</p>
-      <p><b>Reminders:</b> if you forget the stopwatch is running you get a message after 10 minutes and again after 30 minutes. On iPhone/iPad this only works if you added EDUVEX to the Home Screen and opened it from that icon.</p>
+      <p><b>Alerts:</b> if you forget the stopwatch is running, this device shows a message after 10 minutes and again after 30 minutes (made by the app itself, no server).</p>
       <p><b>Password:</b> you can change it here. There is <b>no password recovery</b>, so keep it safe.</p></div></details>
 
     <details class="gd"><summary><i class="fa-solid fa-wifi text-amber-400"></i> Offline &amp; install</summary><div>
@@ -743,7 +743,7 @@ const fuseTripped = () => { fuseRoll(); return fuseN > FUSE_MAX; };
 const ROOM_ON = () => !!FLAGS.room && !fuseTripped();
 const DUEL_ON = () => !!FLAGS.duel && !fuseTripped();
 const LIVE_ON = () => !!FLAGS.live && !fuseTripped() && localStorage.getItem('ev_live_md') === '1';
-const PUSH_OK = () => !!FLAGS.push && !fuseTripped();
+const PUSH_OK = () => false;   // server reminders (push + timers on Supabase) are removed for now; the alerts made by the app itself (notify) still work
 (function () {
   try {
     const q = new URLSearchParams(location.search).get('flags');
@@ -825,13 +825,14 @@ function flagsApply() {
   if (!user) return;
   try {
     if (!DUEL_ON()) { DU = []; duSig = ''; duelsRender(); } else { duelUsers(); duelsLoad(true); }
-    if (LIVE_ON()) remotePull(); else { remote = null; remBar(); }
-    syncRoom(); pushUI();
+    if (!LIVE_ON()) { remote = null; remBar(); }   // the other device is read only when the person asks (button) - never automatically
+    remCheckUI(); syncRoom(); pushUI();
   } catch (e) { console.error('flags', e); }
 }
 function liveMdSave() {
   const on = $('liveMd').checked; localStorage.setItem('ev_live_md', on ? '1' : '0');
-  if (on && LIVE_ON()) remotePull(); else if (!on) { remote = null; remBar(); }
+  if (!on) { remote = null; remBar(); }
+  remCheckUI();
   flagsApply();
 }
 // LITE = true -> ultra-light data loading until the Supabase log quota is safe again: study_sessions are re-downloaded at most every 6 h
@@ -1220,10 +1221,9 @@ function onLogin() {
   }
   showCached();
   autoSaveForgotten().then(saved => { if (!saved) refresh(); });
-  remotePull();
-  // multi-device live timer: read ONCE when the app opens (and when you come back after 30+ minutes away); written only on start / pause / resume / finish
+  // multi-device live timer: written only on start / pause / resume / finish; READ only when the person taps "Check my other device" (no automatic reads at all)
   setTimeout(() => { if (running) remotePush(); }, 4000);
-  window.addEventListener('online', remotePull); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - pullLast >= 1800000) remotePull(); });
+  remCheckUI();
   initCollapse(); onbMaybe();
   duelFillDays(); duelUsers(); duelsLoad();
   // duels: no polling timer any more (loaded when the app opens, when the Study Room tab opens, and after create / accept / finish)
@@ -1587,6 +1587,15 @@ async function remotePush(fin) {
   const st = fin ? { finished: true, id: fin } : LS('ev_timer', null); if (!st) return;
   await remoteWrite({ ...st });
 }
+function remCheckUI() { const b = $('remCheck'); if (b) b.classList.toggle('hidden', !(user && LIVE_ON())); }
+async function remCheck() {
+  const b = $('remCheck'); if (!b || b._busy) return;
+  if (!navigator.onLine) { b.textContent = 'You are offline'; setTimeout(() => { b.innerHTML = '<i class="fa-solid fa-mobile-screen mr-1"></i> Check my other device'; }, 2500); return; }
+  b._busy = 1; b.textContent = 'Checking...';
+  await remotePull();
+  b._busy = 0; b.innerHTML = remote ? '<i class="fa-solid fa-circle-check mr-1"></i> Found it, see below' : '<i class="fa-solid fa-circle-info mr-1"></i> Nothing is running on your other device';
+  setTimeout(() => { b.innerHTML = '<i class="fa-solid fa-mobile-screen mr-1"></i> Check my other device'; }, 3500);
+}
 async function remotePull() {
   if (!LIVE_ON()) { remote = null; return; }
   if (!user || !navigator.onLine) return;
@@ -1699,7 +1708,7 @@ function tick() {
       modal('pomoAlert', 1); notify($('pomoTitle').textContent, $('pomoDesc').textContent);
     }
   }
-  if (LOCAL_STOPWATCH_ALERTS) [[600, '10'], [1800, '30']].forEach(([s, m]) => { if (base >= s && !alerted[m]) { alerted[m] = 1; notify('EDUVEX', `Your stopwatch has been running for ${m} minutes!`, 'ev-alert-' + m); } });
+  if (LOCAL_STOPWATCH_ALERTS && localStorage.getItem('ev_push') !== 'off') [[600, '10'], [1800, '30']].forEach(([s, m]) => { if (base >= s && !alerted[m]) { alerted[m] = 1; notify('EDUVEX', `Your stopwatch has been running for ${m} minutes!`, 'ev-alert-' + m); } });
   presenceStep();
   if (Date.now() - (tick.dp || 0) >= 600000) { tick.dp = Date.now(); duelsPush(); }
   if (base % 30 === 0) renderStreak();
@@ -1962,46 +1971,31 @@ async function pushOffDevice() {
 }
 function pushFlush() { if (localStorage.getItem('ev_push_clear') && !running) pushClear(); }
 function pushUI() {
-  const on = localStorage.getItem('ev_push') === 'on';
-  $('pushBtn').textContent = on ? 'Reminders: ON (tap to turn off)' : 'Reminders: OFF (tap to turn on)';
+  const on = localStorage.getItem('ev_push') === 'on' && 'Notification' in window && Notification.permission === 'granted';
+  $('pushBtn').textContent = on ? 'Alerts: ON (tap to turn off)' : 'Alerts: OFF (tap to turn on)';
   $('pushBtn').className = 'btn ' + (on ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-slate-800 hover:bg-slate-700');
   pushInfo();
 }
-async function pushInfo() {
-  const el = $('pushInfo');
-  if (!pushSupported()) { el.textContent = 'Background reminders are not available here. On iPhone/iPad, open EDUVEX from the Home Screen icon (iOS 16.4 or newer).'; return; }
-  let sub = null;
-  try {
-    const reg = await Promise.race([navigator.serviceWorker.getRegistration(), new Promise(r => setTimeout(() => r(null), 3000))]);
-    sub = reg ? await reg.pushManager.getSubscription() : null;
-  } catch (e) {}
-  el.textContent = `Permission: ${Notification.permission} · This device registered: ${sub ? 'yes' : 'no'}`;
+function pushInfo() {
+  const el = $('pushInfo'); if (!el) return;
+  el.textContent = ('Notification' in window) ? 'Permission: ' + Notification.permission : 'Alerts are not available in this browser. On iPhone/iPad, open EDUVEX from the Home Screen icon (iOS 16.4 or newer).';
 }
 async function pushTest() {
-  if (!PUSH_OK()) return alert('Reminders are temporarily turned off.');
-  if (!pushSupported()) return alert('Background reminders are not available here. On iPhone/iPad, open EDUVEX from the Home Screen icon (iOS 16.4 or newer).');
-  if (!user || !navigator.onLine) return alert('You need to be online to send a test.');
-  if (Notification.permission !== 'granted' && !await pushEnable()) return alert('Please allow notifications for this site first.');
-  try {
-    localStorage.removeItem('ev_push_ep'); await pushEnsure();
-    const { error } = await sb.from('push_jobs').insert({ user_id: user.id, minutes: 0, fire_at: new Date().toISOString() });
-    if (error) throw error;
-    alert('Test sent. It should arrive within a minute, even if you close the app.');
-  } catch (e) { alert('Test failed: ' + ((e && e.message) || e)); }
-  pushInfo();
+  if (!('Notification' in window)) return alert('Alerts are not available in this browser. On iPhone/iPad, open EDUVEX from the Home Screen icon (iOS 16.4 or newer).');
+  if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') return alert('Please allow notifications for this site in your device settings.');
+  localStorage.setItem('ev_push', 'on'); pushUI();
+  notify('EDUVEX', 'Test: your stopwatch alerts work.', 'ev-test');
 }
 async function notifAnswer(yes) {
   modal('notif', 0);
-  if (!PUSH_OK()) { localStorage.setItem('ev_push', 'off'); pushUI(); if (yes) alert('Reminders are temporarily turned off.'); return; }
-  if (!yes) { localStorage.setItem('ev_push', 'off'); pushOffDevice(); pushUI(); return; }
-  const ok = await pushEnable();
+  if (!yes || !('Notification' in window)) { localStorage.setItem('ev_push', 'off'); pushUI(); return; }
+  let ok = Notification.permission === 'granted';
+  if (!ok) { try { ok = await Notification.requestPermission() === 'granted'; } catch (e) {} }
   localStorage.setItem('ev_push', ok ? 'on' : 'off'); pushUI();
-  if (!ok) alert('Reminders could not be turned on. Please allow notifications for this site in your device settings. On iPhone/iPad, open EDUVEX from the Home Screen icon.');
-  else { if (pushErr) alert('Reminders are on, but this device could not be registered for background messages (' + pushErr + '). They will only appear while the app is open.'); if (running) pushSchedule(); }
+  if (!ok) alert('Alerts could not be turned on. Please allow notifications for this site in your device settings. On iPhone/iPad, open EDUVEX from the Home Screen icon.');
 }
 function pushToggle() {
-  if (!PUSH_OK()) { localStorage.setItem('ev_push', 'off'); pushUI(); return alert('Reminders are temporarily turned off.'); }
-  if (localStorage.getItem('ev_push') === 'on') { localStorage.setItem('ev_push', 'off'); pushClear(); pushOffDevice(); pushUI(); }
+  if (localStorage.getItem('ev_push') === 'on') { localStorage.setItem('ev_push', 'off'); pushUI(); }
   else notifAnswer(true);
 }
 
@@ -3198,7 +3192,7 @@ function presPayload() {
   const inDuel = duelIds().has(user.id);
   return { n: (inDuel || !$('anon').checked) ? user.email.split('@')[0] : 'Anonymous Member', st: (running && pState === 'study') ? 1 : 0, sec: base, t0: Math.round(Date.now() / 1000) * 1000, sub: packSubject(), d: inDuel ? 1 : 0 };
 }
-const presSig = p => [p.n, p.st, p.d, String(p.sub).split('\x1f').slice(0, 2).join('|')].join('#');   // the ticking total (3rd part of sub) is not part of the signature
+const presSig = p => [p.n, p.st, p.d].join('#');   // name / studying / duel only: a subject change never sends a message by itself;   // the ticking total (3rd part of sub) is not part of the signature
 function presSecs(m, now) {   // every row counts whole wall-clock seconds, so all clocks in the list step at the same instant
   const t0 = Math.min(+m._t0 || now, now);
   const add = m.is_studying ? Math.max(0, Math.min(Math.floor(now / 1000) - Math.floor(t0 / 1000), 4 * 3600)) : 0;
@@ -3412,6 +3406,181 @@ document.addEventListener('DOMContentLoaded', async () => {
 <script src="eduvex-library.js?v=11"></script>
 <script src="eduvex-hall.js?v=21"></script>
 <script src="eduvex-adhd.js?v=19"></script>
+<script>
+/* EDUVEX fixes: safe timer, no forced logout, study rooms, install button. Load LAST. */
+(function () {
+  // ---- 1) never lose timer time ----
+  const oRoll = rollover;
+  rollover = d => user ? oRoll(d) : d;   // the 3 AM split waits until sign-in is ready
+  let syncP = null;
+  sync = function () {
+    if (!user || !navigator.onLine) return Promise.resolve();
+    return syncP || (syncP = (async () => {
+      const tried = new Set();
+      for (;;) {
+        const it = Q().find(x => x.row.user_id === user.id && !tried.has(JSON.stringify(x)));
+        if (!it) break;
+        const key = JSON.stringify(it); tried.add(key);
+        const lite = LITE && it.table === 'study_sessions' && !it.conflict;
+        const { data: sdata, error } = await (it.conflict ? sb.from(it.table).upsert(it.row, { onConflict: it.conflict }) : lite ? sb.from(it.table).insert(it.row).select() : sb.from(it.table).insert(it.row));
+        if (error) { console.error('sync', error); continue; }
+        if (lite) try {   // a saved session goes into the local cache, so nothing has to be downloaded again
+          const k = 'ev_c_' + user.id + '_' + it.table, c = LS(k, []);
+          if (sdata && sdata[0] && !c.some(x => x.id === sdata[0].id)) { c.push(sdata[0]); localStorage.setItem(k, JSON.stringify(c)); DIRTY.delete(it.table); }
+        } catch (e) {}
+        const q = Q(), i = q.findIndex(x => JSON.stringify(x) === key);   // remove only what was sent
+        if (i >= 0) { q.splice(i, 1); setQ(q); }
+      }
+    })().finally(() => { syncP = null; }));
+  };
+  save = async function (table, row, conflict) {   // write on the device first, then send
+    row.user_id = user.id;
+    const qid = Date.now() + '-' + Math.random();
+    setQ([...Q(), { table, row, conflict, qid }]);
+    if (!navigator.onLine) return false;
+    const p = sync().catch(e => console.error(e));
+    await Promise.race([p, new Promise(r => setTimeout(r, 8000))]);
+    if (Q().some(x => x.qid === qid)) { alert('The server could not be reached. Your data is saved on this device and will be sent automatically.'); return false; }
+    return true;
+  };
+  const oFinish = finishTimer;
+  finishTimer = async function (at, dedupe) {
+    if (!user) { modal('confirm', 0); return alert('Sign in first. Your timer is kept on this device.'); }
+    return oFinish(at, dedupe);
+  };
+  // ---- 2) no forced or all-device sign-out ----
+  sessionGuard = async function () {
+    if (!user || !navigator.onLine) return true;
+    try {
+      const { data, error } = await sb.auth.getSession();
+      if (!error && !data.session) {
+        persist();
+        alert('Please sign in again. Your timer and unsent sessions are kept on this device.');
+        location.reload(); return false;
+      }
+    } catch (e) { console.error(e); }
+    return true;
+  };
+  logout = async function () { await leaveRoom(); presStop(); await sb.auth.signOut({ scope: 'local' }); location.reload(); };
+
+  // ---- 3) study rooms: ONE Realtime channel per room, so you only receive your own room ----
+  const CAP = 16, KEEP = CAP - 4;   // past CAP, the newest ones move on together, so nobody moves alone
+  let pick = +localStorage.getItem('ev_room_pick') || 0, room = +localStorage.getItem('ev_room_last') || 1, no = 0, entered = 0, alone = 0;
+  const isBot = m => String(m.user_id).startsWith('bot-');
+  const inDuel = () => duelIds().has(user.id);
+  const target = () => inDuel() ? 1 : (pick || room);   // duelists meet in room 1
+  const move = n => { room = n; localStorage.setItem('ev_room_last', n); alone = 0; syncRoom(); };
+  const oPayload = presPayload, oSync = syncRoom, oRender = renderRoom;
+  presPayload = () => ({ ...oPayload(), j: entered });
+  presStart = function () {
+    if (presCh || !user) return;
+    no = target(); entered = Date.now(); alone = 0;
+    const ch = sb.channel('eduvex-room-v2-' + no, { config: { presence: { key: user.id } } });
+    presCh = ch; presStatus = '';
+    ch.on('presence', { event: 'sync' }, () => { if (presCh === ch) { presRefresh(true); balance(); } })
+      .subscribe(st => { if (presCh !== ch) return; presStatus = st; if (st === 'SUBSCRIBED') { presTracked = ''; syncRoom(); } });
+  };
+  presRows = function () {
+    if (!presCh) return [];
+    let st = {}; try { st = presCh.presenceState() || {}; } catch (e) {}
+    const out = [];
+    Object.keys(st).forEach(key => {
+      if (user && key === user.id) return;
+      const p = (st[key] || []).filter(x => x && x.n !== undefined).sort((a, b) => (+b.t0 || 0) - (+a.t0 || 0))[0];
+      if (!p) return;
+      const t0 = Math.min(+p.t0 || Date.now(), Date.now());
+      out.push({ user_id: key, username: p.n, is_studying: !!p.st, live_seconds: +p.sec || 0, current_subject: p.sub || '', last_active: new Date(t0).toISOString(), _pres: 1, _t0: t0, _j: +p.j || 0 });
+    });
+    return out;
+  };
+  function balance() {
+    if (!user || !presCh || !presTracked || inDuel() || !(inRoom && (running || base > 0))) return;
+    const others = presRows(), before = others.filter(m => m._j < entered || (m._j === entered && m.user_id < user.id)).length;
+    if (pick) {
+      if (before >= CAP) { pick = 0; localStorage.setItem('ev_room_pick', 0); alert('That room is full.'); syncRoom(); }
+      return;
+    }
+    if (others.length >= CAP && before >= KEEP) return move(no + 1);
+    if (others.length || no === 1) { alone = 0; return; }
+    if (!alone) alone = Date.now();
+    else if (Date.now() - alone > 60000) move(1);   // alone for a minute: go back and join others
+  }
+  syncRoom = async function (auto) {
+    if (user && presCh && no !== target()) presStop();   // room changed: leave the old channel first
+    await oSync(auto);
+    balance();
+  };
+  window.roomGo = n => { pick = n; localStorage.setItem('ev_room_pick', n); syncRoom(); };
+  function head() {
+    let el = $('roomHead');
+    if (!el) { el = document.createElement('div'); el.id = 'roomHead'; el.className = 'mb-3'; $('roomDuels').before(el); }
+    const cur = no || target(), btn = (n, label, on) => `<button onclick="roomGo(${n})" class="px-3 py-1 rounded-lg text-xs ${on ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300'}">${label}</button>`;
+    let h = `<div dir="ltr" class="grid grid-cols-3 items-center"><span class="text-xs text-emerald-400 font-semibold">${roomRows.filter(m => m.is_studying).length} studying</span><span class="text-xl font-bold text-center">Room ${cur}</span></div><div class="flex flex-wrap gap-2 mt-2">${btn(0, 'Auto', !pick)}`;
+    readCounts();
+    const num = { ...counts, [cur]: roomRows.filter(m => m.is_studying && !isBot(m)).length };
+    const bots = allBots().filter(b => b.is_studying);
+    const inR = n => (num[n] || 0) + bots.filter(b => botRoom(b) === n).length;
+    const last = Math.max(2, cur, pick, ...Object.keys(num).filter(n => num[n]).map(Number));
+    let total = bots.length;
+    Object.values(num).forEach(n => total += n);
+    for (let n = 1; n <= last + (last > 2 ? 1 : 0); n++) h += btn(n, `Room ${n} <small>(${inR(n)})</small>`, pick === n);
+    h += `</div><div class="text-[10px] text-slate-500 mt-1">${total} studying in all rooms</div>`;
+    if (el._h !== h) { el._h = h; el.innerHTML = h; }
+  }
+  renderRoom = function () { if (!user) return; oRender(); head(); };
+
+  // ---- 3b) new bots, split between rooms 1 and 2 ----
+  [{ n: 'zzz', st: 3, h: 8.4, e: 23.2, subs: ['Physics', 'Chemistry', 'General Study'] },
+   { n: 'sunny', st: 8, h: 7.0, e: 22.5, subs: ['Biology', 'Mathematics'] },
+   { n: 'kiwi', st: 2, h: 10.0, e: 24.5, subs: ['Mathematics', 'Physics', 'Biology'] }].forEach((b, i) => { BOTS.push(b); BOT_SLOT.push([0.2, 0.6, 0.85][i]); });
+  const allBots = fakeRoom, botRoom = m => (parseInt(m.user_id.slice(4), 10) - 1) % 2 + 1;
+  fakeRoom = () => user ? allBots().filter(b => botRoom(b) === (no || target())) : allBots();
+
+  // ---- 3c) headcount for everyone: a tiny table, no Realtime messages ----
+  let counts = {}, readAt = 0, wroteAt = 0, wrote = '';
+  async function readCounts() {
+    if (!navigator.onLine || Date.now() - readAt < 600000) return;   // at most every 10 minutes
+    readAt = Date.now();
+    const { data, error } = await sb.from('room_counts').select('room,n').gte('updated_at', new Date(Date.now() - 900000).toISOString());
+    if (error) return console.error('room_counts', error);
+    counts = {}; data.forEach(r => counts[r.room] = r.n);
+  }
+  async function writeCount() {   // only ONE person per room writes: the one who has been there longest
+    if (!presTracked || !no || !(running || base > 0)) return;
+    const others = presRows();
+    if (others.some(m => m._j < entered || (m._j === entered && m.user_id < user.id))) return;
+    const n = others.filter(m => m.is_studying).length + (running ? 1 : 0), key = no + ':' + n, age = Date.now() - wroteAt;
+    if (age < 300000 || (key === wrote && age < 600000)) return;
+    wroteAt = Date.now(); wrote = key;
+    const { error } = await sb.from('room_counts').upsert({ room: no, n, updated_at: new Date().toISOString() });
+    if (error) console.error('room_counts', error);
+  }
+
+  // ---- 3d) a break under 10 minutes sends nothing; idle hidden apps disconnect ----
+  let pausedAt = 0;
+  const roomSync = syncRoom;
+  syncRoom = async function (auto) {
+    const longBreak = pausedAt && Date.now() - pausedAt > 1800000;
+    if (user && document.hidden && !running && (!base || longBreak)) { presStop(); return; }
+    if (user && presCh && presTracked && inRoom && no === target() && !running && base > 0 && !inDuel()) {
+      pausedAt = pausedAt || Date.now();
+      if (Date.now() - pausedAt < 600000) return presRefresh();
+    } else if (running || !base) pausedAt = 0;
+    await roomSync(auto);
+    writeCount();
+  };
+
+  // ---- 4) Add App button ----
+  window.evInstall = function () {
+    try { localStorage.removeItem('ev_installed'); } catch (e) {}
+    if (window.evA2hsShow) window.evA2hsShow();
+    if (!$('evA2hs')) modal('install', 1);
+  };
+  const b = document.querySelector('[onclick="modal(\'install\',1)"]');
+  if (b) b.setAttribute('onclick', 'evInstall()');
+})();
+
+</script>
 
 
 
