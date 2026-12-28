@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261224-13">
+<meta name="build" content="20261228-1">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -1148,7 +1148,11 @@ async function refresh() {
     if (!LITE && full) othersDay = dayKey(new Date());
     let days; const oldDays = LS('ev_days_' + user.id, []);
     const dsKey = 'ev_days_at_' + user.id, dsAge = Date.now() - (+localStorage.getItem(dsKey) || 0);
-    if (oldDays.length && dsAge < (LITE ? 48 : 12) * 3600e3) days = oldDays;   // daily_summary is downloaded at most once every 12 hours
+    // the summary must reach the day just before the 35-day window; if it stops earlier the streak breaks on a missing day -> re-download (at most once a day)
+    const needDay = toYMD(addDays(winStart(), 0)), newest = oldDays.reduce((a, r) => r.day > a ? r.day : a, ''), gapAt = +localStorage.getItem('ev_days_gap_' + user.id) || 0;
+    const sumGap = oldDays.length > 0 && newest < needDay && Date.now() - gapAt > 24 * 3600e3;
+    if (sumGap) localStorage.setItem('ev_days_gap_' + user.id, String(Date.now()));
+    if (!sumGap && oldDays.length && dsAge < (LITE ? 168 : 12) * 3600e3) days = oldDays;   // daily_summary is downloaded at most once every 12 hours
     else try {
       const r = await sb.from('daily_summary').select('day,minutes').eq('user_id', user.id);
       if (!r.error && ((r.data || []).length || !oldDays.length)) { days = r.data || []; localStorage.setItem('ev_days_' + user.id, JSON.stringify(days)); localStorage.setItem(dsKey, String(Date.now())); } else days = oldDays;
@@ -3158,7 +3162,7 @@ function fakeRoom() {
     if (e < 0 || sinceMid > sc.en) return;
     const s = botState(i, dn, e), sub = b.subs[botHash(i * 7919 + dn * 131 + s.k) % b.subs.length];
     if (s.done) return;   // reached its daily study limit: it leaves the room
-    out.push({ user_id: 'bot-' + (i + 1), username: b.anon ? 'Anonymous Member' : BOT_MARK + b.n, is_studying: s.studying, live_seconds: Math.floor(s.live), current_subject: sub, last_active: iso, fakeStreak: b.st + botDays() });
+    out.push({ user_id: 'bot-' + (i + 1), username: (b.anon || botHash(i * 613 + dn * 29 + 1) % 4 === 0) ? 'Anonymous Member' : BOT_MARK + b.n, is_studying: s.studying, live_seconds: Math.floor(s.live), current_subject: sub, last_active: iso, fakeStreak: b.st + botDays() });
   });
   return out;
 }
@@ -3276,9 +3280,7 @@ function renderRoom() {
     <div class="text-[10px]"><span class="px-1.5 py-0.5 rounded ${m.is_studying ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-800 text-slate-400'}">${m.is_studying ? 'Studying' : 'Resting'}</span>${cls ? ` <span class="text-emerald-400 font-mono">${esc(cls)}</span>` : ''}</div></div></div>`;
   };
   if (!$('roomTab').classList.contains('hidden')) {
-    const A = allRows.filter(m => ds.has(m.user_id)), B = allRows.filter(m => !ds.has(m.user_id));
-    const rlHtml = (A.length ? `<div class="text-[11px] font-semibold text-rose-300">⚔️ In duel</div>` + A.map(rowH).join('') + (B.length ? '<div class="border-t-2 border-dashed border-slate-800 my-2"></div>' : '') : '')
-      + B.map(rowH).join('') || empty('fa-users', 'Nobody is studying right now. Start your timer to join the room.', "tab('timerTab')", 'Go to Timer');
+    const rlHtml = allRows.map(rowH).join('') || empty('fa-users', 'Nobody is studying right now. Start your timer to join the room.', "tab('timerTab')", 'Go to Timer');
     // rebuild the list only when something other than the clocks changed; otherwise just update the clock texts
     const rlSig = rlHtml.replace(/>\d+:\d\d:\d\d</g, '><'), rl = $('roomList');
     if (rl._sig !== rlSig) { rl._sig = rlSig; rl.innerHTML = rlHtml; }
@@ -3403,7 +3405,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 </script>
 <script src="eduvex-polish.js?v=4"></script>
-<script src="eduvex-library.js?v=11"></script>
+<script src="eduvex-library.js?v=12"></script>
 <script src="eduvex-hall.js?v=21"></script>
 <script src="eduvex-adhd.js?v=19"></script>
 <script>
@@ -3469,7 +3471,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const isBot = m => String(m.user_id).startsWith('bot-');
   const inDuel = () => duelIds().has(user.id);
   const target = () => inDuel() ? 1 : (pick || room);   // duelists meet in room 1
-  const move = n => { room = n; localStorage.setItem('ev_room_last', n); alone = 0; syncRoom(); };
+  const MAXR = 12; let movedAt = 0;   // never more than 12 halls, and never two automatic moves within 30 s
+  const move = n => { if (n > MAXR || Date.now() - movedAt < 30000) return; movedAt = Date.now(); room = n; localStorage.setItem('ev_room_last', n); alone = 0; syncRoom(); };
   const oPayload = presPayload, oSync = syncRoom, oRender = renderRoom;
   presPayload = () => ({ ...oPayload(), j: entered });
   presStart = function () {
@@ -3497,7 +3500,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!user || !presCh || !presTracked || inDuel() || !(inRoom && (running || base > 0))) return;
     const others = presRows(), before = others.filter(m => m._j < entered || (m._j === entered && m.user_id < user.id)).length;
     if (pick) {
-      if (before >= CAP) { pick = 0; localStorage.setItem('ev_room_pick', 0); alert('That room is full.'); syncRoom(); }
+      if (before >= CAP) { pick = 0; localStorage.setItem('ev_room_pick', 0); localStorage.setItem('ev_room_chg', localStorage.getItem('ev_room_chg_prev') || '0'); alert('That hall is full. You were put in another one and your change was not used.'); syncRoom(); }
       return;
     }
     if (others.length >= CAP && before >= KEEP) return move(no + 1);
@@ -3510,22 +3513,61 @@ document.addEventListener('DOMContentLoaded', async () => {
     await oSync(auto);
     balance();
   };
-  window.roomGo = n => { pick = n; localStorage.setItem('ev_room_pick', n); syncRoom(); };
-  function head() {
+  // manual hall change: at most once every 4 hours, applied after 5 seconds (can be undone in that time). Auto moves never count.
+  const HN = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][n] || String(n);   // halls use Roman numerals
+  const LOCK = 4 * 3600e3, WAIT = 5;
+  let pend = null, pendTm = 0;
+  const lastChg = () => +localStorage.getItem('ev_room_chg') || 0;
+  const lockLeft = () => Math.max(0, lastChg() + LOCK - Date.now());
+  const fmtLeft = ms => { const m = Math.ceil(ms / 60000); return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + ' min'; };
+  window.roomGo = n => {
+    n = +n; const cur = no || target();
+    if (inDuel()) { head(true); return say('During a duel you stay in Hall A.'); }
+    if (!n || n === cur) { pend = null; clearInterval(pendTm); pendUI(); head(true); return; }
+    if (lockLeft() > 0) { head(true); return say('You can change hall once every 4 hours.'); }
+    pend = { n, t: Date.now() + WAIT * 1000 };
+    clearInterval(pendTm); pendTm = setInterval(pendUI, 250); pendUI();
+  };
+  let sayTm = 0;
+  function say(t) {
+    const el = $('roomPend'); if (!el || pend) return;
+    el.className = 'mt-2 rounded-lg bg-slate-800 px-2.5 py-1.5 text-[11px] text-slate-300'; el.textContent = t;
+    clearTimeout(sayTm); sayTm = setTimeout(() => { if (!pend) { el.className = 'hidden'; el.textContent = ''; } }, 3500);
+  }
+  window.roomUndo = () => { pend = null; clearInterval(pendTm); pendUI(); head(true); };
+  function pendUI() {
+    const el = $('roomPend'); if (!el) return;
+    if (!pend) { el.className = 'hidden'; el.innerHTML = ''; return; }
+    const left = Math.ceil((pend.t - Date.now()) / 1000);
+    if (left <= 0) {
+      const n = pend.n; pend = null; clearInterval(pendTm); el.className = 'hidden'; el.innerHTML = '';
+      localStorage.setItem('ev_room_chg_prev', String(lastChg())); localStorage.setItem('ev_room_chg', String(Date.now()));
+      pick = n; localStorage.setItem('ev_room_pick', n); syncRoom(); head(true); return;
+    }
+    el.className = 'mt-2 flex items-center justify-between gap-2 rounded-lg bg-amber-500/10 border border-amber-500/30 px-2.5 py-1.5 text-[11px] text-amber-300';
+    el.innerHTML = `<span>Moving to Hall ${HN(pend.n)} in ${left} s. Tapped the wrong one? Undo.</span><button onclick="roomUndo()" class="px-2 py-0.5 rounded bg-slate-800 text-slate-200">Undo</button>`;
+  }
+  function head(force) {
     let el = $('roomHead');
-    if (!el) { el = document.createElement('div'); el.id = 'roomHead'; el.className = 'mb-3'; $('roomDuels').before(el); }
-    const cur = no || target(), btn = (n, label, on) => `<button onclick="roomGo(${n})" class="px-3 py-1 rounded-lg text-xs ${on ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300'}">${label}</button>`;
-    let h = `<div dir="ltr" class="grid grid-cols-3 items-center"><span class="text-xs text-emerald-400 font-semibold">${roomRows.filter(m => m.is_studying).length} studying</span><span class="text-xl font-bold text-center">Room ${cur}</span></div><div class="flex flex-wrap gap-2 mt-2">${btn(0, 'Auto', !pick)}`;
-    readCounts();
-    const num = { ...counts, [cur]: roomRows.filter(m => m.is_studying && !isBot(m)).length };
+    if (!el) {
+      el = document.createElement('div'); el.id = 'roomHead'; el.className = 'mb-3';
+      el.innerHTML = '<div id="roomTop"></div><div id="roomPend" class="hidden"></div><div id="roomSel" class="mt-2"></div>';
+      $('roomDuels').before(el);
+    }
+    const cur = no || target(); readCounts();
     const bots = allBots().filter(b => b.is_studying);
-    const inR = n => (num[n] || 0) + bots.filter(b => botRoom(b) === n).length;
-    const last = Math.max(2, cur, pick, ...Object.keys(num).filter(n => num[n]).map(Number));
-    let total = bots.length;
-    Object.values(num).forEach(n => total += n);
-    for (let n = 1; n <= last + (last > 2 ? 1 : 0); n++) h += btn(n, `Room ${n} <small>(${inR(n)})</small>`, pick === n);
-    h += `</div><div class="text-[10px] text-slate-500 mt-1">${total} studying in all rooms</div>`;
-    if (el._h !== h) { el._h = h; el.innerHTML = h; }
+    const top = `<div dir="ltr" class="grid grid-cols-3 items-center"><span class="text-xs text-emerald-400 font-semibold">${roomRows.filter(m => m.is_studying).length} studying</span><span class="text-sm font-semibold text-center text-slate-300">Hall ${HN(cur)}</span></div>`;
+    if (el._top !== top) { el._top = top; $('roomTop').innerHTML = top; }
+    const known = Object.keys(counts).filter(n => counts[n]).map(Number);
+    const last = Math.max(2, cur, pick, ...known), shown = Math.min(MAXR, last + (last > 2 ? 1 : 0)), left = lockLeft(), dd = inDuel();
+    const sel = `${cur}|${shown}|${left > 0 ? Math.ceil(left / 60000) : 0}|${dd ? 1 : 0}`;
+    if (force || el._sel !== sel) {
+      el._sel = sel;
+      let o = ''; for (let n = 1; n <= shown; n++) o += `<option value="${n}" ${n === cur ? 'selected' : ''}>Hall ${HN(n)}</option>`;
+      $('roomSel').innerHTML = `<div class="flex items-center gap-2 text-[10px] text-slate-500"><label for="roomPickSel">Change hall</label>
+        <select id="roomPickSel" onchange="roomGo(this.value)" ${left > 0 || dd ? 'disabled' : ''} class="bg-slate-800 text-slate-300 text-[11px] rounded-md px-2 py-0.5 border border-slate-700 ${left > 0 || dd ? 'opacity-50' : ''}">${o}</select></div>
+        <div class="text-[10px] text-slate-500 mt-1">${dd ? 'During a duel you stay in Hall A.' : left > 0 ? 'You can change hall once every 4 hours. Next change in ' + fmtLeft(left) + '.' : 'You can change hall once every 4 hours.'}</div>`;
+    }
   }
   renderRoom = function () { if (!user) return; oRender(); head(); };
 

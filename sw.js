@@ -1,5 +1,6 @@
 // sw.js - EDUVEX: notifications, offline support
-const CACHE = 'eduvex-v12';
+const CACHE = 'eduvex-v14';   // own files: bump this on every release
+const CDN = 'eduvex-cdn';       // libraries from other sites (tailwind, supabase, charts, fonts): NEVER deleted on a release, so updates stay fast   // bumped: older caches may hold saved error answers (403/404) for the detector files
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -9,11 +10,18 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keep = await caches.open(CDN), ks = await caches.keys();
+    for (const k of ks) {
+      if (k === CACHE || k === CDN) continue;
+      try {   // rescue saved library files from the old cache before it is deleted
+        const old = await caches.open(k);
+        for (const q of await old.keys()) if (new URL(q.url).origin !== location.origin && !(await keep.match(q))) { const r = await old.match(q); if (r && r.status === 200) await keep.put(q, r); }
+      } catch (e) {}
+      await caches.delete(k);
+    }
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
@@ -23,7 +31,8 @@ self.addEventListener('fetch', (event) => {
   // Other websites (fonts, CDN libraries): use the saved copy, otherwise fetch and save
   if (u.origin !== location.origin) {
     event.respondWith(caches.match(r).then(hit => hit || fetch(r).then(res => {
-      const c = res.clone(); caches.open(CACHE).then(x => x.put(r, c)); return res;
+      if (res && res.status === 200) { const c = res.clone(); caches.open(CDN).then(x => x.put(r, c)).catch(() => {}); }   // only good answers are saved, never a 403 / 404 / error page
+      return res;
     })));
     return;
   }
@@ -37,14 +46,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Pages and scripts: network first, but use the saved copy if the network takes more than 4 seconds
+  // Pages and scripts: network first, but use the saved copy if the network takes more than 2.5 seconds
   const net = fetch(r, { cache: 'no-cache' }).then(res => {
-    const c = res.clone(); caches.open(CACHE).then(x => x.put(r, c)); return res;
+    if (res && res.ok) { const c = res.clone(); caches.open(CACHE).then(x => x.put(r, c)).catch(() => {}); }
+    return res;
   });
   event.waitUntil(net.catch(() => {}));
   event.respondWith(caches.match(r).then(hit => {
     if (!hit) return net.catch(() => caches.match(r));
-    return Promise.race([net.catch(() => hit), new Promise(ok => setTimeout(() => ok(hit), 4000))]);
+    return Promise.race([net.catch(() => hit), new Promise(ok => setTimeout(() => ok(hit), 2500))]);
   }));
 });
 

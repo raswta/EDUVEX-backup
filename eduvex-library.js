@@ -110,9 +110,8 @@
     withMe();
     roomViewUI();
     if (!$('roomTab').classList.contains('hidden')) {
-      const A = roomRows.filter(m => ds.has(m.user_id)), B = roomRows.filter(m => !ds.has(m.user_id));
-      $('roomList').innerHTML = (A.length ? `<div class="text-[11px] font-semibold text-rose-300 mb-1.5">⚔️ In duel</div>` + body(A) + (B.length ? '<div class="border-t-2 border-dashed border-slate-800 my-3"></div>' : '') : '')
-        + body(B) || empty('fa-users', 'Nobody is studying right now. Start your timer to join the room.', "tab('timerTab')", 'Go to Timer');
+      // duelists are listed ONCE, in the normal list (the duel strip above already shows the match)
+      $('roomList').innerHTML = body(roomRows) || empty('fa-users', 'Nobody is studying right now. Start your timer to join the room.', "tab('timerTab')", 'Go to Timer');
     }
     if (focusActive) $('focusRoom').innerHTML = roomRows.map(m => { const di = duelInfo(m.user_id); return `<div class="flex justify-between items-center text-xs"><span class="truncate mr-2 text-slate-300">${di ? (di.lead ? '🎖️' : '') + '⚔️ ' : ''}${esc(m.username)}${m.user_id === user.id ? ' (You)' : ''}</span><span class="font-mono ${m.is_studying ? 'text-emerald-400' : 'text-slate-500'}">${hms(secs(m))}</span></div>`; }).join('') || '<p class="text-[11px] text-slate-500">No active members.</p>';
   };
