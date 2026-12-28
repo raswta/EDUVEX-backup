@@ -328,7 +328,7 @@
       const nm = u.split('/').slice(-3).join('/');
       const bad = await reach(u);
       if (bad) { errs.push(nm + ': ' + bad); continue; }
-      try { phone = await mk(v.ObjectDetector, u, { scoreThreshold: 0.2, maxResults: 8, categoryAllowlist: ['cell phone'] }, 'phone model'); logLine('phone model: ' + nm); break; }
+      try { phone = await mk(v.ObjectDetector, u, { scoreThreshold: 0.2, maxResults: 12, categoryAllowlist: ['cell phone', 'book'] }, 'phone model'); logLine('phone model: ' + nm); break; }
       catch (e) { errs.push(nm + ': ' + ((e && e.message) || e)); console.warn('adhd phone model', u, e); }
     }
     if (!phone) throw new Error('phone model — ' + errs.join(' | '));
@@ -525,9 +525,26 @@
       }
     }
 
+    // Books: the detector now also knows the class "book". A box it calls a book is never a phone, and a phone box that
+    // lies on / inside a book box, is far too big next to the face, or is book-shaped with a middling score is dropped.
+    const isBook = f => f.d.categories?.[0]?.categoryName === 'book';
+    const nb = f => { const b = f.d.boundingBox; return { x: (f.ox + b.originX / f.iw * f.aw) / vw, y: (f.oy + b.originY / f.ih * f.ah) / vh, w: b.width / f.iw * f.aw / vw, h: b.height / f.ih * f.ah / vh }; };
+    const inter = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    const books = found.filter(f => isBook(f) && f.d.boundingBox && (f.d.categories[0].score ?? 0) >= 0.3);
+    const ea = landmarks && landmarks[7], eb = landmarks && landmarks[8];
+    const faceW = ea && eb && ea.visibility > 0.2 && eb.visibility > 0.2 ? Math.abs(ea.x - eb.x) : 0;   // face width in frame units (0 = unknown)
+    const phones = found.filter(f => {
+      if (isBook(f) || !f.d.boundingBox) return false;
+      const bb = f.d.boundingBox, s = f.d.categories?.[0]?.score ?? 0, a = nb(f), ratio = Math.max(bb.width, bb.height) / Math.min(bb.width, bb.height);
+      if (s < 0.85 && a.w * a.h > 0.25) return false;                                    // very big and not a sure phone: a book / a poster
+      if (s < 0.85 && faceW > 0.08 && Math.max(a.w * vw, a.h * vh) > faceW * vw * 2.4) return false;   // much bigger than a head and not a sure phone: a book
+      if (s < 0.70 && ratio < 1.45) return false;                                             // squarish with a middling score: a book / a fist, not a phone
+      return !books.some(b => { const k = nb(b), i = inter(a, k), u = a.w * a.h + k.w * k.h - i; return i / (u || 1) > 0.4 || i / (a.w * a.h || 1) > 0.6; });
+    });
+
     // level: 0 = nothing, 1 = weak (must be phone-shaped), 2 = good, 3 = certain
     let best = 0, level = 0;
-    for (const f of found) {
+    for (const f of phones) {
       const s = f.d.categories?.[0]?.score ?? 0, bb = f.d.boundingBox;
       if (!bb || !(bb.width > 0 && bb.height > 0)) continue;
       best = Math.max(best, s);
