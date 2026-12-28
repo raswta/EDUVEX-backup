@@ -148,6 +148,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
   }
   function maybeShow(){
     if(box||standalone()||get(KEY_INST)||skipped())return;
+    if(inApp&&!window.evForceGate)return;   /* Telegram / Instagram browsers: just open the site, a full-screen box looks like a broken page */
     /* desktop: only when the browser really offers install; phones: always (manual steps if no native prompt) */
     if(!dp&&!isIOS&&!isAndroid)return;
     box=document.createElement('div');box.id='evA2hs';
@@ -155,7 +156,7 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     document.documentElement.style.overflow='hidden';
     document.body.appendChild(box);paint();
   }
-  window.evA2hsShow=function(){try{LS.removeItem(KEY_SKIP)}catch(e){};maybeShow()};
+  window.evA2hsShow=function(){try{LS.removeItem(KEY_SKIP)}catch(e){};window.evForceGate=1;maybeShow()};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',maybeShow);else maybeShow();
 })();
 </script>
@@ -3162,7 +3163,7 @@ function fakeRoom() {
     if (e < 0 || sinceMid > sc.en) return;
     const s = botState(i, dn, e), sub = b.subs[botHash(i * 7919 + dn * 131 + s.k) % b.subs.length];
     if (s.done) return;   // reached its daily study limit: it leaves the room
-    out.push({ user_id: 'bot-' + (i + 1), username: (b.anon || botHash(i * 613 + dn * 29 + 1) % 4 === 0) ? 'Anonymous Member' : BOT_MARK + b.n, is_studying: s.studying, live_seconds: Math.floor(s.live), current_subject: sub, last_active: iso, fakeStreak: b.st + botDays() });
+    out.push({ user_id: 'bot-' + (i + 1), username: (b.anon || (!b.named && botHash(i * 613 + dn * 29 + 1) % 4 === 0)) ? 'Anonymous Member' : BOT_MARK + b.n, is_studying: s.studying, live_seconds: Math.floor(s.live), current_subject: sub, last_active: iso, fakeStreak: b.st + botDays() });
   });
   return out;
 }
@@ -3406,7 +3407,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 <script src="eduvex-polish.js?v=4"></script>
 <script src="eduvex-library.js?v=12"></script>
-<script src="eduvex-hall.js?v=21"></script>
+<script src="eduvex-hall.js?v=22"></script>
 <script src="eduvex-adhd.js?v=19"></script>
 <script>
 /* EDUVEX fixes: safe timer, no forced logout, study rooms, install button. Load LAST. */
@@ -3554,9 +3555,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       el.innerHTML = '<div id="roomTop"></div><div id="roomPend" class="hidden"></div><div id="roomSel" class="mt-2"></div>';
       $('roomDuels').before(el);
     }
-    const cur = no || target(); readCounts();
+    const cur = no || target(); if (!$('roomTab').classList.contains('hidden')) readCounts();
     const bots = allBots().filter(b => b.is_studying);
-    const top = `<div dir="ltr" class="grid grid-cols-3 items-center"><span class="text-xs text-emerald-400 font-semibold">${roomRows.filter(m => m.is_studying).length} studying</span><span class="text-sm font-semibold text-center text-slate-300">Hall ${HN(cur)}</span></div>`;
+    const here = roomRows.filter(m => m.is_studying).length, botsAll = allBots0().filter(b => b.is_studying).length;
+    const total = here - roomRows.filter(m => String(m.user_id).startsWith('bot-') && m.is_studying).length + botsAll + Object.keys(counts).filter(n => +n !== cur).reduce((a, n) => a + (+counts[n] || 0), 0) ;
+    const top = `<div dir="ltr" class="grid grid-cols-3 items-center"><span class="text-xs text-emerald-400 font-semibold">${Math.max(total, here)} studying<span class="text-slate-500 font-normal"> · ${here} here</span></span><span class="text-sm font-semibold text-center text-slate-300">Hall ${HN(cur)}</span></div>`;
     if (el._top !== top) { el._top = top; $('roomTop').innerHTML = top; }
     const known = Object.keys(counts).filter(n => counts[n]).map(Number);
     const last = Math.max(2, cur, pick, ...known), shown = Math.min(MAXR, last + (last > 2 ? 1 : 0)), left = lockLeft(), dd = inDuel();
@@ -3572,10 +3575,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderRoom = function () { if (!user) return; oRender(); head(); };
 
   // ---- 3b) new bots, split between rooms 1 and 2 ----
-  [{ n: 'zzz', st: 3, h: 8.4, e: 23.2, subs: ['Physics', 'Chemistry', 'General Study'] },
-   { n: 'sunny', st: 8, h: 7.0, e: 22.5, subs: ['Biology', 'Mathematics'] },
-   { n: 'kiwi', st: 2, h: 10.0, e: 24.5, subs: ['Mathematics', 'Physics', 'Biology'] }].forEach((b, i) => { BOTS.push(b); BOT_SLOT.push([0.2, 0.6, 0.85][i]); });
-  const allBots = fakeRoom, botRoom = m => (parseInt(m.user_id.slice(4), 10) - 1) % 2 + 1;
+  [{ n: 'rz7', named: 1, st: 3, h: 8.4, e: 23.2, subs: ['Physics', 'Chemistry', 'General Study'] },
+   { n: 'amir.mh', anon: 1, st: 8, h: 7.0, e: 22.5, subs: ['Biology', 'Mathematics'] },
+   { n: 'nazi_', anon: 1, st: 2, h: 10.0, e: 24.5, subs: ['Mathematics', 'Physics', 'Biology'] }].forEach((b, i) => { BOTS.push(b); BOT_SLOT.push([0.2, 0.6, 0.85][i]); });
+  window.evRoomNo = () => no || target();
+  const allBots = fakeRoom, allBots0 = fakeRoom, botRoom = m => (parseInt(m.user_id.slice(4), 10) - 1) % 2 + 1;
   fakeRoom = () => user ? allBots().filter(b => botRoom(b) === (no || target())) : allBots();
 
   // ---- 3c) headcount for everyone: a tiny table, no Realtime messages ----

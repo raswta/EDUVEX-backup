@@ -358,6 +358,7 @@
     const pri = m => (String(m.user_id).startsWith('bot-') || m.is_studying) ? 1 : 0;
     const cmp = (a, b) => (pri(b) - pri(a)) || String(a.user_id).localeCompare(String(b.user_id));
     // anti-flicker: someone missing from one fetch keeps their seat for 40 s
+    const rn = window.evRoomNo ? window.evRoomNo() : 0; if (box._rn !== rn) { box._rn = rn; box._seen = {}; }   // changed hall: forget the old hall's people at once
     const nowT = Date.now(), seen = box._seen || (box._seen = {});
     roomRows.forEach(m => { seen[m.user_id] = { m: m, t: nowT }; });
     const keep = roomRows.slice();
