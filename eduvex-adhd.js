@@ -366,8 +366,8 @@
     const md = navigator.mediaDevices;
     if (!md || !md.getUserMedia) throw Object.assign(new Error('getUserMedia is not available in this app view'), { name: 'NotSupportedError' });
     const tries = [
-      isLite() ? { video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false}
-               : { video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+      isLite() ? { video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 8, max: 10 } }, audio: false}
+               : { video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 15, max: 20 } }, audio: false },
       { video: { facingMode: 'user' }, audio: false },
       { video: true, audio: false }
     ];
@@ -402,7 +402,11 @@
         if (!on || camMode === 'off') { ns.getTracks().forEach(t => t.stop()); return; }
         stream = ns; video.srcObject = stream; paintDock();
         try { await video.play(); } catch (e) { console.warn('adhd play', e); }
-        failCount = 0; resetTrackers();
+        failCount = 0; permDenied = false; resetTrackers();
+        stream.getVideoTracks().forEach(t => {   // the system took the camera away (low-battery popup, call, Siri): reopen it by itself
+          t.onended = () => { if (stream !== ns) return; logLine('camera was stopped by the system: reopening'); failCount = 0; failedAt = 0; };
+          t.onunmute = () => { wakeVideo(); frameAt = performance.now(); mutedAt = 0; };
+        });
         say(models ? 'Calibrating…' : 'Camera on, loading detector…');
         try { drawPip(); pipVideo.play().catch(() => {}); } catch (e) {} // keep the PiP picture ready so PiP opens instantly
         ensureModels();                                                  // does not block the camera
@@ -410,6 +414,7 @@
         // the camera is optional: the stopwatch keeps running without it
         console.error('adhd', e);
         failCount++; failedAt = Date.now(); stopCam();
+        permDenied = !!(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'));
         const m = camErr(e);
         say(m); logLine(m);
       } finally { starting = null; }
@@ -507,7 +512,7 @@
     // each detection keeps the area it was found in, so its box can be mapped back to the full frame
     const found = (models.phone.detectForVideo(video, nextTs(now))?.detections || [])
       .map(d => ({ d, ox: 0, oy: 0, aw: vw, ah: vh, iw: vw, ih: vh }));
-    if (!isLite()) {
+    if (!isLite() || lastBest > 0 || phoneHits || performance.now() < motionUntil || (detectPhoneSmart.c = (detectPhoneSmart.c || 0) + 1) % 3 === 0) {   // lite: zoom pass while something moves / looks like a phone, else only every 3rd check
       // second pass on the lower part of the frame, zoomed in (phones in hands / on the desk are small)
       const sx = vw * 0.08, sy = vh * 0.28, sw = vw * 0.84, sh = vh * 0.72;
       const cw = 512, ch = Math.round(cw * sh / sw);
@@ -614,7 +619,7 @@
     || !!autoPausedAt || !!starting || !el('adhdTab').classList.contains('hidden') || pipOn();
 
   // after a system popup (low battery, call) iOS can leave the video paused or frozen
-  let mutedAt = 0, frameT = -1, frameAt = 0;
+  let mutedAt = 0, frameT = -1, frameAt = 0, calm = false, calmSince = 0, permDenied = false, motionUntil = 0, lastPeek = 0;
   function wakeVideo() {
     if (!stream) return;
     [video, pipVideo].forEach(v => { if (v.paused && v.srcObject) v.play().catch(() => {}); });
@@ -643,7 +648,8 @@
 
     if (!live()) {
       if (starting || document.hidden) return;
-      if (failCount >= 3) return; // keep the last error message; tap "Open camera" to try again
+      if (stream) say('Camera interrupted, reopening…');
+      if (permDenied || (failCount >= 3 && Date.now() - failedAt < 30000)) return;   // keep the last message; after 3 failures try again every 30 s (a low-battery popup / call can block the camera for a while)
       if (Date.now() - failedAt > (failCount ? 15000 : 800)) startCam();
       return;
     }
@@ -653,7 +659,16 @@
     if (inRest()) { awaySince = sideSince = phoneSince = phoneHits = 0; warn = false; say('Rest break'); return; }
 
     const raw = performance.now();
-    if (raw - lastRun < (isLite() ? 750 : 380)) return;
+    // calm (nothing suspicious last time) = look rarely; the moment something looks like a phone / you leave, look fast again
+    // Cheap trick: while everything is calm, only a tiny 64x48 picture is compared every 0.3 s (almost free). The moment
+    // something MOVES in the picture (a hand reaching for a phone) the full detector runs at full speed for 3 seconds.
+    const gap = (calm && raw > motionUntil) ? (isLite() ? (raw - calmSince > 45000 ? 2200 : 1500) : 700) : (isLite() ? 550 : 380);
+    if (raw - lastRun < gap) {
+      if (!(calm && raw > motionUntil && raw - lastPeek >= 300)) return;
+      lastPeek = raw;
+      if (!sampleFrame().motion) return;
+      motionUntil = raw + 3000;
+    }
     lastRun = raw;
 
     const fr = sampleFrame();
@@ -661,7 +676,7 @@
     const covered = darkN >= 3;
     // skip heavy work when nothing moves, but ALWAYS look at least every 2 s (so an empty chair is still noticed)
     const busy = phoneSince || phoneHits || awaySince || sideSince || autoPausedAt;
-    if (!fr.motion && !busy && raw - lastFull < 2000) return;
+    if (!fr.motion && !busy && raw > motionUntil && raw - lastFull < (isLite() ? 2500 : 2000)) return;
     lastFull = raw;
 
     let lm = null, seesPhone = false, posture;
@@ -690,6 +705,8 @@
       return;
     }
 
+    calm = !covered && !seesPhone && !phoneHits && lastBest < 0.2 && !posture.away && !posture.sideTurn;
+    if (!calm || !calmSince) calmSince = raw;
     const okNow = calibrated && !posture.away && !seesPhone && !posture.sideTurn && !covered;
     if (okNow && lastFocusTs) focusPending += Math.min(2, (raw - lastFocusTs) / 1000);
     lastFocusTs = okNow ? raw : 0;
@@ -781,10 +798,10 @@
     [pipVideo, video].forEach(v => { if (v.webkitPresentationMode === 'picture-in-picture') v.webkitSetPresentationMode('inline'); });
   }
   pipVideo.addEventListener('webkitpresentationmodechanged', () => {
-    if (pipVideo.webkitPresentationMode === 'picture-in-picture') { drawPip(); clearInterval(pipTimer); pipTimer = setInterval(drawPip, 200); }
+    if (pipVideo.webkitPresentationMode === 'picture-in-picture') { drawPip(); clearInterval(pipTimer); pipTimer = setInterval(drawPip, 400); }
     else { clearInterval(pipTimer); pipTimer = null; }
   });
-  pipVideo.addEventListener('enterpictureinpicture', () => { drawPip(); clearInterval(pipTimer); pipTimer = setInterval(drawPip, 200); });
+  pipVideo.addEventListener('enterpictureinpicture', () => { drawPip(); clearInterval(pipTimer); pipTimer = setInterval(drawPip, 400); });
   pipVideo.addEventListener('leavepictureinpicture', () => { clearInterval(pipTimer); pipTimer = null; });
   video.addEventListener('enterpictureinpicture', () => {}); // (raw-video fallback needs no drawing)
 
@@ -912,8 +929,8 @@
   el('adPreset').onchange = () => { const pr = PRESETS[el('adPreset').value]; if (!pr) return; PNUM.forEach((id, i) => { el(id).value = pr[i]; set(PKEY[i], pr[i]); }); };
   const eyeEl = el('adEyeBreak'); eyeEl.checked = get('eye', '0') === '1';
   eyeEl.onchange = () => { set('eye', eyeEl.checked ? '1' : '0'); lastEyeBase = base; };
-  const liteEl = el('adLiteMode'); liteEl.checked = get('lite', '0') === '1';
-  liteEl.onchange = () => { set('lite', liteEl.checked ? '1' : '0'); if (on && live() && !starting) startCam(); };
+  const liteEl = el('adLiteMode'); liteEl.checked = get('lite2', '1') === '1';   // Lite is the default now (saves battery)
+  liteEl.onchange = () => { set('lite2', liteEl.checked ? '1' : '0'); if (on && live() && !starting) startCam(); };
   const allowDownEl = el('adAllowDown'); allowDownEl.checked = get('allowDown', '1') === '1';
   allowDownEl.onchange = () => set('allowDown', allowDownEl.checked ? '1' : '0');
   const drowsyEl = el('adDrowsyCheck'); drowsyEl.checked = get('drowsy', '1') === '1';
