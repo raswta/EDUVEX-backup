@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261229-9">
+<meta name="build" content="20261229-10">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -1409,6 +1409,8 @@ function restFill() {
       return '<option value="' + gd + '"' + (past ? ' disabled' : '') + '>' + n + (past ? ' (passed)' : '') + '</option>';
     }).join('');
     el.value = String(cur);
+    const locked = !!restMap()[wkKey(wk) + '!']; el.disabled = locked;
+    el.title = locked ? 'Final: a day off set for a day that had already passed cannot be changed.' : '';
   });
 }
 function fireState() {
@@ -1500,7 +1502,18 @@ function openStreak() {
   restFill();
   modal('streakModal', 1);
 }
-function setRestDay(w) { const el = $(w === 1 ? 'restDayNext' : w === -1 ? 'restDayPrev' : 'restDay'), m = restMap(); m[wkKey(addDays(weekStart(logicalNow()), 7 * (+w || 0)))] = +el.value; restSetLocal(m); restSave(); lastLB = -1; renderStreak(); openStreak(); }
+function setRestDay(w) {
+  const el = $(w === 1 ? 'restDayNext' : w === -1 ? 'restDayPrev' : 'restDay'), m = restMap();
+  const wk = addDays(weekStart(logicalNow()), 7 * (+w || 0)), key = wkKey(wk), gd = +el.value, names = CAL === 'shamsi' ? DAYSF : DAYSE;
+  const today = logicalNow(); today.setHours(0, 0, 0, 0);
+  let past = false;
+  if (gd >= 0) for (let i = 0; i < 7; i++) if ((i + 6) % 7 === gd && toYMD(addDays(wk, i)) < toYMD(today)) past = true;
+  if (past) {   // a day off chosen for a day that already passed fixes the streak, so it is final
+    if (!confirm('Mark a day that has already passed as your day off?\nThis fixes your streak, and this week\'s day off can NOT be changed afterwards.')) { restFill(); return; }
+    m[key + '!'] = 1;
+  }
+  m[key] = gd; restSetLocal(m); restSave(); lastLB = -1; renderStreak(); openStreak();
+}
 
 // ---------- Focus mode ----------
 async function wakeOn() { try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
