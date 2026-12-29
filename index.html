@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261229-4">
+<meta name="build" content="20261229-5">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -3483,8 +3483,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     ch.on('presence', { event: 'sync' }, () => { if (presCh === ch) { presRefresh(true); balance(); } })
       .subscribe(st => { if (presCh !== ch) return; presStatus = st; if (st === 'SUBSCRIBED') { presTracked = ''; syncRoom(); } });
   };
-  // someone who is studying and whose connection simply drops (phone locked, app left) stays in the hall for up to 30 minutes, with their time still counting; nothing is sent for this
-  const GRACE = 30 * 60e3; let ghosts = {}, ghostCh = null;
+  // someone who is studying and whose connection simply drops (phone locked, app left) stays in the hall for up to 2 hours, with their time still counting; nothing is sent for this
+  const GRACE = 120 * 60e3; let ghosts = {}, ghostCh = null;
   presRows = function () {
     if (!presCh) return [];
     if (ghostCh !== presCh) { ghostCh = presCh; ghosts = {}; }
