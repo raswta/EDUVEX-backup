@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261228-1">
+<meta name="build" content="20261229-2">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -338,12 +338,6 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     <div class="card text-center space-y-3">
       <h3 class="text-lg font-bold">Shared Live Study Room <span class="inline-flex h-3 w-3 relative align-middle ml-1"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span></span></h3>
       <p class="text-xs text-slate-400">You automatically join the room when starting your timer.</p>
-      <div id="liveOffNote" dir="rtl" class="text-sm leading-7 text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-right">
-        سلام 👋 یک سری مشکلات پیش اومده و پلن free من برای ماه دسامبر داره زودتر از موعد تموم میشه. برای جلوگیری از این اتفاق، مجبور شدم لایو تایمر استادی روم رو خاموش کنم.<br>
-        یعنی شما می‌تونید توی استادی روم جوین بشید، اما نمی‌تونید افراد واقعی‌ای که دارن درس می‌خونن رو ببینید؛ فقط ربات‌هایی که این پایین در نظر گرفتم رو می‌بینید.<br>
-        این قضیه تا پایان دسامبر هست. راه درست کردنش رو پیدا کردم، اما وقتش برام نمونده و فعلاً باید خاموش باشه.<br>
-        ممنون از صبوریتون 🙏
-      </div>
       <div class="flex flex-wrap items-center justify-center gap-4 text-xs">
         <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="anon" checked onchange="saveRoomPrefs()"> Anonymous Name</label>
         <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="anonSub" checked onchange="saveRoomPrefs()"> Hide Subject</label>
@@ -1153,10 +1147,12 @@ async function refresh() {
     const needDay = toYMD(addDays(winStart(), 0)), newest = oldDays.reduce((a, r) => r.day > a ? r.day : a, ''), gapAt = +localStorage.getItem('ev_days_gap_' + user.id) || 0;
     const sumGap = oldDays.length > 0 && newest < needDay && Date.now() - gapAt > 24 * 3600e3;
     if (sumGap) localStorage.setItem('ev_days_gap_' + user.id, String(Date.now()));
-    if (!sumGap && oldDays.length && dsAge < (LITE ? 168 : 12) * 3600e3) days = oldDays;   // daily_summary is downloaded at most once every 12 hours
+    const dv = localStorage.getItem('ev_days_v') !== '2';   // one-time: the server summary was rebuilt on 29 Dec, so every device downloads it once more
+    if (!sumGap && !dv && oldDays.length && dsAge < (LITE ? 168 : 12) * 3600e3) days = oldDays;   // daily_summary is downloaded at most once every 12 hours
     else try {
       const r = await sb.from('daily_summary').select('day,minutes').eq('user_id', user.id);
       if (!r.error && ((r.data || []).length || !oldDays.length)) { days = r.data || []; localStorage.setItem('ev_days_' + user.id, JSON.stringify(days)); localStorage.setItem(dsKey, String(Date.now())); } else days = oldDays;
+      if (!r.error) localStorage.setItem('ev_days_v', '2');
     } catch (e) { days = oldDays; }
     if (my !== refreshSeq) return;
     applyData(got, days); dataLoaded = true;

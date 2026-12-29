@@ -1,11 +1,17 @@
 {
-  "room": false,
+  "room": true,
   "duel": false,
   "live": false,
   "push": false,
   "kill": false,
   "fuse": 200,
   "notices": [
+    {
+      "id": "n3",
+      "date": "2026-12-29",
+      "en": "Hi 👋\nThe Study Room is back from today. You can see who is studying right now and study alongside them.\nOne new thing: the room now has several halls (Hall I, Hall II…), up to 16 people each, so it never gets crowded. You can switch halls once every 4 hours.\nDuels and the other features will open one by one. Duels are next.",
+      "fa": "سلام 👋\nاز امروز استادی روم برگشته. می‌تونید ببینید همین الان کی داره درس می‌خونه و کنارشون درس بخونید.\nیه چیز جدید: استادی روم حالا چند تا سالن داره (Hall I، Hall II، ...) که هر کدوم حداکثر ۱۶ نفره تا شلوغ نشه. هر ۴ ساعت یه بار می‌تونید سالنتون رو عوض کنید.\nدوئل و بقیه‌ی قابلیت‌ها هم یکی‌یکی باز می‌شن. بعد از استادی روم، نوبت دوئله."
+    },
     {
       "id": "n2",
       "date": "2026-12-25",
