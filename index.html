@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261229-2">
+<meta name="build" content="20261229-4">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -2419,13 +2419,13 @@ let lbData = null, lbAt = 0;
 async function loadLB(force) {
   if (!user || !navigator.onLine) return;
   const LB_TTL = (LITE ? 24 : 12) * 3600e3;   // leaderboard is downloaded at most once every 12 hours (manual Refresh: at most every 10 minutes)
-  if (!lbData) { const c = LS('ev_lb_cache', null); if (c && c.data && Date.now() - c.at < LB_TTL) { lbData = c.data; lbAt = c.at; } }
+  if (!lbData) { const c = LS('ev_lb_cache', null); if (c && c.data && Date.now() - c.at < LB_TTL && c.d === dayKey(new Date())) { lbData = c.data; lbAt = c.at; } }
   if (lbData && (force ? Date.now() - lbAt < 600e3 : Date.now() - lbAt < LB_TTL)) { renderLB(); return; }
   if (lbData && fuseTripped()) { renderLB(); return; }   // daily request fuse tripped: keep showing the cached leaderboard
   if (!await freshAuth()) return;
   const { data, error } = await sb.from('leaderboard').select('*').gte('streak', LB_MIN).order('streak', { ascending: false }).limit(50);
   if (error) return console.error('leaderboard', error);
-  lbData = data || []; lbAt = Date.now(); try { localStorage.setItem('ev_lb_cache', JSON.stringify({ at: lbAt, data: lbData })); } catch (e) {} renderLB();
+  lbData = data || []; lbAt = Date.now(); try { localStorage.setItem('ev_lb_cache', JSON.stringify({ at: lbAt, d: dayKey(new Date()), data: lbData })); } catch (e) {} renderLB();
 }
 function evLB(rows) {
   if (!navigator.onLine || !BOTS_ON) return rows;
@@ -3234,11 +3234,13 @@ function presStart() {
       if (status === 'SUBSCRIBED') { presTracked = ''; syncRoom(); }   // (re)connected: announce myself again
     });
 }
+function presBye(ch) { try { const p = presPayload(); p.st = 0; p.bye = 1; ch.track(p); } catch (e) {} }
 function presStop() {
   const ch = presCh; if (!ch) return;
+  const wasOn = !!presTracked && presStatus === 'SUBSCRIBED';
   presCh = null; presStatus = ''; presTracked = '';
-  try { ch.untrack(); } catch (e) {}
-  try { sb.removeChannel(ch); } catch (e) {}
+  if (wasOn) presBye(ch);   // others see "left on purpose" and remove me at once (a dropped connection is shown for a few minutes instead)
+  setTimeout(() => { try { ch.untrack(); } catch (e) {} try { sb.removeChannel(ch); } catch (e) {} }, wasOn ? 400 : 0);
 }
 async function syncRoom(auto) {
   if (!user || !navigator.onLine) return;
@@ -3257,6 +3259,7 @@ async function syncRoom(auto) {
       }
     } else if (presTracked) {
       presTracked = '';
+      presBye(presCh); await new Promise(r => setTimeout(r, 400));
       try { await presCh.untrack(); } catch (e) {}
     }
   }
@@ -3480,8 +3483,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     ch.on('presence', { event: 'sync' }, () => { if (presCh === ch) { presRefresh(true); balance(); } })
       .subscribe(st => { if (presCh !== ch) return; presStatus = st; if (st === 'SUBSCRIBED') { presTracked = ''; syncRoom(); } });
   };
+  // someone who is studying and whose connection simply drops (phone locked, app left) stays in the hall for up to 30 minutes, with their time still counting; nothing is sent for this
+  const GRACE = 30 * 60e3; let ghosts = {}, ghostCh = null;
   presRows = function () {
     if (!presCh) return [];
+    if (ghostCh !== presCh) { ghostCh = presCh; ghosts = {}; }
     let st = {}; try { st = presCh.presenceState() || {}; } catch (e) {}
     const out = [];
     Object.keys(st).forEach(key => {
@@ -3489,7 +3495,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       const p = (st[key] || []).filter(x => x && x.n !== undefined).sort((a, b) => (+b.t0 || 0) - (+a.t0 || 0))[0];
       if (!p) return;
       const t0 = Math.min(+p.t0 || Date.now(), Date.now());
-      out.push({ user_id: key, username: p.n, is_studying: !!p.st, live_seconds: +p.sec || 0, current_subject: p.sub || '', last_active: new Date(t0).toISOString(), _pres: 1, _t0: t0, _j: +p.j || 0 });
+      const row = { user_id: key, username: p.n, is_studying: !!p.st, live_seconds: +p.sec || 0, current_subject: p.sub || '', last_active: new Date(t0).toISOString(), _pres: 1, _t0: t0, _j: +p.j || 0 };
+      if (p.bye || !p.st) delete ghosts[key]; else ghosts[key] = { row, seen: Date.now() };
+      out.push(row);
+    });
+    const now = Date.now();
+    Object.keys(ghosts).forEach(k => {
+      if (st[k]) return;
+      if (now - ghosts[k].seen > GRACE) { delete ghosts[k]; return; }
+      out.push(Object.assign({}, ghosts[k].row, { _ghost: 1 }));
     });
     return out;
   };
