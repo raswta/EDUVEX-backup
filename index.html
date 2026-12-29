@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261229-6">
+<meta name="build" content="20261229-8">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -1513,7 +1513,7 @@ function focusOff() { focusActive = false; $('focus').classList.add('hidden'); t
 function renderLists() {
   const trash = (t, x) => x.id
     ? `<button onclick="del('${t}','${x.id}')" class="text-red-400 hover:text-red-300 ml-3" title="Delete"><i class="fa-solid fa-trash"></i></button>`
-    : `${window.evHeld && window.evHeld({ table: t, row: x }) ? '<span class="text-[10px] text-slate-500 ml-3">saved here, sent after 3 AM</span>' : '<span class="text-[10px] text-amber-400 ml-3">pending sync</span>'}<button onclick="delQ('${t}',${x._qi})" class="text-red-400 hover:text-red-300 ml-2" title="Delete"><i class="fa-solid fa-trash"></i></button>`;
+    : `${window.evHeld && window.evHeld({ table: t, row: x }) ? '<span class="text-[10px] text-slate-500 ml-3">saved here, sent within 12 hours</span>' : '<span class="text-[10px] text-amber-400 ml-3">pending sync</span>'}<button onclick="delQ('${t}',${x._qi})" class="text-red-400 hover:text-red-300 ml-2" title="Delete"><i class="fa-solid fa-trash"></i></button>`;
   $('sessionsList').innerHTML = D.sessions.slice(0, 40).map(s => `
     <div class="row"><div><span class="font-medium">${esc(s.subject)}</span>
     <span class="ml-2 px-1.5 py-0.5 rounded text-[10px] ${s.type === 'manual' ? 'bg-orange-500/10 text-orange-400' : 'bg-blue-500/10 text-blue-400'}">${s.type === 'manual' ? 'Manual entry ( not by stop watch )' : 'Stopwatch'}</span>
@@ -3413,14 +3413,29 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---- 1) never lose timer time ----
   const oRoll = rollover;
   rollover = d => user ? oRoll(d) : d;   // the 3 AM split waits until sign-in is ready
-  // study sessions are sent once a day: today's stay on this device (and still count everywhere in the app) and go up after 3 AM
-  const held = x => x.table === 'study_sessions' && dayKey(new Date(x.row.created_at || Date.now())) >= dayKey(new Date());
+  // study sessions are sent once a day: waiting sessions stay on this device (and still count everywhere in the app) and go up together every 12 hours
+  const FLUSH_MS = 12 * 3600e3, flushKey = () => 'ev_sess_flush_' + (user ? user.id : '');
+  const lastFlush = () => { let t = +localStorage.getItem(flushKey()) || 0; if (!t) { t = Date.now(); try { localStorage.setItem(flushKey(), String(t)); } catch (e) {} } return t; };
+  const held = x => x.table === 'study_sessions' && !x.conflict && Date.now() - lastFlush() < FLUSH_MS;   // sent together at most every 12 hours
   window.evHeld = held;
   let syncP = null;
   sync = function () {
     if (!user || !navigator.onLine) return Promise.resolve();
     return syncP || (syncP = (async () => {
       const tried = new Set();
+      const batch = Q().filter(x => x.row.user_id === user.id && x.table === 'study_sessions' && !x.conflict && (window.__flushAll || !held(x)));
+      if (batch.length) {   // all waiting study sessions in ONE request
+        const { data: bd, error: be } = await sb.from('study_sessions').insert(batch.map(x => x.row)).select();
+        if (!be) {
+          try {
+            const k = 'ev_c_' + user.id + '_study_sessions', c = LS(k, []);
+            (bd || []).forEach(r => { if (!c.some(x => x.id === r.id)) c.push(r); });
+            localStorage.setItem(k, JSON.stringify(c)); DIRTY.delete('study_sessions');
+          } catch (e) {}
+          const gone = new Set(batch.map(x => JSON.stringify(x))), q = Q().filter(x => !gone.has(JSON.stringify(x))); setQ(q);
+          try { localStorage.setItem(flushKey(), String(Date.now())); } catch (e) {}
+        } else console.error('batch sync', be);   // below: the same sessions are tried one by one
+      }
       for (;;) {
         const it = Q().find(x => x.row.user_id === user.id && !tried.has(JSON.stringify(x)) && (window.__flushAll || !held(x)));
         if (!it) break;
@@ -3626,7 +3641,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (user && document.hidden && !running && (!base || longBreak)) { presStop(); return; }
     if (user && presCh && presTracked && inRoom && no === target() && !running && base > 0 && !inDuel()) {
       pausedAt = pausedAt || Date.now();
-      if (Date.now() - pausedAt < 300000) return presRefresh();   // a pause shorter than 5 minutes sends nothing
+      if (Date.now() - pausedAt < 600000) return presRefresh();   // a pause shorter than 10 minutes sends nothing
     } else if (running || !base) pausedAt = 0;
     await roomSync(auto);
     writeCount();
