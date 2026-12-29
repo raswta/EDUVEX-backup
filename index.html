@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261229-5">
+<meta name="build" content="20261229-6">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -340,8 +340,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
       <p class="text-xs text-slate-400">You automatically join the room when starting your timer.</p>
       <div class="flex flex-wrap items-center justify-center gap-4 text-xs">
         <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="anon" checked onchange="saveRoomPrefs()"> Anonymous Name</label>
-        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="anonSub" checked onchange="saveRoomPrefs()"> Hide Subject</label>
-        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="anonCls" checked onchange="saveRoomPrefs()"> Hide Class Time</label>
+        <label style="display:none" class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="anonSub" checked onchange="saveRoomPrefs()"> Hide Subject</label>
+        <label style="display:none" class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="anonCls" checked onchange="saveRoomPrefs()"> Hide Class Time</label>
       </div>
       <p class="text-[11px] text-slate-500">Active automatically on timer start. Manual join/leave available at 30+ streak 🎖️</p>
       <div id="manualRoomBox" class="hidden flex justify-center gap-2 pt-1">
@@ -1513,7 +1513,7 @@ function focusOff() { focusActive = false; $('focus').classList.add('hidden'); t
 function renderLists() {
   const trash = (t, x) => x.id
     ? `<button onclick="del('${t}','${x.id}')" class="text-red-400 hover:text-red-300 ml-3" title="Delete"><i class="fa-solid fa-trash"></i></button>`
-    : `<span class="text-[10px] text-amber-400 ml-3">pending sync</span><button onclick="delQ('${t}',${x._qi})" class="text-red-400 hover:text-red-300 ml-2" title="Delete"><i class="fa-solid fa-trash"></i></button>`;
+    : `${window.evHeld && window.evHeld({ table: t, row: x }) ? '<span class="text-[10px] text-slate-500 ml-3">saved here, sent after 3 AM</span>' : '<span class="text-[10px] text-amber-400 ml-3">pending sync</span>'}<button onclick="delQ('${t}',${x._qi})" class="text-red-400 hover:text-red-300 ml-2" title="Delete"><i class="fa-solid fa-trash"></i></button>`;
   $('sessionsList').innerHTML = D.sessions.slice(0, 40).map(s => `
     <div class="row"><div><span class="font-medium">${esc(s.subject)}</span>
     <span class="ml-2 px-1.5 py-0.5 rounded text-[10px] ${s.type === 'manual' ? 'bg-orange-500/10 text-orange-400' : 'bg-blue-500/10 text-blue-400'}">${s.type === 'manual' ? 'Manual entry ( not by stop watch )' : 'Stopwatch'}</span>
@@ -3057,15 +3057,14 @@ function todayClassText() {
   return `+ ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}’ class`;
 }
 function packSubject() {
-  const sub = $('anonSub').checked ? '' : ($('swSubject').value === '__new' ? 'General Study' : $('swSubject').value);
-  const cls = todayClassText();
+  const sub = '', cls = '';   // the study room never shows or sends the subject or class time
   let tot = '';   // today's stopwatch total, published only while I am in a duel (so the other people's duel clock matches mine)
   try { if (user && duelIds().has(user.id)) tot = String(Math.round(myStopSecs(todayK()))); } catch (e) {}
   return tot ? `${sub}\x1f${cls}\x1f${tot}` : (cls ? `${sub}\x1f${cls}` : sub);
 }
 function unpackSubject(raw) {
   const [sub, cls, tot] = String(raw || '').split('\x1f');
-  return { sub: sub || '', cls: cls || '', tot: +tot || 0 };
+  return { sub: '', cls: '', tot: +tot || 0 };   // subjects are never shown (also hides what an older app version may still send)
 }
 async function manualJoin() {
   if (!running) return modal('timerOff', 1);
@@ -3414,13 +3413,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---- 1) never lose timer time ----
   const oRoll = rollover;
   rollover = d => user ? oRoll(d) : d;   // the 3 AM split waits until sign-in is ready
+  // study sessions are sent once a day: today's stay on this device (and still count everywhere in the app) and go up after 3 AM
+  const held = x => x.table === 'study_sessions' && dayKey(new Date(x.row.created_at || Date.now())) >= dayKey(new Date());
+  window.evHeld = held;
   let syncP = null;
   sync = function () {
     if (!user || !navigator.onLine) return Promise.resolve();
     return syncP || (syncP = (async () => {
       const tried = new Set();
       for (;;) {
-        const it = Q().find(x => x.row.user_id === user.id && !tried.has(JSON.stringify(x)));
+        const it = Q().find(x => x.row.user_id === user.id && !tried.has(JSON.stringify(x)) && (window.__flushAll || !held(x)));
         if (!it) break;
         const key = JSON.stringify(it); tried.add(key);
         const lite = LITE && it.table === 'study_sessions' && !it.conflict;
@@ -3439,6 +3441,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     row.user_id = user.id;
     const qid = Date.now() + '-' + Math.random();
     setQ([...Q(), { table, row, conflict, qid }]);
+    if (table === 'study_sessions' && held({ table, row })) { DIRTY.delete(table); return true; }   // kept on the device until the day ends
     if (!navigator.onLine) return false;
     const p = sync().catch(e => console.error(e));
     await Promise.race([p, new Promise(r => setTimeout(r, 8000))]);
@@ -3450,6 +3453,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!user) { modal('confirm', 0); return alert('Sign in first. Your timer is kept on this device.'); }
     return oFinish(at, dedupe);
   };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && user) sync().catch(() => {}); });
+  setInterval(() => { if (!document.hidden && user) sync().catch(() => {}); }, 20 * 60e3);
   // ---- 2) no forced or all-device sign-out ----
   sessionGuard = async function () {
     if (!user || !navigator.onLine) return true;
@@ -3463,7 +3468,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (e) { console.error(e); }
     return true;
   };
-  logout = async function () { await leaveRoom(); presStop(); await sb.auth.signOut({ scope: 'local' }); location.reload(); };
+  logout = async function () { await leaveRoom(); presStop(); window.__flushAll = 1; try { await Promise.race([sync(), new Promise(r => setTimeout(r, 8000))]); } catch (e) {}   // sign-out sends everything that is waiting
+    await sb.auth.signOut({ scope: 'local' }); location.reload(); };
 
   // ---- 3) study rooms: ONE Realtime channel per room, so you only receive your own room ----
   const CAP = 16, KEEP = CAP - 4;   // past CAP, the newest ones move on together, so nobody moves alone
@@ -3620,7 +3626,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (user && document.hidden && !running && (!base || longBreak)) { presStop(); return; }
     if (user && presCh && presTracked && inRoom && no === target() && !running && base > 0 && !inDuel()) {
       pausedAt = pausedAt || Date.now();
-      if (Date.now() - pausedAt < 600000) return presRefresh();
+      if (Date.now() - pausedAt < 300000) return presRefresh();   // a pause shorter than 5 minutes sends nothing
     } else if (running || !base) pausedAt = 0;
     await roomSync(auto);
     writeCount();
