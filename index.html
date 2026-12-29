@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261229-10">
+<meta name="build" content="20261229-11">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -2294,6 +2294,23 @@ function repCollect() {
   else { const ms = starts[+val], me = mEnd(ms); days = []; for (let d = new Date(ms); d < me; d = addDays(d, 1)) days.push(d); }
   return { kind, days, label };
 }
+// "Day at a glance": drawn from the sessions already on the device, nothing extra is stored or downloaded
+function glanceHTML(ses) {
+  const t = ses.filter(x => x.type !== 'manual' && (+x.duration_minutes || 0) > 0).map(x => { const e = new Date(x.created_at).getTime(), d = (+x.duration_minutes) * 60000; return { s: e - d, e, n: x.subject, d: +x.duration_minutes }; }).sort((a, b) => a.s - b.s);
+  const head = '<div style="margin:0 0 22px"><div style="font-size:22px;font-weight:800;color:#1e1b4b;letter-spacing:.2px">Day at a glance</div><div style="font-size:11px;color:#64748b;margin-top:2px">See you here again tomorrow 👋</div>';
+  if (!t.length) return head + '<div style="font-size:12px;color:#94a3b8;margin-top:10px">No stopwatch sessions yet.</div></div>';
+  const H = 3600e3, a0 = Math.floor(t[0].s / H) * H, a1 = Math.max(Math.ceil(Math.max(...t.map(x => x.e)) / H) * H, a0 + 3 * H), span = a1 - a0;
+  const pc = v => ((v - a0) / span * 100).toFixed(2), p2 = n => String(n).padStart(2, '0');
+  const clock = ms => { const d = new Date(ms); return p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+  const rows = t.length > 14 ? 3 : 2;
+  const labels = t.map((x, i) => `<div style="position:absolute;left:${Math.min(94, Math.max(0, pc(x.s) - 3))}%;top:${(i % rows) * 19}px;font-size:10px;font-weight:700;color:#fff;background:${color(x.n)};padding:1px 6px;border-radius:5px;white-space:nowrap">${clock(x.s)}</div>`).join('');
+  const bars = t.map(x => { const w = Math.max(0.9, (x.e - x.s) / span * 100); return `<div title="${esc(x.n)}" style="position:absolute;left:${pc(x.s)}%;width:${w.toFixed(2)}%;top:0;bottom:0;background:${color(x.n)};border-radius:6px;color:#fff;font-size:10px;font-weight:700;line-height:26px;text-align:center;overflow:hidden">${w > 7 ? Math.floor(x.d / 60) + ':' + p2(x.d % 60) : ''}</div>`; }).join('');
+  const step = span / H > 12 ? 2 : 1; let ticks = '';
+  for (let m = a0; m <= a1; m += step * H) ticks += `<div style="position:absolute;left:${pc(m)}%;transform:translateX(-50%);font-size:10px;color:#94a3b8">${p2(new Date(m).getHours())}</div>`;
+  const names = [...new Set(t.map(x => x.n))];
+  const legend = names.map(n => `<span style="display:inline-block;margin:0 10px 0 0;font-size:10px;color:#475569"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color(n)};margin-right:4px"></span>${esc(n)}</span>`).join('');
+  return head + `<div style="position:relative;margin:12px 6px 0;height:${rows * 19 + 4}px">${labels}</div><div style="position:relative;margin:2px 6px 0;height:26px;background:#f1f5f9;border-radius:8px">${bars}</div><div style="position:relative;margin:4px 6px 0;height:14px">${ticks}</div><div style="margin-top:6px">${legend}</div></div>`;
+}
 async function openReport() {
   if (!$('reportTab') || $('reportTab').classList.contains('hidden')) return;
   if (!oldLoaded && repCollect().days[0] < winStart()) { oldLoaded = true; await refresh(); }
@@ -2311,7 +2328,7 @@ async function openReport() {
   const sum = k => names.reduce((a, n) => a + sub[n][k], 0), study = sum('study'), cls = sum('cls'), tests = sum('tests');
   const box = (t, v) => `<div class="box"><span style="font-size:11px;color:#64748b">${t}</span><b>${v}</b></div>`;
   const range = days.length > 1 ? `${fmtY(days[0])} - ${fmtY(days[days.length - 1])}` : fmtY(days[0]);
-  let h = `<h1 style="display:flex;align-items:center;gap:10px;margin:0"><img src="${REP_LOGO}" style="display:block;height:38px;width:auto;flex:none" alt=""><span>EDUVEX Study Summary</span></h1><div style="color:#334155;font-size:21px;font-weight:600;margin:6px 0 16px">${esc(label.split(' · ')[0])} · ${esc(range)} · ${esc(user.email.split('@')[0])}</div><div style="text-align:center;padding:14px 10px 8px;margin-bottom:16px;border-radius:14px;background:#eef2ff"><div style="font-size:13px;font-weight:700;color:#475569;letter-spacing:.08em;text-transform:uppercase">${withCl ? 'Total time (study + classes)' : 'Total study time'}</div><div style="font-size:56px;line-height:76px;height:76px;font-weight:800;color:#1d4ed8">${hm(withCl ? study + cls : study)}</div></div>`;
+  let h = (kind === 'daily' && days.length === 1 ? glanceHTML(ses) : '') + `<h1 style="display:flex;align-items:center;gap:10px;margin:0"><img src="${REP_LOGO}" style="display:block;height:38px;width:auto;flex:none" alt=""><span>EDUVEX Study Summary</span></h1><div style="color:#334155;font-size:21px;font-weight:600;margin:6px 0 16px">${esc(label.split(' · ')[0])} · ${esc(range)} · ${esc(user.email.split('@')[0])}</div><div style="text-align:center;padding:14px 10px 8px;margin-bottom:16px;border-radius:14px;background:#eef2ff"><div style="font-size:13px;font-weight:700;color:#475569;letter-spacing:.08em;text-transform:uppercase">${withCl ? 'Total time (study + classes)' : 'Total study time'}</div><div style="font-size:56px;line-height:76px;height:76px;font-weight:800;color:#1d4ed8">${hm(withCl ? study + cls : study)}</div></div>`;
   h += `<div style="display:flex;gap:10px">${box('Study time', hm(study))}${withCl ? box('Class time', hm(cls)) + box('Total with classes', hm(study + cls)) : ''}${box('Tests solved', tests)}</div>`;
   h += '<h2>By subject</h2>';
   if (!names.length) h += '<p style="font-size:12px;color:#64748b">No study time or tests recorded in this period.</p>';
