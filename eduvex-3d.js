@@ -428,20 +428,26 @@
     // wood stacks
     for (const side of [-1, 1]) for (const [dx, y] of [[0, .18], [.36, .18], [.72, .18], [.18, .48], [.54, .48], [.36, .78]]) { const w = at(side * (2.85 + dx), y, z - .3); if (w) { oval(w[0], w[1], .17 * w[2], .17 * w[2], '#5a3218'); oval(w[0], w[1], .12 * w[2], .12 * w[2], '#c98a4e'); oval(w[0], w[1], .05 * w[2], .05 * w[2], '#a96c38'); } }
   }
-  function cat(x, z, now) {
+  const CATS = [   // body, stripes, tail, tail tip, head, chest, ears, nose, face lines, whiskers
+    ['#d98a3d', '#a85f22', '#c9772d', '#f6e3c4', '#e59a4c', '#f8e8cc', '#e9a59a', '#b4545a', '#5a2e12', '#fff4e0'],
+    ['#8c919b', '#5b606b', '#7c818c', '#dcdde2', '#9ba0aa', '#e9eaee', '#d8a6ae', '#b86a74', '#2d2f36', '#f4f4f8'],
+    ['#2a2a31', '#17171b', '#222228', '#3b3b44', '#34343c', '#cfcfd6', '#6a4a55', '#8a5560', '#d6c874', '#e8e8ee'],
+    ['#efe3cf', '#d2bfa0', '#e4d3b8', '#fffaf0', '#f5ead7', '#fffaf0', '#f0b9b0', '#d98a8f', '#6a4a3a', '#cdbda3']];
+  function cat(x, z, now, kc) {
+    const K = CATS[(kc || 0) % 4];
     const q = at(x, .06, z); if (!q) return; const br = 1 + Math.sin(now / 700) * .04;
     ctx.save(); ctx.translate(q[0], q[1]); ctx.scale(q[2], q[2]);
     const path = (d, c) => { ctx.fillStyle = c; ctx.fill(new Path2D(d)); }, line = (d, c, w) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.stroke(new Path2D(d)); };
     ctx.scale(.01, .01);
-    ctx.save(); ctx.scale(1, br); path('M-42 0C-48-30-20-48 8-46C40-44 56-24 50-6C46 4-20 6-42 0Z', '#d98a3d'); ['M-4-45q8 12 3 22', 'M14-44q9 11 6 23', 'M31-37q8 9 5 20'].forEach(d => line(d, '#a85f22', 5)); ctx.restore();
-    line('M46-10C62 2 30 10-8 4', '#c9772d', 13); line('M4 7L-8 4', '#f6e3c4', 12);
-    path('M-58-24C-62-38-58-44-56-58L-44-46Q-36-49-28-45L-17-56C-16-42-12-36-15-22C-20-4-52-4-58-24Z', '#e59a4c');
-    path('M-52-20Q-37-32-22-20Q-28-7-37-8Q-48-8-52-20Z', '#f8e8cc'); path('M-54-52l8 7-8 3Z M-20-51l-7 7 8 2Z', '#e9a59a'); path('M-40-22h6l-3 4Z', '#b4545a');
-    line('M-50-29q5 4 10 0M-33-29q5 4 10 0M-37-18q-4 5-8 1M-37-18q4 5 8 1', '#5a2e12', 2); line('M-50-18l-17-3M-50-14l-16 3M-23-18l17-3M-23-14l16 3', '#fff4e0', 1.2);
+    ctx.save(); ctx.scale(1, br); path('M-42 0C-48-30-20-48 8-46C40-44 56-24 50-6C46 4-20 6-42 0Z', K[0]); ['M-4-45q8 12 3 22', 'M14-44q9 11 6 23', 'M31-37q8 9 5 20'].forEach(d => line(d, K[1], 5)); ctx.restore();
+    line('M46-10C62 2 30 10-8 4', K[2], 13); line('M4 7L-8 4', K[3], 12);
+    path('M-58-24C-62-38-58-44-56-58L-44-46Q-36-49-28-45L-17-56C-16-42-12-36-15-22C-20-4-52-4-58-24Z', K[4]);
+    path('M-52-20Q-37-32-22-20Q-28-7-37-8Q-48-8-52-20Z', K[5]); path('M-54-52l8 7-8 3Z M-20-51l-7 7 8 2Z', K[6]); path('M-40-22h6l-3 4Z', K[7]);
+    line('M-50-29q5 4 10 0M-33-29q5 4 10 0M-37-18q-4 5-8 1M-37-18q4 5 8 1', K[8], 2); line('M-50-18l-17-3M-50-14l-16 3M-23-18l17-3M-23-14l16 3', K[9], 1.2);
     ctx.restore();
   }
   // x, z, size, kind: 0 leafy, 1 palm, 2 cactus, 3 snake plant, 4 flowers
-  const GREEN = [[-8.2, 2.5, 1.3, 1], [8.2, 2.5, 1.2, 3], [-8.2, 12, 1, 4], [8.2, 13, 1.2, 2], [-8.2, 20, 1.2, 3], [8.2, 20, 1.3, 1], [-3.4, 29, 1, 4], [3.4, 29, 1.1, 0], [8.2, 26, 1, 0]];
+  const GREEN = [[-8.2, 2.5, 1.3, 1], [8.2, 2.5, 1.2, 3], [-8.2, 12, 1, 4], [8.2, 13, 1.2, 2], [-8.2, 20, 1.2, 5], [8.2, 20, 1.3, 1], [-3.4, 29, 1, 4], [3.4, 29, 1.1, 5], [8.2, 26, 1, 0]];
   const ARM = [[-7.3, 4.2], [7.3, 4.2], [-7.3, 7.6], [7.3, 7.6]];
   const SIDE = [[-7.6, 5.9], [7.6, 5.9]];
   const PROPS = [[-7.3, 4.2, .8], [7.3, 4.2, .8], [-7.3, 7.6, .8], [7.3, 7.6, .8], [-7.6, 5.9, .4], [7.6, 5.9, .4], [6, 28.4, 1.9], [-7.6, 27.8, 1.2], [1.8, 7.6, .5], [-4.8, 27.1, 1.8], [-7, 15.5, .6], [7, 15.5, .6]];
@@ -570,6 +576,7 @@
       items.push({ z: z, f: () => person(s, now) });
     });
     items.push({ z: cam(P.x, .8, P.z)[2], f: () => me(now) });
+    if (vis) items.push({ z: cam(vis.x, .8, vis.z)[2], f: () => visitorDraw(now) });
     scene.free.forEach(p => {
       const t = scene.tables.find(t => Math.abs(t.x - p.x) < 1.2 && Math.abs(t.z - p.z) < 2), back = p.z + (p.z < t.z ? -.45 : .45);
       items.push({ z: cam(p.x, .5, p.z)[2] + .02, f: () => chairSeat(p.x, p.z) });
@@ -579,19 +586,20 @@
     if (!topv) for (const z of [8, 15.5, 23]) items.push({ z: cam(0, 5, z)[2], f: () => chandelier(0, z) });
     [[-3, 5, '#a0505a'], [3.2, 5.6, '#c08a45'], [-2.6, 26.8, '#5f7a5a'], [2.6, 27, '#a0505a']].forEach(p => add(p[0], p[1], () => cushion(p[0], p[1], p[2])));
     [[-6.2, 3.8], [6.3, 8.4], [-6.3, 25.5], [3.8, 27.8]].forEach(p => add(p[0], p[1], () => pile(p[0], p[1])));
-    add(3.2, 5.6, () => cat(3.2, 5.6, now + 900)); add(-.6, 25, () => cat(-.6, 25, now + 400));
+    add(3.2, 5.6, () => cat(3.2, 5.6, now + 900, 1)); add(-.6, 25, () => cat(-.6, 25, now + 400, 3));
     add(-7.6, 27.8, () => tree(-7.6, 27.8, now)); add(1.8, 7.6, () => dog(1.8, 7.6, now));
     add(-4.8, 27, () => sofa(-4.8, 27)); add(-7, 15.5, () => globe(-7, 15.5)); add(7, 15.5, () => globe(7, 15.5));
     for (const x of [-6, 6]) for (const z of [7, 18]) add(x, z, () => hanging(x, z));
     ARM.forEach(p => add(p[0], p[1], () => armchair(p[0], p[1])));
     SIDE.forEach(p => add(p[0], p[1], () => sideTable(p[0], p[1])));
-    add(6, 28.4, () => desk(6, 28.4)); add(0, Z1 - .5, () => fire(now)); add(1.9, 28.3, () => cat(1.9, 28.3, now)); add(-1.9, 3.8, () => cat(-1.9, 3.8, now));
+    add(6, 28.4, () => desk(6, 28.4)); add(0, Z1 - .5, () => fire(now)); add(1.9, 28.3, () => cat(1.9, 28.3, now, 2)); add(-1.9, 3.8, () => cat(-1.9, 3.8, now, 0));
     add(-8.2, 16, () => ladder(-8.9, 16));
     GREEN.forEach(p => add(p[0], p[1], () => plant(p[0], p[1], p[2], 0, p[3])));
     items.sort((a, b) => b.z - a.z);
     const tags = [];
     items.forEach(it => { const r = it.f(); if (r) tags.push(r); });
     tags.sort((a, b) => b.z - a.z).forEach(t => tag(t));
+    if (bubble) { drawBubble(bubble); bubble = null; }
     for (let i = 0; i < 14; i++) { const t = (now / 1400 + i * .37) % 1, q = at(Math.sin(i * 7 + t * 5) * .45, .4 + t * 1.8, Z1 - .6); if (q) oval(q[0], q[1], .022 * q[2], .022 * q[2], 'rgba(255,170,60,' + (1 - t) + ')'); }
     ctx.globalCompositeOperation = 'soft-light'; R(ctx, 'rgba(255,150,50,.45)', 0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
     // dust in the lamp light, then a soft vignette
@@ -654,7 +662,18 @@
       sp(uc, .03, px + .03, .045, '#ffffff', 6, .018);
       if (spark) sp(uc, .02, px - .035, -.04, '#ffe08a', 4, .018);
       if (angry) poly([[c[0] + rx * -d * .2, c[1] + .24, c[2] + rz * -d * .2], [c[0] + rx * d * .06, c[1] + .15, c[2] + rz * d * .06], [c[0] + rx * d * .08, c[1] + .21, c[2] + rz * d * .08], [c[0] + rx * -d * .19, c[1] + .3, c[2] + rz * -d * .19]].map(q => [q[0] + fx * .01, q[1], q[2] + fz * .01]), INK);
-      if (cap) { const g = []; for (let k = 0; k < 12; k++) { const a = k * .5236; g.push([c[0] + fx * .02 + rx * Math.cos(a) * .2, c[1] + Math.sin(a) * .2, c[2] + fz * .02 + rz * Math.cos(a) * .2]); } poly(g, 'rgba(210,225,235,.22)'); const q = g.map(p => at(p[0], p[1], p[2])); if (q.every(Boolean)) { ctx.strokeStyle = '#222'; ctx.lineWidth = Math.max(1, .012 * q[0][2]); ctx.beginPath(); q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke(); } }
+      if (cap) {   // rimless blue-light-cut glasses: big soft rounded lenses, no frame, a thin dark bridge bar and thin arms
+        const lu = d * .205, hw = .19, hh = .2, rr = .085, pts = [], sf = (u, v, o) => { const dp = sdep(u) + o; return [x + fx * dp + rx * u, ey + v, z + fz * dp + rz * u]; };
+        for (const [cu, cv, a0] of [[hw - rr, hh - rr, 0], [-hw + rr, hh - rr, 1.5708], [-hw + rr, -hh + rr, 3.1416], [hw - rr, -hh + rr, 4.7124]])
+          for (let k = 0; k <= 4; k++) { const an = a0 + k * .3927; pts.push(sf(lu + cu + Math.cos(an) * rr, cv + Math.sin(an) * rr, .03)); }
+        poly(pts, 'rgba(130,170,255,.14)');
+        const q = pts.map(p => at(p[0], p[1], p[2]));
+        if (q.every(Boolean)) { ctx.strokeStyle = 'rgba(225,232,245,.38)'; ctx.lineWidth = Math.max(.5, .004 * q[0][2]); ctx.beginPath(); q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke(); }
+        const line2 = (p1, p2, col, w) => { const A = at(p1[0], p1[1], p1[2]), B2 = at(p2[0], p2[1], p2[2]); if (A && B2) { ctx.strokeStyle = col; ctx.lineWidth = Math.max(.6, w * A[2]); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B2[0], B2[1]); ctx.stroke(); ctx.lineCap = 'butt'; } };
+        if (d > 0) line2(sf(.02, .1, .035), sf(-.02, .1, .035), '#3a3330', .011);
+        const side = (rx * d * (C.x - x) + rz * d * (C.z - z)) > 0;   // arm on the side the camera can see
+        if (side) line2(sf(lu + d * hw, .11, .03), [x + rx * d * .44 - fx * .05, ey + .09, z + rz * d * .44 - fz * .05], '#3a3330', .008);
+      }
     }
     if (fx * (C.x - ex) + fz * (C.z - ez) > 0) { const a = at(ex - rx * .04, ey - .2, ez - rz * .04), b = at(ex, ey - .225, ez), c2 = at(ex + rx * .04, ey - .2, ez + rz * .04); if (a && b && c2) { ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, .012 * b[2]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(b[0], b[1] + .02 * b[2], c2[0], c2[1]); ctx.stroke(); } }
     if (cap) {
@@ -701,7 +720,7 @@
   function plant(x, z, sc = 1, y = 0, kind = 0) {
     sc *= y ? 1.3 : 1.65;
     if (!seenAt(x, z)) return;
-    const pot = ['#c2956b', '#a8543a', '#d8cbb4', '#3f5560', '#e3d5c0'][kind], N = busy || far(x, z) ? 10 : 18;
+    const pot = ['#c97d5d', '#a8543a', '#d8cbb4', '#3f5560', '#e3d5c0', '#6b93ad', '#2e3438'][kind], N = 8;   // 8 sides: faceted low-poly pots
     solid(x, z, i => Array.from({ length: N }, (_, k) => { const a = k / N * 6.283; return [Math.cos(a) * -i, Math.sin(a) * -i]; }),
       [[.2, 0], [.25, .03], [.34, .16], [.41, .36], [.39, .52], [.33, .62], [.4, .66], [.4, .73], [.33, .72]].map(([r, h]) => [-r * sc, y + h * sc]), pot);
     const b = at(x, y + .72 * sc, z); if (!b) return; const [px, py] = b, k = b[2] * sc;
@@ -721,6 +740,19 @@
     } else if (kind === 3) { // snake plant with yellow edges
       for (let i = 0; i < 9; i++) { const a = ((i * 4) % 9 - 4) * .07, h = (1.4 - (i % 3) * .28) * k, bx = px + a * .6 * k, tx = px + a * 2.8 * k;
         for (const [m, col] of [[1, '#c9c25a'], [.74, i & 1 ? '#4c7d45' : '#2f5d3a']]) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(bx - .08 * m * k, py); ctx.quadraticCurveTo(bx - .15 * m * k + a * k, py - h * .55, tx, py - h * (m < 1 ? .96 : 1)); ctx.quadraticCurveTo(bx + .13 * m * k + a * k, py - h * .5, bx + .08 * m * k, py); ctx.fill(); } }
+    } else if (kind === 5) { // monstera: stems ending in split leaves
+      ctx.lineCap = 'round';
+      for (const [dx, h, an, sz] of [[-.75, 1.1, -2.6, .55], [-.4, 1.6, -2.05, .6], [.2, 1.85, -1.45, .62], [.75, 1.45, -.75, .56], [.95, .85, -.3, .5], [-.05, .95, -1.57, .46], [-.95, .7, -2.9, .45]]) {
+        const lx = px + dx * k, ly = py - h * k, s2 = sz * k;
+        ctx.strokeStyle = '#5a7a35'; ctx.lineWidth = Math.max(1, .04 * k); ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo(px + dx * .15 * k, py - h * .75 * k, lx, ly); ctx.stroke();
+        for (let i = -3; i <= 3; i++) { if (busy && (i & 1)) continue; const aa = an + i * .42, ln = s2 * (1 - .13 * Math.abs(i)); leafAt(lx, ly, lx + Math.cos(aa) * ln, ly + Math.sin(aa) * ln * .85, s2 * .2, '#4a7330', '#86b34a'); }
+      }
+      ctx.lineCap = 'butt';
+    } else if (kind === 0) { // rubber plant: big glossy oval leaves up a stem
+      ctx.lineCap = 'round'; ctx.strokeStyle = '#5b7a3a'; ctx.lineWidth = Math.max(1, .05 * k); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + .04 * k, py - 1.55 * k); ctx.stroke(); ctx.lineCap = 'butt';
+      const n = busy ? 7 : 10;
+      for (let i = 0; i < n; i++) { const sd = i & 1 ? 1 : -1, t = i / (n - 1), ly = py - (.3 + t * 1.15) * k, ex = px + sd * (.85 - .3 * t) * k, ey = ly - (.12 + .3 * t) * k + (t < .3 ? .25 * k : 0); leafAt(px + .02 * k, ly, ex, ey, (.23 - .06 * t) * k, '#16452a', '#2f7d4b'); }
+      leafAt(px + .04 * k, py - 1.5 * k, px - .06 * k, py - 2.1 * k, .17 * k, '#16452a', '#37895a');
     } else {
       const n = kind === 4 ? 14 : 22;
       for (let i = 0; i < n; i++) { const a = ((i * 7) % n / (n - 1) - .5) * 2, len = (kind === 4 ? .55 : 1.15) * (1 - (i % 4) * .13) * k; leafAt(px + a * .12 * k, py, px + a * len * .8, py - len * (1.05 - Math.abs(a) * .65), (kind === 4 ? .09 : .17) * k, ...GREENS[i % 3]); }
@@ -730,6 +762,66 @@
         bloom(tx, ty, .15 * k, ...[['#d9607f', '#f7b3c4'], ['#e8b53a', '#ffe49a'], ['#8f6cc4', '#d3bdf0']][i % 3]);
       }
     }
+  }
+
+  // ------------------------------------------------------------------ friendly visitors: now and then a character walks up and says something (text only, all local)
+  const VLINES = [
+    ['Well done, you are studying! \u{1F44F}', 'آفرین، داری درس می‌خونی! \u{1F44F}'],
+    ['Keep going, you are doing great', 'ادامه بده، عالی داری پیش می‌ری'],
+    ['The exam is so hard... forget it \u{1F605}', 'امتحان خیلی سخته… ولش کن \u{1F605}'],
+    ['Five more minutes, then a break?', 'پنج دقیقه‌ی دیگه، بعد استراحت؟'],
+    ['Your streak looks good!', 'استریکت داره قشنگ می‌شه!'],
+    ['No phone, eyes on the book \u{1F440}', 'گوشی نه، چشم به کتاب \u{1F440}'],
+    ['Drink some water \u{1F4A7}', 'یه لیوان آب بخور \u{1F4A7}'],
+    ['I believe in you', 'بهت ایمان دارم'],
+    ['Just one more page!', 'فقط یه صفحه‌ی دیگه!']];
+  const VVAR = ['calm', 'angry', 'spark', 'sprout', 'black', 'red'];
+  let vis = null, visWait = 0, visLast = 0, visPick = -1, bubble = null;
+  const freeAt = (px, pz) => { const c = collide(px, pz); return Math.abs(c[0] - px) < .01 && Math.abs(c[1] - pz) < .01; };
+  const lineFree = (ax, az, bx, bz) => { for (let i = 0; i <= 10; i++) if (!freeAt(ax + (bx - ax) * i / 10, az + (bz - az) * i / 10)) return false; return true; };
+  function visitUpdate(t) {
+    const dt = visLast ? Math.min(.5, (t - visLast) / 1000) : 0; visLast = t;
+    if (!scene) return;
+    if (!vis) {
+      if (!visWait) visWait = 16 + Math.random() * 10;
+      visWait -= dt; if (visWait > 0) return;
+      for (let i = 0; i < 16; i++) {
+        const fw = Math.atan2(P.z - C.z, P.x - C.x), a = fw + (Math.random() - .5) * 1.3, sx = P.x + Math.cos(a) * 6.5, sz = P.z + Math.sin(a) * 6.5, gx = P.x + Math.cos(a) * 1.6, gz = P.z + Math.sin(a) * 1.6;
+        if (!freeAt(sx, sz) || !freeAt(gx, gz) || !lineFree(sx, sz, gx, gz)) continue;
+        let k; do { k = Math.floor(Math.random() * VLINES.length); } while (k === visPick); visPick = k;
+        vis = { x: sx, z: sz, sx, sz, gx, gz, face: Math.atan2(gx - sx, gz - sz), v: VVAR[Math.floor(Math.random() * VVAR.length)], st: 0, tm: 0, text: VLINES[k][fa() ? 1 : 0] };
+        return;
+      }
+      visWait = 6; return;
+    }
+    dirty = true;
+    const go = (tx, tz) => { const dx = tx - vis.x, dz = tz - vis.z, d = Math.hypot(dx, dz); if (d < .06) return true; const sp = Math.min(d, 1.7 * dt); vis.x += dx / d * sp; vis.z += dz / d * sp; vis.face = Math.atan2(dx, dz); return false; };
+    if (vis.st === 0) { if (go(vis.gx, vis.gz)) { vis.st = 1; vis.tm = 0; } }
+    else if (vis.st === 1) { vis.face = Math.atan2(P.x - vis.x, P.z - vis.z); vis.tm += dt; if (vis.tm > 5) vis.st = 2; }
+    else if (go(vis.sx, vis.sz)) { vis = null; visWait = 40 + Math.random() * 50; }
+  }
+  function visitorDraw(now) {
+    if (!vis) return null;
+    const walking = vis.st !== 1, bob = walking ? Math.abs(Math.sin(now / 130)) * .07 : 0;
+    const sh = cam(vis.x, 0, vis.z); if (sh[2] > NEAR) { const q = scr(sh), s = FOC / sh[2]; ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(q[0], q[1], .6 * s, .22 * s, 0, 0, 7); ctx.fill(); }
+    const r = char3d(vis.x, vis.z, bob, vis.face, vis.v, now);
+    if (r && vis.st === 1) bubble = { x: r[0], y: r[1], s: r[2], text: vis.text, a: Math.min(1, vis.tm * 3, (5 - vis.tm) * 3) };
+    return null;
+  }
+  function drawBubble(b) {
+    const fs = Math.max(11, Math.min(15, b.s * .16)), maxW = Math.min(W * .62, 200);
+    ctx.save(); ctx.globalAlpha = Math.max(0, b.a); ctx.font = '600 ' + fs + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; try { ctx.direction = fa() ? 'rtl' : 'ltr'; } catch (e) {}
+    const words = b.text.split(' '), lines = []; let cur = '';
+    for (const w of words) { const tt = cur ? cur + ' ' + w : w; if (cur && ctx.measureText(tt).width > maxW) { lines.push(cur); cur = w; } else cur = tt; }
+    lines.push(cur);
+    const tw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 18, th = lines.length * fs * 1.35 + 12;
+    const bx = Math.max(4, Math.min(W - 4 - tw, b.x - tw / 2)), by = Math.max(4, b.y - 16 - th);
+    ctx.fillStyle = '#fff7e6'; ctx.strokeStyle = '#c9a66b'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, tw, th, 10); else ctx.rect(bx, by, tw, th); ctx.fill(); ctx.stroke();
+    const tx = Math.max(bx + 12, Math.min(bx + tw - 12, b.x));
+    ctx.beginPath(); ctx.moveTo(tx - 6, by + th - .5); ctx.lineTo(tx, by + th + 8); ctx.lineTo(tx + 6, by + th - .5); ctx.fillStyle = '#fff7e6'; ctx.fill();
+    ctx.fillStyle = '#3a2416'; lines.forEach((l, i) => ctx.fillText(l, bx + tw / 2, by + 6 + fs * .68 + i * fs * 1.35));
+    ctx.restore();
   }
   function tag(t) {
     if (t.z > 17 || t.s < 12) return;
@@ -786,6 +878,7 @@
     trig();
     const turning = Math.abs(yawT - yaw) > .002;
     yaw = turning ? yaw + (yawT - yaw) * Math.min(1, dt * 12) : yawT;
+    try { visitUpdate(t); } catch (e) { vis = null; }
     const walked = update(dt), moving = walked || turning || dragId !== null;
     if (busy !== moving) { busy = moving; dirty = true; }
     const fps = document.documentElement.classList.contains('ev-save') ? 33 : 0;
