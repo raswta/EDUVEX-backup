@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261230-3">
+<meta name="build" content="20261230-4">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -190,8 +190,8 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
 #welcome{max-width:34rem;margin:0 auto;padding:6px 2px 30px;text-align:center}
 #welcome .wl-fa{display:none}
 html[lang=fa] #welcome .wl-fa{display:inline}html[lang=fa] #welcome .wl-en{display:none}
-#welcome .wl-in{opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s ease}
-#welcome.go .wl-in{opacity:1;transform:none}
+#welcome .wl-in{opacity:0;transform:translateY(26px);filter:blur(6px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1),filter .8s ease}
+#welcome .wl-in.vis{opacity:1;transform:none;filter:none}
 #welcome .wl-hero{border-radius:22px;padding:28px 18px 24px;background:radial-gradient(120% 90% at 50% 0%,rgba(129,140,248,.28),rgba(15,23,42,0) 70%),#0b1224;border:1px solid rgba(148,163,184,.14)}
 #welcome .wl-logo{width:64px;height:64px;border-radius:18px;margin:0 auto 14px;box-shadow:0 8px 30px rgba(99,102,241,.35)}
 #welcome h1{font-size:26px;line-height:1.35;font-weight:800;color:#f1f5f9}
@@ -209,7 +209,7 @@ html[lang=fa] #welcome .wl-fa{display:inline}html[lang=fa] #welcome .wl-en{displ
 #welcome .wl-c b{display:block;font-size:12.5px;color:#e2e8f0}
 #welcome .wl-c small{display:block;margin-top:3px;font-size:11px;line-height:1.7;color:#94a3b8}
 #welcome .wl-steps{margin-top:16px;font-size:11.5px;color:#94a3b8;line-height:2}
-@media (prefers-reduced-motion:reduce){#welcome .wl-in{transition:none;opacity:1;transform:none}#welcome .wl-f{animation:none}}
+@media (prefers-reduced-motion:reduce){#welcome .wl-in{transition:none;opacity:1;transform:none;filter:none}#welcome .wl-f,#welcome .wl-aur i,#welcome h1 b,#welcome .wl-go:after,#welcome .wl-wk i{animation:none!important}}
 #welcome h1{font-size:34px;line-height:1.3}
 #welcome .wl-hero{background:none;border:0;padding:18px 4px 6px}
 #welcome .wl-row{display:flex;gap:10px;margin-top:22px;flex-direction:row-reverse}
@@ -250,8 +250,56 @@ html.ev-save #welcome .wl-f{animation:none}
 #welcome .wl-strip i{color:#a78bfa}
 #welcome .wl-strip small{display:block;margin-top:4px;font-size:11px;color:#94a3b8;line-height:1.7}
 
+#welcome{position:relative;isolation:isolate}
+#welcome em{font-style:normal}
+#welcome .wl-aur{position:absolute;inset:-40px -20px 0;z-index:-1;pointer-events:none;overflow:hidden}
+#welcome .wl-aur i{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(129,140,248,.38),rgba(129,140,248,0) 65%);width:340px;height:340px;animation:wlaur 16s ease-in-out infinite alternate}
+#welcome .wl-aur i:nth-child(1){left:-90px;top:20px}
+#welcome .wl-aur i:nth-child(2){right:-110px;top:330px;background:radial-gradient(circle,rgba(167,139,250,.32),rgba(167,139,250,0) 65%);animation-duration:20s;animation-delay:-6s}
+#welcome .wl-aur i:nth-child(3){left:20%;top:760px;width:420px;height:420px;background:radial-gradient(circle,rgba(45,212,191,.2),rgba(45,212,191,0) 65%);animation-duration:24s;animation-delay:-11s}
+@keyframes wlaur{to{transform:translate(60px,70px) scale(1.18)}}
+#welcome h1 b{background:linear-gradient(100deg,#a5b4fc,#f0abfc,#67e8f9,#a5b4fc);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:wlgrad 7s linear infinite}
+@keyframes wlgrad{to{background-position:300% 0}}
+#welcome .wl-hero{transition-delay:.05s}
+#welcome .wl-go{position:relative;overflow:hidden}
+#welcome .wl-go:after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:wlshine 4.5s ease-in-out 1.4s infinite}
+@keyframes wlshine{0%{left:-60%}40%,100%{left:130%}}
+#welcome .wl-go .fa-arrow-right{transition:transform .25s}
+#welcome .wl-go:hover .fa-arrow-right{transform:translateX(4px)}
+html[lang=fa] #welcome .wl-go .fa-arrow-right{transform:scaleX(-1)}
+#welcome .wl-btn{transition:transform .2s,box-shadow .25s,background .25s}
+#welcome .wl-btn:hover{transform:translateY(-2px)}
+#welcome .wl-phone{animation:wlph 8s ease-in-out infinite;transform-origin:50% 60%}
+@keyframes wlph{50%{translate:0 -7px}}
+#welcome .wl-phone{translate:0 0}
+#welcome .wl-stage{perspective:900px}
+#welcome .wl-phone,#welcome .wl-f{will-change:transform}
+#welcome .wl-wk i{transform-origin:50% 100%;animation:wlbar 1s cubic-bezier(.2,.8,.2,1) backwards}
+#welcome .wl-wk i:nth-child(2){animation-delay:.1s}#welcome .wl-wk i:nth-child(3){animation-delay:.2s}#welcome .wl-wk i:nth-child(4){animation-delay:.3s}#welcome .wl-wk i:nth-child(5){animation-delay:.4s}#welcome .wl-wk i:nth-child(6){animation-delay:.5s}#welcome .wl-wk i:nth-child(7){animation-delay:.6s}
+@keyframes wlbar{from{transform:scaleY(0)}}
+#welcome .wl-tm u:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#10b981;margin-inline-end:5px;animation:wlpulse 1.6s ease-in-out infinite}
+@keyframes wlpulse{50%{opacity:.25;transform:scale(.6)}}
+#welcome .wl-f{animation:wlpop .9s cubic-bezier(.2,1.5,.3,1) var(--pd,.5s) backwards,wlfl 7s ease-in-out var(--fd,0s) infinite}
+@keyframes wlpop{from{opacity:0;scale:.5}}
+#welcome .wl-f.a{--pd:.55s;--fd:0s}#welcome .wl-f.d{--pd:.7s;--fd:-1s}#welcome .wl-f.b{--pd:.85s;--fd:-2s}#welcome .wl-f.e{--pd:1s;--fd:-3s}#welcome .wl-f.c{--pd:1.15s;--fd:-4s}#welcome .wl-f.f{--pd:1.3s;--fd:-5s}
+html.ev-save #welcome .wl-f,html.ev-save #welcome .wl-phone,html.ev-save #welcome .wl-aur i{animation:none}
+#welcome .wl-f img{animation:wlbeat 2.4s ease-in-out infinite}
+@keyframes wlbeat{50%{transform:scale(1.1)}}
+#welcome .wl-c{position:relative;overflow:hidden;transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1),filter .8s ease,border-color .3s,box-shadow .3s}
+#welcome .wl-c:before{content:"";position:absolute;inset:0;opacity:0;transition:opacity .3s;background:radial-gradient(180px circle at var(--mx,50%) var(--my,0%),rgba(129,140,248,.2),transparent 70%);pointer-events:none}
+#welcome .wl-c.vis:hover{border-color:rgba(129,140,248,.45);box-shadow:0 12px 34px rgba(79,70,229,.25);transform:translateY(-3px)}
+#welcome .wl-c:hover:before{opacity:1}
+#welcome .wl-c i{transform:scale(.6);transition:transform .6s cubic-bezier(.2,1.6,.3,1) .25s}
+#welcome .wl-c.vis i{transform:none}
+#welcome .wl-grid .wl-c:nth-child(even){transition-delay:.1s,.1s,.1s,0s,0s}
+#welcome .wl-strip div{transition:background .3s}
+#welcome .wl-cta{margin-top:20px;border-radius:24px;padding:24px 18px 20px;background:linear-gradient(135deg,rgba(99,102,241,.3),rgba(168,85,247,.22));border:1px solid rgba(165,180,252,.25)}
+#welcome .wl-cta b{display:block;font-size:19px;color:#f1f5f9}
+#welcome .wl-cta .wl-btn{max-width:260px;margin:14px auto 0;display:flex;align-items:center;justify-content:center;gap:8px}
+@media (prefers-reduced-motion:reduce){#welcome .wl-f,#welcome .wl-phone,#welcome .wl-f img{animation:none!important}}
 </style>
 <section id="welcome" class="hidden">
+  <div class="wl-aur" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="wl-hero wl-in">
     <h1><span class="wl-en">Log your study.<br><b>See your progress.</b></span><span class="wl-fa" dir="rtl">مطالعه‌ات را ثبت کن.<br><b>پیشرفتت را ببین.</b></span></h1>
     <p class="wl-sub"><span class="wl-en">EDUVEX times every session, keeps your streak and helps you keep going, not just start.</span><span class="wl-fa" dir="rtl">ادووکس هر جلسه‌ی مطالعه‌ات را ثبت می‌کند، استریکت را نگه می‌دارد و کمک می‌کند ادامه بدهی، نه فقط شروع کنی.</span></p>
@@ -264,32 +312,35 @@ html.ev-save #welcome .wl-f{animation:none}
   <div class="wl-stage wl-in" style="transition-delay:.2s">
     <div class="wl-phone"><div class="wl-notch"></div><div class="wl-scr">
       <div class="wl-bar"><span>EDUVEX</span><i></i></div>
-      <div class="wl-tm"><small><span class="wl-en">Studying now</span><span class="wl-fa">در حال مطالعه</span></small><b>02:15:40</b><u><span class="wl-en">Pause</span><span class="wl-fa">مکث</span></u></div>
-      <div class="wl-mini"><div><span class="wl-en">Today</span><span class="wl-fa">امروز</span><b>2h 15m</b></div><div><span class="wl-en">Streak</span><span class="wl-fa">استریک</span><b>12 <span class="wl-en">days</span><span class="wl-fa">روز</span></b></div><div><span class="wl-en">Goal</span><span class="wl-fa">هدف</span><b>75%</b></div><div><span class="wl-en">In room</span><span class="wl-fa">در روم</span><b>21</b></div></div>
+      <div class="wl-tm"><small><span class="wl-en">Studying now</span><span class="wl-fa">در حال مطالعه</span></small><b id="wlClk">02:15:40</b><u><span class="wl-en">Pause</span><span class="wl-fa">مکث</span></u></div>
+      <div class="wl-mini"><div><span class="wl-en">Today</span><span class="wl-fa">امروز</span><b>2h 15m</b></div><div><span class="wl-en">Streak</span><span class="wl-fa">استریک</span><b><em data-cu="12">12</em> <span class="wl-en">days</span><span class="wl-fa">روز</span></b></div><div><span class="wl-en">Goal</span><span class="wl-fa">هدف</span><b><em data-cu="75">75</em>%</b></div><div><span class="wl-en">In room</span><span class="wl-fa">در روم</span><b><em data-cu="21">21</em></b></div></div>
       <div class="wl-wk"><i style="height:40%"></i><i style="height:65%"></i><i style="height:50%"></i><i style="height:85%"></i><i style="height:60%"></i><i style="height:100%"></i><i style="height:70%"></i></div>
       <div class="wl-tabs"><i class="on"></i><i></i><i></i><i></i></div>
     </div></div>
     <div class="wl-f a"><i style="background:#6366f1"><span class="fa-solid fa-chart-simple"></span></i><span class="wl-en">Study stats</span><span class="wl-fa" dir="rtl">آمار مطالعه</span></div>
-    <div class="wl-f b"><img src="streak/spark.png" alt=""><span class="wl-en">Streak</span><span class="wl-fa" dir="rtl">استریک</span><b>12 <span class="wl-en">days</span><span class="wl-fa">روز</span></b></div>
-    <div class="wl-f c"><i style="background:#10b981"><span class="fa-solid fa-book-open"></span></i><span class="wl-en">Total study</span><span class="wl-fa" dir="rtl">کل مطالعه</span><b>135 <span class="wl-en">hours</span><span class="wl-fa">ساعت</span></b></div>
-    <div class="wl-f d"><i style="background:#8b5cf6"><span class="fa-solid fa-user-group"></span></i><span class="wl-en">Studying now</span><span class="wl-fa" dir="rtl">الان درس می‌خوانند</span><b>21</b></div>
-    <div class="wl-f e"><i style="background:#ec4899"><span class="fa-solid fa-trophy"></span></i><span class="wl-en">Duels won</span><span class="wl-fa" dir="rtl">دوئل‌های برده</span><b>3</b></div>
-    <div class="wl-f f"><i style="background:#f59e0b"><span class="fa-solid fa-bullseye"></span></i><span class="wl-en">Daily goal</span><span class="wl-fa" dir="rtl">هدف روزانه</span><b>6 <span class="wl-en">hours</span><span class="wl-fa">ساعت</span></b></div>
+    <div class="wl-f b"><img src="streak/spark.png" alt=""><span class="wl-en">Streak</span><span class="wl-fa" dir="rtl">استریک</span><b><em data-cu="12">12</em> <span class="wl-en">days</span><span class="wl-fa">روز</span></b></div>
+    <div class="wl-f c"><i style="background:#10b981"><span class="fa-solid fa-book-open"></span></i><span class="wl-en">Total study</span><span class="wl-fa" dir="rtl">کل مطالعه</span><b><em data-cu="135">135</em> <span class="wl-en">hours</span><span class="wl-fa">ساعت</span></b></div>
+    <div class="wl-f d"><i style="background:#8b5cf6"><span class="fa-solid fa-user-group"></span></i><span class="wl-en">Studying now</span><span class="wl-fa" dir="rtl">الان درس می‌خوانند</span><b><em data-cu="21">21</em></b></div>
+    <div class="wl-f e"><i style="background:#ec4899"><span class="fa-solid fa-trophy"></span></i><span class="wl-en">Duels won</span><span class="wl-fa" dir="rtl">دوئل‌های برده</span><b><em data-cu="3">3</em></b></div>
+    <div class="wl-f f"><i style="background:#f59e0b"><span class="fa-solid fa-bullseye"></span></i><span class="wl-en">Daily goal</span><span class="wl-fa" dir="rtl">هدف روزانه</span><b><em data-cu="6">6</em> <span class="wl-en">hours</span><span class="wl-fa">ساعت</span></b></div>
   </div>
   <div class="wl-strip wl-in" style="transition-delay:.3s">
     <div><b><span class="fa-solid fa-gift"></span><span class="wl-en">Free</span><span class="wl-fa">رایگان</span></b><small><span class="wl-en">For students, no bank card.</span><span class="wl-fa" dir="rtl">برای دانش‌آموز و دانشجو، بدون کارت بانکی.</span></small></div>
     <div><b><span class="fa-solid fa-mobile-screen"></span><span class="wl-en">Phone and computer</span><span class="wl-fa">موبایل و کامپیوتر</span></b><small><span class="wl-en">Works in your browser, install it if you like.</span><span class="wl-fa" dir="rtl">در مرورگر کار می‌کند، اگر خواستی نصبش کن.</span></small></div>
   </div>
   <div id="wlFeat" style="height:14px"></div>
-  <div class="wl-grid wl-in" style="transition-delay:.25s">
-    <div class="wl-c"><i style="background:rgba(99,102,241,.16);color:#a5b4fc"><span class="fa-solid fa-stopwatch"></span></i><b><span class="wl-en">Stopwatch and Pomodoro</span><span class="wl-fa" dir="rtl">کرنومتر و پومودورو</span></b><small><span class="wl-en">Time every session, split by subject.</span><span class="wl-fa" dir="rtl">هر جلسه را به تفکیک درس ثبت کن.</span></small></div>
-    <div class="wl-c"><i style="background:rgba(249,115,22,.16);color:#fdba74"><span class="fa-solid fa-fire"></span></i><b><span class="wl-en">Streaks</span><span class="wl-fa" dir="rtl">استریک</span></b><small><span class="wl-en">Study every day and your character grows.</span><span class="wl-fa" dir="rtl">هر روز بخوان و شخصیتت رشد می‌کند.</span></small></div>
-    <div class="wl-c"><i style="background:rgba(16,185,129,.16);color:#6ee7b7"><span class="fa-solid fa-book-open-reader"></span></i><b><span class="wl-en">Live study room</span><span class="wl-fa" dir="rtl">اتاق مطالعه‌ی زنده</span></b><small><span class="wl-en">A cosy 3D library you can walk around in.</span><span class="wl-fa" dir="rtl">کتابخانه‌ای سه‌بعدی و دنج که می‌توانی در آن قدم بزنی.</span></small></div>
-    <div class="wl-c"><i style="background:rgba(236,72,153,.16);color:#f9a8d4"><span class="fa-solid fa-trophy"></span></i><b><span class="wl-en">Leaderboard and duels</span><span class="wl-fa" dir="rtl">رتبه‌ها و دوئل</span></b><small><span class="wl-en">Friendly competition with friends.</span><span class="wl-fa" dir="rtl">رقابت دوستانه با دوستانت.</span></small></div>
-    <div class="wl-c"><i style="background:rgba(56,189,248,.16);color:#7dd3fc"><span class="fa-solid fa-chart-simple"></span></i><b><span class="wl-en">Day at a glance</span><span class="wl-fa" dir="rtl">روزت در یک نگاه</span></b><small><span class="wl-en">See when and what you studied.</span><span class="wl-fa" dir="rtl">ببین کی و چه درسی خواندی.</span></small></div>
-    <div class="wl-c"><i style="background:rgba(234,179,8,.16);color:#fde68a"><span class="fa-solid fa-bullseye"></span></i><b><span class="wl-en">Goals and reports</span><span class="wl-fa" dir="rtl">هدف و گزارش</span></b><small><span class="wl-en">Daily goals and clear summaries.</span><span class="wl-fa" dir="rtl">هدف روزانه و خلاصه‌ی گزارش‌ها.</span></small></div>
+  <div class="wl-grid">
+    <div class="wl-c wl-in"><i style="background:rgba(99,102,241,.16);color:#a5b4fc"><span class="fa-solid fa-stopwatch"></span></i><b><span class="wl-en">Stopwatch and Pomodoro</span><span class="wl-fa" dir="rtl">کرنومتر و پومودورو</span></b><small><span class="wl-en">Time every session, split by subject.</span><span class="wl-fa" dir="rtl">هر جلسه را به تفکیک درس ثبت کن.</span></small></div>
+    <div class="wl-c wl-in"><i style="background:rgba(249,115,22,.16);color:#fdba74"><span class="fa-solid fa-fire"></span></i><b><span class="wl-en">Streaks</span><span class="wl-fa" dir="rtl">استریک</span></b><small><span class="wl-en">Study every day and your character grows.</span><span class="wl-fa" dir="rtl">هر روز بخوان و شخصیتت رشد می‌کند.</span></small></div>
+    <div class="wl-c wl-in"><i style="background:rgba(16,185,129,.16);color:#6ee7b7"><span class="fa-solid fa-book-open-reader"></span></i><b><span class="wl-en">Live study room</span><span class="wl-fa" dir="rtl">اتاق مطالعه‌ی زنده</span></b><small><span class="wl-en">A cosy 3D library you can walk around in.</span><span class="wl-fa" dir="rtl">کتابخانه‌ای سه‌بعدی و دنج که می‌توانی در آن قدم بزنی.</span></small></div>
+    <div class="wl-c wl-in"><i style="background:rgba(236,72,153,.16);color:#f9a8d4"><span class="fa-solid fa-trophy"></span></i><b><span class="wl-en">Leaderboard and duels</span><span class="wl-fa" dir="rtl">رتبه‌ها و دوئل</span></b><small><span class="wl-en">Friendly competition with friends.</span><span class="wl-fa" dir="rtl">رقابت دوستانه با دوستانت.</span></small></div>
+    <div class="wl-c wl-in"><i style="background:rgba(56,189,248,.16);color:#7dd3fc"><span class="fa-solid fa-chart-simple"></span></i><b><span class="wl-en">Day at a glance</span><span class="wl-fa" dir="rtl">روزت در یک نگاه</span></b><small><span class="wl-en">See when and what you studied.</span><span class="wl-fa" dir="rtl">ببین کی و چه درسی خواندی.</span></small></div>
+    <div class="wl-c wl-in"><i style="background:rgba(234,179,8,.16);color:#fde68a"><span class="fa-solid fa-bullseye"></span></i><b><span class="wl-en">Goals and reports</span><span class="wl-fa" dir="rtl">هدف و گزارش</span></b><small><span class="wl-en">Daily goals and clear summaries.</span><span class="wl-fa" dir="rtl">هدف روزانه و خلاصه‌ی گزارش‌ها.</span></small></div>
+    <div class="wl-c wl-in"><i style="background:rgba(244,63,94,.16);color:#fda4af"><span class="fa-solid fa-eye"></span></i><b><span class="wl-en">ADHD control</span><span class="wl-fa" dir="rtl">کنترل ADHD</span></b><small><span class="wl-en">An optional camera watcher notices phone use or leaving your desk. Video never leaves your device.</span><span class="wl-fa" dir="rtl">یک ناظر دوربین اختیاری که استفاده از موبایل یا ترک میز را تشخیص می‌دهد. ویدیو از دستگاهت بیرون نمی‌رود.</span></small></div>
+    <div class="wl-c wl-in"><i style="background:rgba(45,212,191,.16);color:#5eead4"><span class="fa-solid fa-clipboard-list"></span></i><b><span class="wl-en">Summary</span><span class="wl-fa" dir="rtl">خلاصه</span></b><small><span class="wl-en">A short summary of your day, week and month: hours, subjects, best days.</span><span class="wl-fa" dir="rtl">خلاصه‌ی روز، هفته و ماه: ساعت‌ها، درس‌ها و بهترین روزها.</span></small></div>
   </div>
-  <p class="wl-steps wl-in" style="transition-delay:.45s"><span class="wl-en">1. Pick a username · 2. Press start · 3. Study. That is all.</span><span class="wl-fa" dir="rtl">۱. یک نام کاربری بساز · ۲. شروع را بزن · ۳. درس بخوان. همین.</span></p>
+  <p class="wl-steps wl-in"><span class="wl-en">1. Pick a username · 2. Press start · 3. Study. That is all.</span><span class="wl-fa" dir="rtl">۱. یک نام کاربری بساز · ۲. شروع را بزن · ۳. درس بخوان. همین.</span></p>
+  <div class="wl-cta wl-in"><b><span class="wl-en">Ready when you are.</span><span class="wl-fa" dir="rtl">آماده‌ای؟ شروع کن.</span></b><button class="wl-btn wl-go" onclick="evWelcomeGo('up')"><span class="wl-en">Start for free</span><span class="wl-fa">شروع رایگان</span><span class="fa-solid fa-arrow-right" style="font-size:12px"></span></button></div>
 </section>
 
 <section id="auth" class="hidden max-w-md mx-auto mt-10 card space-y-4">
@@ -317,7 +368,40 @@ function evAuthOrWelcome() {
 }
 function evWelcomeShow() {
   const w = document.getElementById('welcome'); document.getElementById('auth').classList.add('hidden'); w.classList.remove('hidden');
-  w.classList.remove('go'); void w.offsetWidth; requestAnimationFrame(() => w.classList.add('go'));
+  w.classList.remove('go'); void w.offsetWidth; requestAnimationFrame(() => { w.classList.add('go'); evWelcomeFx(w); });
+}
+/* local-only motion: scroll reveal, number count-up, live clock, pointer tilt/spotlight (no network) */
+function evWelcomeFx(w) {
+  if (w._fx) { w.querySelectorAll('.wl-in').forEach(e => e.classList.remove('vis')); }
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const items = [...w.querySelectorAll('.wl-in')];
+  const show = e => { e.classList.add('vis'); e.querySelectorAll('[data-cu]').forEach(cu); };
+  const cu = n => {
+    if (n._d) return; n._d = 1; const to = +n.dataset.cu; if (reduce) { n.textContent = to; return; }
+    const t0 = performance.now(), D = 1300;
+    const f = t => { const p = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - p, 3); n.textContent = Math.round(to * e); if (p < 1) requestAnimationFrame(f); };
+    n.textContent = 0; requestAnimationFrame(f);
+  };
+  w.querySelectorAll('[data-cu]').forEach(n => { n._d = 0; });
+  const st = w.querySelector('.wl-stage'); setTimeout(() => st && st.querySelectorAll('[data-cu]').forEach(cu), 650);
+  if ('IntersectionObserver' in window) {
+    if (w._io) w._io.disconnect();
+    w._io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { show(x.target); w._io.unobserve(x.target); } }), { threshold: .12, rootMargin: '0px 0px -6% 0px' });
+    items.forEach(e => w._io.observe(e));
+  } else items.forEach(show);
+  if (w._fx) return; w._fx = 1;
+  /* live clock in the phone */
+  let s = 2 * 3600 + 15 * 60 + 40; const clk = document.getElementById('wlClk');
+  setInterval(() => { if (document.hidden || w.classList.contains('hidden') || !clk) return; s++; clk.textContent = [s / 3600 | 0, (s / 60 | 0) % 60, s % 60].map(v => String(v).padStart(2, '0')).join(':'); }, 1000);
+  /* card spotlight */
+  w.addEventListener('pointermove', e => { const c = e.target.closest && e.target.closest('.wl-c'); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); });
+  /* gentle 3D tilt of the phone on desktop */
+  const ph = w.querySelector('.wl-phone');
+  if (ph && !reduce && matchMedia('(hover:hover)').matches && st) {
+    st.addEventListener('pointermove', e => { const r = st.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; ph.style.transform = 'translateX(-50%) rotateY(' + (x * 14) + 'deg) rotateX(' + (-y * 10) + 'deg)'; });
+    st.addEventListener('pointerleave', () => { ph.style.transform = 'translateX(-50%)'; });
+    ph.style.transition = 'transform .25s ease-out';
+  }
 }
 function evWelcomeGo(m) {
   try { localStorage.setItem('ev_welcome', '1'); } catch (e) {}
@@ -3574,7 +3658,40 @@ document.addEventListener('DOMContentLoaded', async () => {
 <script src="eduvex-polish.js?v=5"></script>
 <script src="eduvex-library.js?v=13"></script>
 <script src="eduvex-hall.js?v=23"></script>
-<script src="eduvex-3d.js?v=1"></script>
+<script>
+/* 3D study room: the big file (eduvex-3d.js) is NOT loaded with the app. It is fetched only when the person presses the 3D button
+   (or opens the Room tab while 3D is their saved view). Until then only this tiny stub runs: it adds the button, nothing else. */
+(function () {
+  const VK = 'ev_room_view'; let state = 0;   /* 0 idle, 1 loading, 2 ready */
+  const tabOn = () => { const r = document.getElementById('roomTab'); return !!r && !r.classList.contains('hidden'); };
+  const saved3d = () => { try { return localStorage.getItem(VK) === '3d'; } catch (e) { return false; } };
+  function addBtn() {
+    if (document.getElementById('rv3d')) return;
+    const tg = document.querySelector('#roomTab .rv-tg'); if (!tg) return;
+    const b = document.createElement('button'); b.id = 'rv3d'; b.className = 'rv-b'; b.setAttribute('onclick', 'setRoom3d()');
+    b.innerHTML = '<i class="fa-solid fa-cube"></i> 3D';
+    const ref = document.getElementById('rvHall'); if (ref && ref.style.cssText) b.style.cssText = ref.style.cssText;
+    tg.appendChild(b);
+  }
+  function load(then) {
+    if (state === 2) { then && then(); return; }
+    if (state === 1) return; state = 1;
+    const b = document.getElementById('rv3d'); if (b) b.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 3D';
+    const sc = document.createElement('script'); sc.src = 'eduvex-3d.js?v=2';
+    sc.onload = () => { state = 2; then && then(); };
+    sc.onerror = () => { state = 0; try { localStorage.setItem(VK, 'hall'); } catch (e) {} const x = document.getElementById('rv3d'); if (x) x.innerHTML = '<i class="fa-solid fa-cube"></i> 3D'; try { flashTopic('3D room could not load. Check your connection.', false); } catch (e) {} };
+    document.head.appendChild(sc);
+  }
+  window.setRoom3d = function () { try { localStorage.setItem(VK, '3d'); } catch (e) {} load(() => window.renderRoom()); };
+  const prev = window.renderRoom;
+  window.renderRoom = function () {
+    prev();
+    if (state === 2) return;                       /* the real 3D file wraps renderRoom itself once loaded */
+    try { addBtn(); } catch (e) {}
+    if (saved3d() && tabOn()) load(() => window.renderRoom());
+  };
+})();
+</script>
 <script src="eduvex-adhd.js?v=19"></script>
 <script>
 /* EDUVEX fixes: safe timer, no forced logout, study rooms, install button. Load LAST. */

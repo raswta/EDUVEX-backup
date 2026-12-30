@@ -635,16 +635,24 @@
       const ty = hy + .72; for (const d of [-1, 1]) poly([[x, ty, z], [x + rx * d * .16 + fx * .04, ty + .1, z + rz * d * .16 + fz * .04], [x + rx * d * .34, ty + .05, z + rz * d * .34], [x + rx * d * .17 - fx * .03, ty - .02, z + rz * d * .17 - fz * .03]], d < 0 ? '#2f6b3c' : '#56a04f');
     }
     // eyes: big octagons that look the way the character faces
-    const ey = hy + .27, ex = x + fx * .385, ez = z + fz * .385;
+    const ey = hy + .27, ex = x + fx * .385, ez = z + fz * .385, HR = .437;
+    // eyes sit ON the head surface (flat discs used to stick out of the silhouette and looked like white blobs when the camera turned)
+    const sdep = u => Math.sqrt(Math.max(HR * HR - u * u, .0009));
+    const sp = (uc, rad, du, dv, col, n, off) => {
+      const pts = []; n = n || 8;
+      for (let k = 0; k < n; k++) { const a = k * 6.2832 / n + 3.1416 / n, u = uc + du + Math.cos(a) * rad, v = dv + Math.sin(a) * rad * 1.04, dp = sdep(u) + off; pts.push([x + fx * dp + rx * u, ey + v, z + fz * dp + rz * u]); }
+      poly(pts, col);
+    };
     for (const d of [-1, 1]) {
-      const c = [ex + rx * d * .185, ey, ez + rz * d * .185];
-      if (fx * (C.x - c[0]) + fz * (C.z - c[2]) <= 0) continue;
-      facePoly(c, fx, fz, rx, rz, .17, 0, 0, INK, 8);
-      facePoly(c, fx, fz, rx, rz, .145, 0, 0, '#fff3dc', 8);
+      const uc = d * .185, dp0 = sdep(uc) + .006, c = [x + fx * dp0 + rx * uc, ey, z + fz * dp0 + rz * uc];
+      const nx = (fx * sdep(uc) + rx * uc) / HR, nz = (fz * sdep(uc) + rz * uc) / HR, vx = C.x - x, vz = C.z - z;
+      if ((nx * vx + nz * vz) / (Math.hypot(vx, vz) || 1) < .2) continue;   // turned away from the camera
+      sp(uc, .17, 0, 0, INK, 8, .006);
+      sp(uc, .145, 0, 0, '#fff3dc', 8, .01);
       const px = d * -.012, pr = .105;
-      facePoly([c[0] + fx * .004, c[1], c[2] + fz * .004], fx, fz, rx, rz, pr, px, -.005, '#3a1a0c', 8);
-      facePoly([c[0] + fx * .008, c[1], c[2] + fz * .008], fx, fz, rx, rz, .03, px + .03, .045, '#ffffff', 6);
-      if (spark) facePoly([c[0] + fx * .008, c[1], c[2] + fz * .008], fx, fz, rx, rz, .02, px - .035, -.04, '#ffe08a', 4);
+      sp(uc, pr, px, -.005, '#3a1a0c', 8, .014);
+      sp(uc, .03, px + .03, .045, '#ffffff', 6, .018);
+      if (spark) sp(uc, .02, px - .035, -.04, '#ffe08a', 4, .018);
       if (angry) poly([[c[0] + rx * -d * .2, c[1] + .24, c[2] + rz * -d * .2], [c[0] + rx * d * .06, c[1] + .15, c[2] + rz * d * .06], [c[0] + rx * d * .08, c[1] + .21, c[2] + rz * d * .08], [c[0] + rx * -d * .19, c[1] + .3, c[2] + rz * -d * .19]].map(q => [q[0] + fx * .01, q[1], q[2] + fz * .01]), INK);
       if (cap) { const g = []; for (let k = 0; k < 12; k++) { const a = k * .5236; g.push([c[0] + fx * .02 + rx * Math.cos(a) * .2, c[1] + Math.sin(a) * .2, c[2] + fz * .02 + rz * Math.cos(a) * .2]); } poly(g, 'rgba(210,225,235,.22)'); const q = g.map(p => at(p[0], p[1], p[2])); if (q.every(Boolean)) { ctx.strokeStyle = '#222'; ctx.lineWidth = Math.max(1, .012 * q[0][2]); ctx.beginPath(); q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke(); } }
     }
@@ -851,5 +859,4 @@
     modeUI(); start();
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else if (is3d()) { dirty = true; start(); } });
-  if (is3d()) setTimeout(() => { try { renderRoom(); } catch (e) {} }, 0);
 })();
