@@ -663,16 +663,16 @@
       if (spark) sp(uc, .02, px - .035, -.04, '#ffe08a', 4, .018);
       if (angry) poly([[c[0] + rx * -d * .2, c[1] + .24, c[2] + rz * -d * .2], [c[0] + rx * d * .06, c[1] + .15, c[2] + rz * d * .06], [c[0] + rx * d * .08, c[1] + .21, c[2] + rz * d * .08], [c[0] + rx * -d * .19, c[1] + .3, c[2] + rz * -d * .19]].map(q => [q[0] + fx * .01, q[1], q[2] + fz * .01]), INK);
       if (cap) {   // rimless blue-light-cut glasses: big soft rounded lenses, no frame, a thin dark bridge bar and thin arms
-        const lu = d * .205, hw = .19, hh = .2, rr = .085, pts = [], sf = (u, v, o) => { const dp = sdep(u) + o; return [x + fx * dp + rx * u, ey + v, z + fz * dp + rz * u]; };
+        const lu = d * .23, hw = .21, hh = .165, rr = .05, pts = [], sf = (u, v, o) => { const dp = .455 + o; return [x + fx * dp + rx * u, ey + v, z + fz * dp + rz * u]; };   // flat lenses in front of the face
         for (const [cu, cv, a0] of [[hw - rr, hh - rr, 0], [-hw + rr, hh - rr, 1.5708], [-hw + rr, -hh + rr, 3.1416], [hw - rr, -hh + rr, 4.7124]])
-          for (let k = 0; k <= 4; k++) { const an = a0 + k * .3927; pts.push(sf(lu + cu + Math.cos(an) * rr, cv + Math.sin(an) * rr, .03)); }
+          for (let k = 0; k <= 4; k++) { const an = a0 + k * .3927; pts.push(sf(lu + cu + Math.cos(an) * rr, cv + Math.sin(an) * rr, 0)); }
         poly(pts, 'rgba(130,170,255,.14)');
         const q = pts.map(p => at(p[0], p[1], p[2]));
         if (q.every(Boolean)) { ctx.strokeStyle = 'rgba(225,232,245,.38)'; ctx.lineWidth = Math.max(.5, .004 * q[0][2]); ctx.beginPath(); q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke(); }
         const line2 = (p1, p2, col, w) => { const A = at(p1[0], p1[1], p1[2]), B2 = at(p2[0], p2[1], p2[2]); if (A && B2) { ctx.strokeStyle = col; ctx.lineWidth = Math.max(.6, w * A[2]); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B2[0], B2[1]); ctx.stroke(); ctx.lineCap = 'butt'; } };
-        if (d > 0) line2(sf(.02, .1, .035), sf(-.02, .1, .035), '#3a3330', .011);
+        if (d > 0) line2(sf(.02, .09, 0), sf(-.02, .09, 0), '#3a3330', .011);
         const side = (rx * d * (C.x - x) + rz * d * (C.z - z)) > 0;   // arm on the side the camera can see
-        if (side) line2(sf(lu + d * hw, .11, .03), [x + rx * d * .44 - fx * .05, ey + .09, z + rz * d * .44 - fz * .05], '#3a3330', .008);
+        if (side) line2(sf(lu + d * hw, .09, 0), [x + rx * d * .44, ey + .08, z + rz * d * .44], '#3a3330', .008);
       }
     }
     if (fx * (C.x - ex) + fz * (C.z - ez) > 0) { const a = at(ex - rx * .04, ey - .2, ez - rz * .04), b = at(ex, ey - .225, ez), c2 = at(ex + rx * .04, ey - .2, ez + rz * .04); if (a && b && c2) { ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, .012 * b[2]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(b[0], b[1] + .02 * b[2], c2[0], c2[1]); ctx.stroke(); } }
@@ -768,7 +768,7 @@
   const VLINES = [
     ['Well done, you are studying! \u{1F44F}', 'آفرین، داری درس می‌خونی! \u{1F44F}'],
     ['Keep going, you are doing great', 'ادامه بده، عالی داری پیش می‌ری'],
-    ['The exam is so hard... forget it \u{1F605}', 'امتحان خیلی سخته… ولش کن \u{1F605}'],
+    ['The exam is hard, but you are harder \u{1F4AA}', 'امتحان سخته، ولی تو سخت‌تری \u{1F4AA}'],
     ['Five more minutes, then a break?', 'پنج دقیقه‌ی دیگه، بعد استراحت؟'],
     ['Your streak looks good!', 'استریکت داره قشنگ می‌شه!'],
     ['No phone, eyes on the book \u{1F440}', 'گوشی نه، چشم به کتاب \u{1F440}'],
