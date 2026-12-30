@@ -102,7 +102,7 @@
 .hall-ban{position:absolute;top:6px;width:18px;height:48px;z-index:1;background:linear-gradient(90deg,#b9ab88 0 2px,#8a1c28 2px calc(100% - 2px),#b9ab88 calc(100% - 2px));clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
 .hall-ban::after{content:"";position:absolute;left:5px;top:12px;width:8px;height:8px;background:#ffd96a;transform:rotate(45deg)}
 .hall-sc{position:absolute;top:42px;width:8px;height:14px;z-index:1;background:#5a3a1c;box-shadow:0 2px 0 #0a1020}
-.hall-sc::before,.cd::before{content:"";position:absolute;left:2px;top:-7px;width:4px;height:6px;background:#e8c460;box-shadow:0 0 6px 2px rgba(255,200,90,.2);animation:flick 1.4s steps(2) infinite}
+.hall-sc::before,.cd::before{content:"";position:absolute;left:2px;top:-7px;width:4px;height:6px;background:#e8c460;box-shadow:0 0 6px 2px rgba(255,200,90,.2);animation:flick 3.2s steps(2) infinite}
 .hall-sc::after{content:"";position:absolute;left:-10px;top:-14px;width:28px;height:28px;z-index:-1;background:radial-gradient(rgba(255,200,90,.1),transparent 70%)}
 @keyframes flick{50%{height:5px;top:-6px}}
 
@@ -122,7 +122,7 @@
 .hall-door{position:absolute;left:50%;bottom:0;width:50px;height:16px;margin-left:-25px;z-index:3;background:#050a18;border:3px solid #b9ab88;border-bottom:0;box-shadow:0 0 0 2px #0a1020}
 .hall-door::after{content:"";position:absolute;left:50%;top:-9px;width:14px;height:6px;margin-left:-7px;background:#b9ab88}
 .hall-lamp{position:absolute;bottom:8px;width:8px;height:30px;z-index:2}
-.hall-lamp::before{content:"";position:absolute;left:0;top:0;width:8px;height:8px;background:#e8c460;box-shadow:0 0 8px 3px rgba(255,200,90,.22);animation:flick2 2s steps(2) infinite}
+.hall-lamp::before{content:"";position:absolute;left:0;top:0;width:8px;height:8px;background:#e8c460;box-shadow:0 0 8px 3px rgba(255,200,90,.22);animation:flick2 4s steps(2) infinite}
 .hall-lamp::after{content:"";position:absolute;left:3px;top:8px;width:2px;height:22px;background:#c9a040;box-shadow:-2px 22px 0 0 #c9a040,2px 22px 0 0 #c9a040}
 @keyframes flick2{50%{opacity:.85;box-shadow:0 0 6px 2px rgba(255,200,90,.15)}}
 
@@ -163,16 +163,17 @@
 .ch{position:relative;z-index:1;width:40px;height:40px;image-rendering:pixelated;animation-delay:var(--d,0s);transform-origin:50% 100%}
 
 .ch.sp{width:54px;height:54px}
+.ch.cp{width:47px;height:47px}
 #hallBox.hpause *,#hallBox.hpause *::before,#hallBox.hpause *::after{animation-play-state:paused!important}
 /* studying: bob */
-.seat.on .ch{animation:hbob 1.2s steps(1) infinite;animation-delay:var(--d,0s)}
-@keyframes hbob{0%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.seat.on .ch{animation:hbob 5s steps(1) infinite;animation-delay:var(--d,0s)}
+@keyframes hbob{0%{transform:translateY(0)}50%{transform:translateY(-1px)}}
 /* idle variants (stay in colour): nap / chill / stretch */
-.seat.nap .ch{animation:nap 5s steps(1) infinite;animation-delay:var(--d,0s)}
+.seat.nap .ch{animation:nap 12s steps(1) infinite;animation-delay:var(--d,0s)}
 @keyframes nap{0%{transform:translateY(2px) rotate(-3deg)}50%{transform:translateY(2px) rotate(-2deg)}}
-.seat.chill .ch{animation:sway 4s steps(1) infinite;animation-delay:var(--d,0s)}
-@keyframes sway{0%{transform:translateX(-1px) rotate(-1.5deg)}50%{transform:translateX(1px) rotate(1.5deg)}}
-.seat.str .ch{animation:strt 6s steps(1) infinite;animation-delay:var(--d,0s)}
+.seat.chill .ch{animation:sway 10s steps(1) infinite;animation-delay:var(--d,0s)}
+@keyframes sway{0%{transform:translateX(0) rotate(-1deg)}50%{transform:translateX(0) rotate(1deg)}}
+.seat.str .ch{animation:strt 14s steps(1) infinite;animation-delay:var(--d,0s)}
 @keyframes strt{0%{transform:scale(1,1)}70%{transform:scale(.97,1.05)}85%{transform:scale(1,1)}}
 
 .dk{position:relative;z-index:2;height:15px;margin-top:-9px;width:100%;background:#a8743c;border-top:3px solid #c99660;border-bottom:4px solid #6b4423;box-shadow:0 3px 0 #3b2412}
@@ -182,12 +183,12 @@
 .lp{position:absolute;left:50%;top:-10px;width:5px;height:10px;margin-left:-28px;background:linear-gradient(#c9a040 0 4px,#3b2412 4px)}
 .seat.on .lp{box-shadow:0 -2px 6px 2px rgba(255,210,100,.2)}
 .cup{position:absolute;left:50%;top:-8px;margin-left:12px;width:7px;height:6px;background:#f1f1f1;border:1px solid #555}
-.cup b{position:absolute;left:0;top:-6px;width:2px;height:2px;background:#fff;animation:steam 1.6s steps(4) infinite}
-.cup b+b{left:3px;animation-delay:-.8s}
+.cup b{position:absolute;left:0;top:-6px;width:2px;height:2px;background:#fff;animation:steam 4s steps(4) infinite}
+.cup b+b{left:3px;animation-delay:-2s}
 @keyframes steam{from{transform:translateY(0);opacity:.9}to{transform:translateY(-8px);opacity:0}}
 .zz{position:absolute;right:2px;top:-4px;z-index:3;font:700 9px 'Pixelify Sans',monospace;color:#dbe4f0}
 .zz.chill{color:#7dd3fc}.zz.str{color:#ffd96a}
-.zz b{position:absolute;animation:zz 4.8s steps(6) infinite}.zz b+b{animation-delay:-2.4s}
+.zz b{position:absolute;animation:zz 11s steps(6) infinite}.zz b+b{display:none}
 @keyframes zz{from{transform:translate(0,6px);opacity:0}30%{opacity:1}to{transform:translate(4px,-6px);opacity:0}}
 
 /* ---- milestone tiers ---- */
@@ -196,7 +197,7 @@
 .t1 .bd::before{content:"★"}.t2 .bd::before{content:"★★"}.t3 .bd::before{content:"★★★"}
 .seat.t1 .chip{border-color:#cd7f32}
 .seat.t2 .chip{border-color:#dfe7f2}
-.seat.t3 .chip{border-color:#ffd54a;animation:gold 2.4s steps(2) infinite}
+.seat.t3 .chip{border-color:#ffd54a;box-shadow:0 0 0 1px #ffd54a,0 0 5px 1px rgba(255,213,74,.25)}
 @keyframes gold{50%{box-shadow:0 0 0 1px #ffd54a,0 0 6px 2px rgba(255,213,74,.3)}}
 .seat.t1 .chair{background:#3d6fb5;border-color:#b9ab88}
 .seat.t2 .chair{background:#7a3fb0;border-color:#ffe08a}
@@ -206,13 +207,13 @@
 .seat.t2 .dk{background:#c9a040;border-top-color:#ffe08a;border-bottom-color:#8a6a1c}
 .seat.t3 .dk{background:#ffd54a;border-top-color:#fff1b0;border-bottom-color:#a87a14}
 .seat.t1 .lp{box-shadow:0 -2px 6px 2px rgba(255,210,100,.28)}
-.aura{position:absolute;left:50%;bottom:4px;width:46px;height:46px;margin-left:-23px;z-index:0;background:radial-gradient(circle,rgba(125,211,252,.32) 0 35%,transparent 70%);animation:aur 2.8s steps(3) infinite}
+.aura{position:absolute;left:50%;bottom:4px;width:46px;height:46px;margin-left:-23px;z-index:0;background:radial-gradient(circle,rgba(125,211,252,.32) 0 35%,transparent 70%);}
 .t3 .aura{width:60px;height:60px;margin-left:-30px;bottom:0;background:radial-gradient(circle,rgba(255,213,74,.45) 0 30%,rgba(255,120,30,.25) 52%,transparent 72%)}
 @keyframes aur{0%{transform:scale(.95);opacity:.75}50%{transform:scale(1.03);opacity:1}100%{transform:scale(.95);opacity:.75}}
-.orb{position:absolute;left:50%;top:18px;width:10px;height:6px;margin-left:-5px;z-index:3;background:var(--book) no-repeat center/100% 100%;image-rendering:pixelated;animation:orb 7s steps(1) infinite}
-.orb.o2{animation-delay:-3.5s}
+.orb{position:absolute;left:50%;top:18px;width:10px;height:6px;margin-left:-5px;z-index:3;background:var(--book) no-repeat center/100% 100%;image-rendering:pixelated;animation:orb 16s steps(1) infinite}
+.orb.o2{animation-delay:-8s}
 @keyframes orb{0%{transform:translate(-24px,0)}12.5%{transform:translate(-17px,-10px)}25%{transform:translate(0,-14px)}37.5%{transform:translate(17px,-10px)}50%{transform:translate(24px,0)}62.5%{transform:translate(17px,10px)}75%{transform:translate(0,14px)}87.5%{transform:translate(-17px,10px)}}
-.sk{position:absolute;left:12%;top:10px;width:3px;height:3px;background:#fff;z-index:3;opacity:0;animation:tw 2.8s steps(2) infinite}
+.sk{position:absolute;left:12%;top:10px;width:3px;height:3px;background:#fff;z-index:3;opacity:0;display:none}
 .sk.s2{left:80%;top:26px;animation-delay:-.7s}
 @keyframes tw{50%{opacity:1;box-shadow:0 0 0 1px #ffe9b8}}
 .crw{position:absolute;left:50%;top:-5px;width:18px;height:10px;margin-left:-9px;z-index:4;background:var(--crown) no-repeat center/100% 100%;image-rendering:pixelated}
@@ -228,7 +229,7 @@
 @keyframes tin{from{transform:translateY(-10px);opacity:0}to{transform:none;opacity:1}}
 
 .hall-plant{position:absolute;bottom:8px;width:30px;height:36px;background:var(--plant) no-repeat center/100% 100%;image-rendering:pixelated}
-.hall-cat{position:absolute;bottom:6px;left:2%;width:36px;height:25px;background:var(--cat) no-repeat 0 0/72px 25px;image-rendering:pixelated;filter:drop-shadow(0 2px 0 #0a1020);animation:catw 50s linear infinite,catf .5s steps(2) infinite}
+.hall-cat{position:absolute;bottom:6px;left:2%;width:36px;height:25px;background:var(--cat) no-repeat 0 0/72px 25px;image-rendering:pixelated;filter:drop-shadow(0 2px 0 #0a1020);animation:catw 90s linear infinite,catf 1s steps(2) infinite}
 @keyframes catf{to{background-position:-72px 0}}
 @keyframes catw{0%{left:2%;transform:scaleX(1)}48%{left:calc(100% - 40px);transform:scaleX(1)}50%{left:calc(100% - 40px);transform:scaleX(-1)}98%{left:2%;transform:scaleX(-1)}100%{left:2%;transform:scaleX(1)}}
 .hall-empty{position:relative;z-index:2;text-align:center;font-size:11px;color:#b9ab88;margin-top:14px;text-shadow:1px 1px 0 #0a1020}
@@ -389,10 +390,10 @@
         if (!m) return '<div class="seat empty"><div class="chip">.</div><div class="chw"><i class="chair"></i></div><div class="dk"></div></div>';
         const onS = !!m.is_studying, me = m.user_id === user.id, di = duelInfo(m.user_id), s = secs(m), sub = unpackSubject(m.current_subject).sub, src = (typeof skinFor === 'function' ? skinFor(m.user_id === user.id && typeof myName === 'function' ? myName() : m.username, lvl(m)) : SIMG[lvl(m)]);
         const tr = tiers[m.user_id], v = hv(m.user_id), vc = ['nap', 'chill', 'str'][v], lu = up.has(m.user_id);
-        const idle = [['z', 'z'], ['♪', '♫'], ['✦', '✧']][v];
+        const idle = [['z', 'z'], ['♪', '♫'], ['~', '~']][v];
         return `<div class="seat ${onS ? 'on' : 'off ' + vc} t${tr} ${lu ? 'lvup' : ''} ${ds.has(m.user_id) ? 'duel' : ''} ${me ? 'me' : ''}" style="--d:-${(k++ * 0.37).toFixed(2)}s">
           <div class="chip">${tr ? '<i class="bd"></i>' : ''}<div class="nm">${di ? (di.lead ? '🎖️' : '') + '⚔️ ' : ''}${esc(m.username)}${me ? (fa() ? ' (تو)' : ' (You)') : ''}</div><div class="tm" data-uid="${esc(m.user_id)}">${hms(s)}</div>${sub ? `<div class="sb">${esc(sub)}</div>` : ''}</div>
-          <div class="chw">${tr >= 2 ? '<i class="aura"></i><i class="orb"></i><i class="orb o2"></i>' : ''}<i class="chair"></i><img class="ch${src.indexOf('_sprout') > -1 ? ' sp' : ''}" src="${PXC[src] || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='}" data-pix="${src}" alt="">${tr >= 3 ? '<i class="crw"></i>' : ''}${tr >= 1 ? '<i class="sk"></i><i class="sk s2"></i>' : ''}${tr >= 3 || lu ? '<i class="fw"></i>' : ''}${onS ? '' : `<span class="zz ${vc}"><b>${idle[0]}</b><b>${idle[1]}</b></span>`}</div>
+          <div class="chw">${tr >= 2 ? '<i class="aura"></i><i class="orb"></i><i class="orb o2"></i>' : ''}<i class="chair"></i><img class="ch${src.indexOf('_sprout') > -1 ? ' sp' : /\/(black|red)\.png/.test(src) ? ' cp' : ''}" src="${PXC[src] || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='}" data-pix="${src}" alt="">${tr >= 3 ? '<i class="crw"></i>' : ''}${tr >= 1 ? '<i class="sk"></i><i class="sk s2"></i>' : ''}${tr >= 3 || lu ? '<i class="fw"></i>' : ''}${onS ? '' : `<span class="zz ${vc}"><b>${idle[0]}</b><b>${idle[1]}</b></span>`}</div>
           <div class="dk"><i class="lp"></i><i class="bk"></i>${onS || v === 1 ? '<span class="cup"><b></b><b></b></span>' : ''}${tr >= 3 ? '<i class="tro"></i>' : ''}</div></div>`;
       };
       // duelists share one desk; everyone else is paired two per desk. Desks exist only for people who are here.

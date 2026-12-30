@@ -60,7 +60,7 @@ html:not([data-theme]) body .card{background-color:var(--card);border-color:var(
 body .card>h3:first-child,body .card h4{font-size:.95rem;font-weight:800;letter-spacing:-.01em;margin-bottom:.8rem}
 
 /* tabs */
-#tabBar{position:sticky;z-index:30;gap:.35rem;padding:.5rem .2rem;margin:0 -.2rem;background:rgba(10,17,34,.93);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);scrollbar-width:none;scroll-snap-type:x proximity;border-bottom:2px dashed rgba(148,163,184,.25)}
+#tabBar{position:sticky;z-index:30;gap:.35rem;padding:.5rem .2rem;margin:0 -.2rem;background:rgba(10,17,34,.97);scrollbar-width:none;scroll-snap-type:x proximity;border-bottom:2px dashed rgba(148,163,184,.25)}
 html[data-theme] #tabBar{background:rgba(var(--s950r),.93)}
 #tabBar::-webkit-scrollbar{display:none}
 body .tab-btn{padding:.3rem .65rem;border:2px solid transparent;border-radius:.6rem;font-weight:700;font-size:.72rem;scroll-snap-align:start;transition:transform .08s,box-shadow .08s}
@@ -114,12 +114,24 @@ body .modal.show>*{animation:evPop .18s ease-out}
   #focus .absolute{font-size:.7rem}
 }
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* battery saver: weak phone or low battery -> no animations, no blur */
+html.ev-save *,html.ev-save *::before,html.ev-save *::after{animation:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.ev-save body .modal{background-color:rgba(2,6,23,.94)}
+html.ev-save #tabBar{background:rgba(10,17,34,.99)}
 `;
   var st = document.createElement('style');
   st.id = 'evPolish'; st.textContent = css; document.head.appendChild(st);
   var fl = document.createElement('link'); fl.rel = 'stylesheet';
   fl.href = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap';
   document.head.appendChild(fl);
+
+  // battery saver: weak device (<=2 GB RAM or <=2 cores) or battery <= 20% and not charging -> class ev-save
+  (function () {
+    var weak = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2), low = false;
+    function apply() { document.documentElement.classList.toggle('ev-save', !!(weak || low)); }
+    apply();
+    try { if (navigator.getBattery) navigator.getBattery().then(function (b) { function u() { low = b.level <= 0.2 && !b.charging; apply(); } u(); b.addEventListener('levelchange', u); b.addEventListener('chargingchange', u); }); } catch (e) {}
+  })();
 
   // goal track hook (the font is already loaded above)
   var gb = document.getElementById('goalBar'); if (gb && gb.parentElement) gb.parentElement.id = 'goalTrack';

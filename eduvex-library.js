@@ -22,7 +22,7 @@
 .lib-sub{margin-bottom:2px;font-size:10px;color:#94a3b8;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .lib-pill{margin-top:auto;font-size:9px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:1px 7px;border-radius:9999px;background:currentColor}
 .lib-pill>span{color:#020617}
-.lib-hot.lib-duel svg{animation:libglow 1.6s ease-in-out infinite alternate}
+.lib-hot.lib-duel svg{filter:drop-shadow(0 0 5px currentColor)}
 @keyframes libglow{from{filter:drop-shadow(0 0 2px currentColor)}to{filter:drop-shadow(0 0 9px currentColor)}}
 .rv-wrap{display:flex;align-items:center;gap:8px}
 .rv-tg{display:flex;background:#020617;border:1px solid #1e293b;border-radius:8px;padding:2px;font-size:12px}

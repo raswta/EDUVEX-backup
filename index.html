@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261229-12">
+<meta name="build" content="20261230-1">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -48,10 +48,11 @@ body{font-family:Inter,system-ui,sans-serif}
 .rep .box b{display:block;font-size:20px}
 .fire-off{color:#475569}
 .fire-on{color:#f59e0b;filter:drop-shadow(0 0 4px rgba(245,158,11,.55))}
-.fire-blaze{color:#f97316;animation:blaze .8s ease-in-out infinite alternate}
-@keyframes blaze{0%{transform:scale(1) rotate(-3deg);filter:drop-shadow(0 0 6px #f97316) drop-shadow(0 0 14px #ef4444)}100%{transform:scale(1.28) rotate(3deg);filter:drop-shadow(0 0 14px #fbbf24) drop-shadow(0 0 30px #ef4444)}}
-.fire-glow{animation:glowbox 1.2s ease-in-out infinite alternate}
+.fire-blaze{color:#f97316;filter:drop-shadow(0 0 8px #f97316);animation:blaze 2.8s ease-in-out infinite alternate}
+@keyframes blaze{0%{transform:scale(1) rotate(-2deg)}100%{transform:scale(1.1) rotate(2deg)}}
+.fire-glow{box-shadow:0 0 12px rgba(249,115,22,.5)}
 .sprout-zoom{transform:scale(1.35);transform-origin:50% 60%}
+.cap-zoom{transform:scale(1.17);transform-origin:50% 72%}
 @keyframes glowbox{from{box-shadow:0 0 6px rgba(249,115,22,.35)}to{box-shadow:0 0 22px rgba(239,68,68,.65)}}
 </style>
 <style>
@@ -63,8 +64,8 @@ body{font-family:Inter,system-ui,sans-serif}
 #focusClock .fl .b{bottom:0;border-radius:0 0 10px 10px}
 #focusClock .fl span{display:block;height:var(--h);line-height:var(--h)}
 #focusClock .fl .b span{position:relative;top:-100%}
-#focusClock .fl .ft{transform-origin:bottom;animation:ftA .22s ease-in forwards;z-index:2}
-#focusClock .fl .fb{transform-origin:top;transform:rotateX(90deg);animation:fbA .22s .22s ease-out forwards;z-index:2}
+#focusClock .fl .ft{transform-origin:bottom;animation:ftA .14s ease-in forwards;z-index:2}
+#focusClock .fl .fb{transform-origin:top;transform:rotateX(90deg);animation:fbA .14s .14s ease-out forwards;z-index:2}
 @keyframes ftA{to{transform:rotateX(-90deg)}}@keyframes fbA{to{transform:rotateX(0)}}
 #focusClock.nosec .sec{display:none}
 #focusClock .fc{width:calc(var(--w)*.32);display:flex;align-items:center;justify-content:center;font:700 calc(var(--w)*.9)/1 ui-monospace,monospace;color:#475569}
@@ -808,8 +809,8 @@ function quoteRender() {
   const q = set[n % set.length];
   en.textContent = q[0]; fa.textContent = q[1]; box.classList.remove('hidden');
 }
-setInterval(() => { if (user) quoteRender(); }, 5000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && user) { try { quoteRender(); } catch (e) {} } });
+setInterval(() => { if (user && !document.hidden) quoteRender(); }, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && user) { try { quoteRender(); renderGoal(); remBar(); } catch (e) {} } });
 function flagsApply() {
   const st = document.getElementById('evFlagStyle');
   if (st) st.textContent = DUEL_ON() ? '' : '#duelCard,#duelBar,#roomDuels{display:none!important}';
@@ -1229,13 +1230,14 @@ function onLogin() {
   duelFillDays(); duelUsers(); duelsLoad();
   // duels: no polling timer any more (loaded when the app opens, when the Study Room tab opens, and after create / accept / finish)
   duelRtStart();
-  setInterval(() => { if (user && DU.length) { duSig = ''; duelsRender(); } }, 1000);
+  setInterval(() => { if (user && DU.length && !document.hidden) { duSig = ''; duelsRender(); } }, 1000);
   if (!roomInt) {
     roomInt = setInterval(() => {
+      if (document.hidden && !running) return;   // battery: a hidden app that is not timing does nothing
       if ((running || base > 0) && !inRoom && !roomLeft && navigator.onLine) inRoom = true;
       if (inRoom || running || base > 0 || focusActive || presCh || !$('roomTab').classList.contains('hidden')) syncRoom(true);
     }, 5000);
-    setInterval(() => { if (focusActive || !$('roomTab').classList.contains('hidden')) renderRoom(); }, 1000);
+    setInterval(() => { if (!document.hidden && (focusActive || !$('roomTab').classList.contains('hidden'))) renderRoom(); }, 1000);
   }
 }
 
@@ -1367,7 +1369,7 @@ function renderGoal() {
   $('goalBar').style.width = pct + '%';
   renderStreak();
 }
-setInterval(() => { if (user) renderGoal(); }, 30000);
+setInterval(() => { if (user && !document.hidden) renderGoal(); }, 30000);
 
 // ---------- Streak ----------
 const restMap = () => LS('ev_restmap', {});
@@ -1468,7 +1470,7 @@ function checkStreakPerks() {
 
 function renderStreak() {
   const f = fireState();
-  $('fireIcon').src = streakImg(f); $('fireIcon').classList.toggle('sprout-zoom', /_sprout\.png/.test($('fireIcon').src));
+  $('fireIcon').src = streakImg(f); $('fireIcon').classList.toggle('sprout-zoom', /_sprout\.png/.test($('fireIcon').src)); $('fireIcon').classList.toggle('cap-zoom', /\/(black|red)\.png/.test($('fireIcon').src));
   $('fireIcon').className = 'w-12 h-12 object-contain ' + (f.blaze ? 'fire-blaze' : '');
   $('streakNum').textContent = f.cur;
   $('streakBtn').className = 'w-24 shrink-0 rounded-2xl border bg-slate-900 flex flex-col items-center justify-center py-2 transition ' + (f.blaze ? 'border-orange-500/60 fire-glow' : f.studiedToday ? 'border-amber-500/40' : 'border-slate-800');
@@ -1493,8 +1495,8 @@ const ACC = () => getComputedStyle(document.documentElement).getPropertyValue('-
 const ACCRGB = () => getComputedStyle(document.documentElement).getPropertyValue('--ar').trim() || '59,130,246';
 function openStreak() {
   const f = fireState(), names = CAL === 'shamsi' ? DAYSF : DAYSE;
-  $('streakBig').src = streakImg(f); $('streakBig').classList.toggle('sprout-zoom', /_sprout\.png/.test($('streakBig').src));
-  $('streakLevels').innerHTML = LVLS.map(([k, t]) => `<div class="flex-1 flex flex-col items-center text-center"><img src="${skinFor(myName(), k)}" class="w-12 h-12 object-contain ${/_sprout\.png/.test(skinFor(myName(), k)) ? 'sprout-zoom' : ''}" alt=""><span class="text-[9px] leading-tight text-slate-400 mt-1">${t}</span></div>`).join('');
+  $('streakBig').src = streakImg(f); $('streakBig').classList.toggle('sprout-zoom', /_sprout\.png/.test($('streakBig').src)); $('streakBig').classList.toggle('cap-zoom', /\/(black|red)\.png/.test($('streakBig').src));
+  $('streakLevels').innerHTML = LVLS.map(([k, t]) => `<div class="flex-1 flex flex-col items-center text-center"><img src="${skinFor(myName(), k)}" class="w-12 h-12 object-contain ${/_sprout\.png/.test(skinFor(myName(), k)) ? 'sprout-zoom' : /\/(black|red)\.png/.test(skinFor(myName(), k)) ? 'cap-zoom' : ''}" alt=""><span class="text-[9px] leading-tight text-slate-400 mt-1">${t}</span></div>`).join('');
   $('streakCount').textContent = f.cur; $('streakBest').textContent = f.best;
   $('streakNote').textContent = f.blaze ? 'You reached your goal today. Your character is glowing!'
     : f.studiedToday ? 'You studied today. Reach your daily goal to make your character glow.'
@@ -1516,12 +1518,13 @@ function setRestDay(w) {
 }
 
 // ---------- Focus mode ----------
-async function wakeOn() { try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+async function wakeOn() { try { if (wakeLock || !('wakeLock' in navigator)) return; const w = await navigator.wakeLock.request('screen'); wakeLock = w; w.addEventListener('release', () => { if (wakeLock === w) wakeLock = null; }); } catch (e) {} }
+function wakeSync() { try { if (focusActive && running) wakeOn(); else if (wakeLock) { const w = wakeLock; wakeLock = null; w.release(); } } catch (e) {} }
 function secApply() { const off = localStorage.getItem('ev_focus_nosec') === '1'; $('focusClock').classList.toggle('nosec', off); $('secBtn').innerHTML = off ? '<i class="fa-solid fa-eye mr-1"></i> Show seconds' : '<i class="fa-solid fa-eye-slash mr-1"></i> Hide seconds'; }
 function toggleSec() { localStorage.setItem('ev_focus_nosec', localStorage.getItem('ev_focus_nosec') === '1' ? '0' : '1'); secApply(); }
 function roomApply() { const off = localStorage.getItem('ev_focus_noroom') === '1'; $('focusRoomBox').classList.toggle('hidden', off); $('roomBtn').innerHTML = off ? '<i class="fa-solid fa-eye mr-1"></i> Show study room' : '<i class="fa-solid fa-eye-slash mr-1"></i> Hide study room'; }
 function toggleRoomBox() { localStorage.setItem('ev_focus_noroom', localStorage.getItem('ev_focus_noroom') === '1' ? '0' : '1'); roomApply(); }
-function focusOn() { secApply(); roomApply(); focusActive = true; $('focus').classList.remove('hidden'); draw(); renderRoom(); wakeOn(); if (user) syncRoom(); }
+function focusOn() { secApply(); roomApply(); focusActive = true; $('focus').classList.remove('hidden'); draw.c = null; draw(); renderRoom(); wakeSync(); if (user) syncRoom(); }
 function focusOff() { focusActive = false; $('focus').classList.add('hidden'); try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null; }
 
 // ---------- Lists ----------
@@ -1660,7 +1663,7 @@ async function remFinish() {
     if (secs >= 15) { const t = topicPack(tp, ts, subject, secs); await save('study_sessions', { subject, duration_minutes: Math.max(1, Math.round(secs / 60)), type: 'stopwatch', created_at: new Date().toISOString(), ...(t ? { topic: t } : {}) }); }
   await remotePush(st.id); await leaveRoom(); await refresh(); await duelsMarkFinished();
 }
-setInterval(remBar, 1000);
+setInterval(() => { if (!document.hidden) remBar(); }, 1000);
 function abandon() {
   clearInterval(tInt); running = false; askOpen = false; presenceSecs = 0; modal('presence', 0); base = 0; segs = {}; tops = {}; tseg = {}; runId = null; pLeft = 0; pState = 'study'; alerted = {};
   $('swTopic').value = '';
@@ -1668,8 +1671,10 @@ function abandon() {
 }
 function flipSet(str) {
   const el = $('focusClock');
+  if (!focusActive) { el._stale = 1; return; }   // battery: the big clock is only drawn while focus mode is open
+  if (el._stale) { el._stale = 0; el.innerHTML = ''; el._t = null; }
   if (!el.firstChild) el.innerHTML = [...str].map((ch, k) => ch === ':' ? `<div class="fc${k > 4 ? ' sec' : ''}">:</div>` : `<div class="fl${k > 4 ? ' sec' : ''}"><div class="t"><span></span></div><div class="b"><span></span></div></div>`).join('');
-  const tiles = el.querySelectorAll('.fl'); let i = 0;
+  const tiles = el._t && el._t.length ? el._t : (el._t = el.querySelectorAll('.fl')); let i = 0;
   [...str].forEach(ch => { if (ch === ':') return; const t = tiles[i++]; if (!t) return;
     const ts = t.querySelector('.t span'), bs = t.querySelector('.b span');
     if (t._d === undefined) { ts.textContent = bs.textContent = ch; t._d = ch; return; }
@@ -1677,7 +1682,7 @@ function flipSet(str) {
     const old = t._d; t._d = ch; ts.textContent = ch;
     const ft = document.createElement('div'), fb = document.createElement('div');
     ft.className = 't ft'; ft.innerHTML = `<span>${old}</span>`; fb.className = 'b fb'; fb.innerHTML = `<span>${ch}</span>`;
-    t.append(ft, fb); setTimeout(() => { bs.textContent = ch; ft.remove(); fb.remove(); }, 460);
+    t.append(ft, fb); setTimeout(() => { bs.textContent = ch; ft.remove(); fb.remove(); }, 300);
   });
 }
 function draw() {
@@ -1685,19 +1690,22 @@ function draw() {
   const s = pomo && !rem ? Math.max(0, pLeft) : rem ? remNow(remote).base : base;
   const p = n => String(n).padStart(2, '0');
   const clk = `${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`;
-  $('swDisplay').textContent = clk; flipSet(clk);
-  $('swStatus').textContent = rem ? (remote.running ? 'Running on your other device' : 'Paused on your other device') : !running ? (base ? 'Paused' : 'Ready') : (pState === 'rest' ? 'Resting...' : 'Studying...');
-  $('swBreak').innerHTML = Object.entries(segs).map(([n, v]) => {
+  const dc = draw.c || (draw.c = {});
+  if (dc.clk !== clk) { dc.clk = clk; $('swDisplay').textContent = clk; flipSet(clk); }
+  const stx = rem ? (remote.running ? 'Running on your other device' : 'Paused on your other device') : !running ? (base ? 'Paused' : 'Ready') : (pState === 'rest' ? 'Resting...' : 'Studying...');
+  if (dc.st !== stx) { dc.st = stx; $('swStatus').textContent = stx; }
+  const brk = Object.entries(segs).map(([n, v]) => {
     const tp = Object.entries(tseg[n] || {}).filter(([k]) => k).map(([k, s]) => `<div class="flex justify-between pl-3 text-[11px] text-slate-500"><span>↳ ${esc(k)}</span><span class="font-mono">${Math.floor(s / 60)} min</span></div>`).join('');
     return `<div class="flex justify-between"><span>${esc(n)}</span><span class="font-mono">${Math.floor(v / 60)} min</span></div>${tp}`;
   }).join('');
+  if (dc.br !== brk) { dc.br = brk; $('swBreak').innerHTML = brk; }
 }
 function ui() {
   $('startBtn').textContent = running ? 'Pause' : (base ? 'Resume' : 'Start');
   $('startBtn').className = 'btn flex-1 ' + (running ? 'bg-amber-600' : 'bg-blue-500 hover:bg-blue-600');
   $('finishBtn').disabled = base === 0 && !running;
   $('finishBtn').className = 'btn flex-1 ' + ($('finishBtn').disabled ? 'bg-slate-800 text-slate-500' : 'bg-emerald-600 hover:bg-emerald-500');
-  draw();
+  draw(); wakeSync();
 }
 async function notify(t, b, tag) {
   try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
@@ -1727,8 +1735,9 @@ function tick() {
   if (LOCAL_STOPWATCH_ALERTS && localStorage.getItem('ev_push') !== 'off') [[600, '10'], [1800, '30']].forEach(([s, m]) => { if (base >= s && !alerted[m]) { alerted[m] = 1; notify('EDUVEX', `Your stopwatch has been running for ${m} minutes!`, 'ev-alert-' + m); } });
   presenceStep();
   if (Date.now() - (tick.dp || 0) >= 600000) { tick.dp = Date.now(); duelsPush(); }
+  if (document.hidden) { if (Date.now() - (tick.pz || 0) >= 10000) { tick.pz = Date.now(); persist(); } return; }   // battery: hidden app only keeps the clock, no drawing, saves every 10 s
   if (base % 30 === 0) renderStreak();
-  draw(); persist();
+  draw(); if (Date.now() - (tick.pv || 0) >= 3000) { tick.pv = Date.now(); persist(); }   // saved every 3 s: the timer is rebuilt from timestamps, so nothing is lost
 }
 function toggleTimer() {
   if (!running) {
@@ -1868,7 +1877,7 @@ async function autoSaveForgotten() {
   } catch (e) { console.error('autosave', e); $('swStatus').textContent = 'Auto-save failed: ' + ((e && e.message) || e); return false; }
   finally { autoBusy = false; }
 }
-setInterval(autoSaveForgotten, 60000);
+setInterval(() => { if (!document.hidden) autoSaveForgotten(); }, 60000);
 
 function presenceYes() { presenceSecs = 0; askOpen = false; modal('presence', 0); persist(); }
 function presenceTouch() { if (running && !askOpen) presenceSecs = 0; }
@@ -2216,7 +2225,7 @@ function todoEdit(id) {
   x.t = v; todoSave(t);
 }
 function todoDel(id) { const t = todoLoad(); t.items = t.items.filter(i => i.id !== id); todoSave(t); }
-setInterval(() => { if (user) { todoLoad(); if (!$('todoTab').classList.contains('hidden')) todoRender(); } }, 60000);
+setInterval(() => { if (user && !document.hidden) { todoLoad(); if (!$('todoTab').classList.contains('hidden')) todoRender(); } }, 60000);
 
 // ---------- Practice tests ----------
 let tChart = null;
@@ -2470,7 +2479,7 @@ const LB_TOP = 15;   // the board shows the top 15; "Show all" expands it (no re
 function lbRow(m, i, extra) {
   return `<div class="row ${m.user_id === user.id ? '!border-blue-500' : ''}">
     <div class="flex items-center gap-2 flex-wrap min-w-0"><span class="w-7 text-slate-400 font-mono">${extra || (i + 1)}</span>
-    <img src="${skinFor(m.username, levelOf(m.streak))}" class="w-9 h-9 object-contain ${/_sprout\.png/.test(skinFor(m.username, levelOf(m.streak))) ? 'sprout-zoom' : ''}" alt=""><b class="truncate">${esc(m.username)}</b>${m.user_id === user.id ? ' (You)' : ''}${duBadge(m.user_id)}</div>
+    <img src="${skinFor(m.username, levelOf(m.streak))}" class="w-9 h-9 object-contain ${/_sprout\.png/.test(skinFor(m.username, levelOf(m.streak))) ? 'sprout-zoom' : /\/(black|red)\.png/.test(skinFor(m.username, levelOf(m.streak))) ? 'cap-zoom' : ''}" alt=""><b class="truncate">${esc(m.username)}</b>${m.user_id === user.id ? ' (You)' : ''}${duBadge(m.user_id)}</div>
     <span class="font-mono text-sm text-amber-300 shrink-0 ml-2">${m.streak} day${m.streak === 1 ? '' : 's'}</span></div>`;
 }
 function lbToggleAll() { lbAll = !lbAll; renderLB(); }
@@ -2810,7 +2819,7 @@ function evDuelList(list) {
   var bots = BOTS.map(function (b, i) { return { user_id: 'bot-' + (i + 1), username: BOT_MARK + b.n, streak: b.st + dd }; });
   return list.filter(function (u) { return !String(u.user_id).startsWith('bot-'); }).concat(bots).sort(function (a, b) { return String(a.username).toLowerCase() < String(b.username).toLowerCase() ? -1 : 1; });
 }
-setInterval(function () { try { if (user && DU.some(function (x) { return x._bot && x.status === 'pending'; }) && evBotAccept()) { duSig = ''; duelsRender(); } } catch (e) {} }, 5000);
+setInterval(function () { try { if (user && !document.hidden && DU.some(function (x) { return x._bot && x.status === 'pending'; }) && evBotAccept()) { duSig = ''; duelsRender(); } } catch (e) {} }, 5000);
 function duelsRender() {
   if (!user) return;
   const t = todayK(), list = DU.filter(duShown);
@@ -3276,7 +3285,8 @@ function presStop() {
 async function syncRoom(auto) {
   if (!user || !navigator.onLine) return;
   const wantTrack = inRoom && (running || base > 0);
-  const wantConn = ROOM_ON() && (wantTrack || focusActive || !$('roomTab').classList.contains('hidden'));   // connect only while studying or while the room is on screen
+  const onRoom = !$('roomTab').classList.contains('hidden'); if (onRoom) window._rvAt = Date.now();
+  const wantConn = ROOM_ON() && (wantTrack || focusActive || onRoom || Date.now() - (window._rvAt || 0) < 60000);   // connect only while studying or while the room is on screen (kept 60 s after leaving the tab, so quick tab switches do not reconnect)
   if (!wantConn) { presStop(); presRefresh(); return; }
   if (!presCh) presStart();
   const presUp = !!presCh && (!presCh.state || presCh.state === 'joined');
@@ -3416,7 +3426,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.addEventListener('offline', status);
   window.addEventListener('pageshow', () => autoSaveForgotten()); window.addEventListener('focus', () => autoSaveForgotten());
   ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, presenceTouch, { passive: true }));
-  document.addEventListener('visibilitychange', async () => { if (document.hidden) { if (inRoom) syncRoom(); duelsPush(true); return; } if (!document.hidden) { await freshAuth(); if (running) tick(); if (inRoom) syncRoom(); duelsPush(); autoSaveForgotten(); checkUpdate(false); if (focusActive) wakeOn(); } });
+  document.addEventListener('visibilitychange', async () => { if (document.hidden) { if (inRoom) syncRoom(); duelsPush(true); return; } if (!document.hidden) { await freshAuth(); if (running) tick(); if (inRoom) syncRoom(); duelsPush(); autoSaveForgotten(); checkUpdate(false); wakeSync(); } });
   window.addEventListener('storage', e => { if ((e.key === 'ev_timer_done' || e.key === 'ev_timer_finished_at') && runId && (e.newValue === runId || isStale(runId))) abandon(); });
   checkUpdate(true);
   let session = null, slow = false;
@@ -3435,9 +3445,9 @@ document.addEventListener('DOMContentLoaded', async () => {
  } finally { bootDone(); }
 });
 </script>
-<script src="eduvex-polish.js?v=4"></script>
-<script src="eduvex-library.js?v=12"></script>
-<script src="eduvex-hall.js?v=22"></script>
+<script src="eduvex-polish.js?v=5"></script>
+<script src="eduvex-library.js?v=13"></script>
+<script src="eduvex-hall.js?v=23"></script>
 <script src="eduvex-adhd.js?v=19"></script>
 <script>
 /* EDUVEX fixes: safe timer, no forced logout, study rooms, install button. Load LAST. */
@@ -3648,9 +3658,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---- 3c) headcount for everyone: a tiny table, no Realtime messages ----
   let counts = {}, readAt = 0, wroteAt = 0, wrote = '';
   async function readCounts() {
-    if (!navigator.onLine || Date.now() - readAt < 600000) return;   // at most every 10 minutes
+    if (!navigator.onLine || Date.now() - readAt < 1200000) return;   // at most every 20 minutes
     readAt = Date.now();
-    const { data, error } = await sb.from('room_counts').select('room,n').gte('updated_at', new Date(Date.now() - 900000).toISOString());
+    const { data, error } = await sb.from('room_counts').select('room,n').gte('updated_at', new Date(Date.now() - 2400000).toISOString());
     if (error) return console.error('room_counts', error);
     counts = {}; data.forEach(r => counts[r.room] = r.n);
   }
@@ -3659,7 +3669,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const others = presRows();
     if (others.some(m => m._j < entered || (m._j === entered && m.user_id < user.id))) return;
     const n = others.filter(m => m.is_studying).length + (running ? 1 : 0), key = no + ':' + n, age = Date.now() - wroteAt;
-    if (age < 300000 || (key === wrote && age < 600000)) return;
+    if (age < 600000 || (key === wrote && age < 1200000)) return;
     wroteAt = Date.now(); wrote = key;
     const { error } = await sb.from('room_counts').upsert({ room: no, n, updated_at: new Date().toISOString() });
     if (error) console.error('room_counts', error);
@@ -3669,7 +3679,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let pausedAt = 0;
   const roomSync = syncRoom;
   syncRoom = async function (auto) {
-    const longBreak = pausedAt && Date.now() - pausedAt > 1800000;
+    const longBreak = pausedAt && Date.now() - pausedAt > 600000;   // hidden app on a break longer than 10 minutes: close the connection
     if (user && document.hidden && !running && (!base || longBreak)) { presStop(); return; }
     if (user && presCh && presTracked && inRoom && no === target() && !running && base > 0 && !inDuel()) {
       pausedAt = pausedAt || Date.now();
