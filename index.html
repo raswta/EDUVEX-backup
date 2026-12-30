@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261230-1">
+<meta name="build" content="20261230-2">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -186,6 +186,51 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
 
 <main class="max-w-4xl w-full mx-auto p-4 flex-grow">
 
+<style>
+#welcome{max-width:34rem;margin:0 auto;padding:6px 2px 30px;text-align:center}
+#welcome .wl-fa{display:none}
+html[lang=fa] #welcome .wl-fa{display:inline}html[lang=fa] #welcome .wl-en{display:none}
+#welcome .wl-in{opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s ease}
+#welcome.go .wl-in{opacity:1;transform:none}
+#welcome .wl-hero{border-radius:22px;padding:28px 18px 24px;background:radial-gradient(120% 90% at 50% 0%,rgba(129,140,248,.28),rgba(15,23,42,0) 70%),#0b1224;border:1px solid rgba(148,163,184,.14)}
+#welcome .wl-logo{width:64px;height:64px;border-radius:18px;margin:0 auto 14px;box-shadow:0 8px 30px rgba(99,102,241,.35)}
+#welcome h1{font-size:26px;line-height:1.35;font-weight:800;color:#f1f5f9}
+#welcome h1 b{color:#a5b4fc}
+#welcome .wl-sub{margin-top:10px;font-size:13px;line-height:1.9;color:#94a3b8}
+#welcome .wl-btn{display:block;width:100%;border-radius:14px;padding:13px;font-weight:700;font-size:14px;margin-top:10px}
+#welcome .wl-go{background:#6366f1;color:#fff;box-shadow:0 8px 24px rgba(99,102,241,.35)}
+#welcome .wl-go:active{transform:scale(.98)}
+#welcome .wl-has{background:rgba(30,41,59,.9);color:#e2e8f0}
+#welcome .wl-free{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px;font-size:11px;color:#a7f3d0}
+#welcome .wl-free>span{background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.25);border-radius:999px;padding:3px 10px}
+#welcome .wl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;text-align:start}
+#welcome .wl-c{border-radius:16px;padding:13px 12px;background:#0f172a;border:1px solid rgba(148,163,184,.12)}
+#welcome .wl-c i{display:flex;width:34px;height:34px;border-radius:11px;align-items:center;justify-content:center;font-size:15px;margin-bottom:8px}
+#welcome .wl-c b{display:block;font-size:12.5px;color:#e2e8f0}
+#welcome .wl-c small{display:block;margin-top:3px;font-size:11px;line-height:1.7;color:#94a3b8}
+#welcome .wl-steps{margin-top:16px;font-size:11.5px;color:#94a3b8;line-height:2}
+@media (prefers-reduced-motion:reduce){#welcome .wl-in{transition:none;opacity:1;transform:none}}
+</style>
+<section id="welcome" class="hidden">
+  <div class="wl-hero wl-in">
+    <img class="wl-logo" src="icon.png" alt="EDUVEX" onerror="this.style.display='none'">
+    <h1><span class="wl-en">Log your study.<br><b>See your progress.</b></span><span class="wl-fa" dir="rtl">مطالعه‌ات را ثبت کن.<br><b>پیشرفتت را ببین.</b></span></h1>
+    <p class="wl-sub"><span class="wl-en">A calm place to time your studying, keep a streak, and study together with others in a live library.</span><span class="wl-fa" dir="rtl">جایی آرام برای زمان‌گرفتن مطالعه، نگه‌داشتن استریک و درس‌خواندن کنار بقیه در یک کتابخانه‌ی زنده.</span></p>
+    <button class="wl-btn wl-go" onclick="evWelcomeGo('up')"><span class="wl-en">Start for free</span><span class="wl-fa">شروع رایگان</span></button>
+    <button class="wl-btn wl-has" onclick="evWelcomeGo('in')"><span class="wl-en">I already have an account</span><span class="wl-fa">قبلاً ثبت‌نام کرده‌ام</span></button>
+    <div class="wl-free"><span><span class="wl-en">Free</span><span class="wl-fa">رایگان</span></span><span><span class="wl-en">No bank card</span><span class="wl-fa">بدون کارت بانکی</span></span><span><span class="wl-en">Phone and computer</span><span class="wl-fa">موبایل و کامپیوتر</span></span></div>
+  </div>
+  <div class="wl-grid wl-in" style="transition-delay:.25s">
+    <div class="wl-c"><i style="background:rgba(99,102,241,.16);color:#a5b4fc"><span class="fa-solid fa-stopwatch"></span></i><b><span class="wl-en">Stopwatch and Pomodoro</span><span class="wl-fa" dir="rtl">کرنومتر و پومودورو</span></b><small><span class="wl-en">Time every session, split by subject.</span><span class="wl-fa" dir="rtl">هر جلسه را به تفکیک درس ثبت کن.</span></small></div>
+    <div class="wl-c"><i style="background:rgba(249,115,22,.16);color:#fdba74"><span class="fa-solid fa-fire"></span></i><b><span class="wl-en">Streaks</span><span class="wl-fa" dir="rtl">استریک</span></b><small><span class="wl-en">Study every day and your character grows.</span><span class="wl-fa" dir="rtl">هر روز بخوان و شخصیتت رشد می‌کند.</span></small></div>
+    <div class="wl-c"><i style="background:rgba(16,185,129,.16);color:#6ee7b7"><span class="fa-solid fa-book-open-reader"></span></i><b><span class="wl-en">Live study room</span><span class="wl-fa" dir="rtl">اتاق مطالعه‌ی زنده</span></b><small><span class="wl-en">A cosy 3D library you can walk around in.</span><span class="wl-fa" dir="rtl">کتابخانه‌ای سه‌بعدی و دنج که می‌توانی در آن قدم بزنی.</span></small></div>
+    <div class="wl-c"><i style="background:rgba(236,72,153,.16);color:#f9a8d4"><span class="fa-solid fa-trophy"></span></i><b><span class="wl-en">Leaderboard and duels</span><span class="wl-fa" dir="rtl">رتبه‌ها و دوئل</span></b><small><span class="wl-en">Friendly competition with friends.</span><span class="wl-fa" dir="rtl">رقابت دوستانه با دوستانت.</span></small></div>
+    <div class="wl-c"><i style="background:rgba(56,189,248,.16);color:#7dd3fc"><span class="fa-solid fa-chart-simple"></span></i><b><span class="wl-en">Day at a glance</span><span class="wl-fa" dir="rtl">روزت در یک نگاه</span></b><small><span class="wl-en">See when and what you studied.</span><span class="wl-fa" dir="rtl">ببین کی و چه درسی خواندی.</span></small></div>
+    <div class="wl-c"><i style="background:rgba(234,179,8,.16);color:#fde68a"><span class="fa-solid fa-bullseye"></span></i><b><span class="wl-en">Goals and reports</span><span class="wl-fa" dir="rtl">هدف و گزارش</span></b><small><span class="wl-en">Daily goals and clear summaries.</span><span class="wl-fa" dir="rtl">هدف روزانه و خلاصه‌ی گزارش‌ها.</span></small></div>
+  </div>
+  <p class="wl-steps wl-in" style="transition-delay:.45s"><span class="wl-en">1. Pick a username · 2. Press start · 3. Study. That is all.</span><span class="wl-fa" dir="rtl">۱. یک نام کاربری بساز · ۲. شروع را بزن · ۳. درس بخوان. همین.</span></p>
+</section>
+
 <section id="auth" class="hidden max-w-md mx-auto mt-10 card space-y-4">
   <h2 class="text-2xl font-bold text-center">Welcome to EDUVEX</h2>
   <div class="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 text-[11px] text-amber-300">
@@ -197,8 +242,28 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
     <button onclick="login()" class="btn bg-blue-600 hover:bg-blue-500">Sign In</button>
     <button onclick="signup()" class="btn bg-slate-800 hover:bg-slate-700">Sign Up</button>
   </div>
+  <p class="text-center text-[11px]"><a href="#" onclick="evWelcomeShow();return false" class="text-slate-500 underline">What is EDUVEX?</a></p>
 </section>
 
+<script>
+/* welcome page shown once before the sign-in card, so nobody is dropped straight into a form */
+function evWelcomeSeen() { try { return localStorage.getItem('ev_welcome') === '1'; } catch (e) { return true; } }
+function evAuthOrWelcome() {
+  const w = document.getElementById('welcome'), a = document.getElementById('auth');
+  if (!w) { a.classList.remove('hidden'); return; }
+  if (evWelcomeSeen()) { w.classList.add('hidden'); a.classList.remove('hidden'); return; }
+  evWelcomeShow();
+}
+function evWelcomeShow() {
+  const w = document.getElementById('welcome'); document.getElementById('auth').classList.add('hidden'); w.classList.remove('hidden');
+  w.classList.remove('go'); void w.offsetWidth; requestAnimationFrame(() => w.classList.add('go'));
+}
+function evWelcomeGo(m) {
+  try { localStorage.setItem('ev_welcome', '1'); } catch (e) {}
+  document.getElementById('welcome').classList.add('hidden'); document.getElementById('auth').classList.remove('hidden');
+  const u = document.getElementById('aUser'); if (u) try { u.focus({ preventScroll: true }); } catch (e) {}
+}
+</script>
 <div id="app" class="hidden space-y-6">
 
   <div class="flex gap-3 items-stretch">
@@ -3407,7 +3472,7 @@ function renderCharts() {
 window.evBooted = false;
 function bootDone() {
   window.evBooted = true;
-  if ($('app').classList.contains('hidden') && $('auth').classList.contains('hidden')) $('auth').classList.remove('hidden');
+  if ($('app').classList.contains('hidden') && $('auth').classList.contains('hidden') && $('welcome').classList.contains('hidden')) evAuthOrWelcome();
   const b = $('boot'); if (b) b.remove();
 }
 setTimeout(bootDone, 12000);
@@ -3439,7 +3504,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (saved && (saved.user || (saved.currentSession && saved.currentSession.user))) session = { user: saved.user || saved.currentSession.user };
   }
   if (session) { user = session.user; onLogin(); }
-  else $('auth').classList.remove('hidden');
+  else evAuthOrWelcome();
  } catch (e) {
   console.error('init', e);
  } finally { bootDone(); }
@@ -3448,6 +3513,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 <script src="eduvex-polish.js?v=5"></script>
 <script src="eduvex-library.js?v=13"></script>
 <script src="eduvex-hall.js?v=23"></script>
+<script src="eduvex-3d.js?v=1"></script>
 <script src="eduvex-adhd.js?v=19"></script>
 <script>
 /* EDUVEX fixes: safe timer, no forced logout, study rooms, install button. Load LAST. */
@@ -3518,7 +3584,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const { data, error } = await sb.auth.getSession();
       if (!error && !data.session) {
+        // first try to renew quietly (a second tab or device may have just rotated the token)
+        try { const rr = await sb.auth.refreshSession(); if (rr && rr.data && rr.data.session) return true; } catch (e) {}
         persist();
+        // never throw a running stopwatch away: keep timing, the session is kept on this device and is sent after the next sign-in
+        if (running || base > 0) {
+          if (!window._evLoginNote) { window._evLoginNote = 1; try { flashTopic('Login expired, timer keeps running. Sign in again later, nothing is lost.', false); } catch (e) {} }
+          return true;
+        }
         alert('Please sign in again. Your timer and unsent sessions are kept on this device.');
         location.reload(); return false;
       }
