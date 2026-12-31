@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261230-4">
+<meta name="build" content="20261231-1">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -1076,6 +1076,18 @@ let roomLeft = false;
 const ROOM_STALE = 180000, ROOM_STALE_STUDY = 15 * 60e3;
 let wChart = null, mChart = null, starts = [];
 let segs = {}, tops = {}, tseg = {}, curSub = 'General Study', runId = null;
+// local-only timeline of the running stopwatch (which subject, from when to when). Never sent to the server: it only draws "Day at a glance" with the real clock times.
+let tlRun = [];
+function tlAdd(sub, s, e) { const l = tlRun[tlRun.length - 1]; if (l && l.n === sub && s - l.e <= 3000) l.e = e; else tlRun.push({ n: sub, s, e }); }
+function tlStore(when, subject, tl) {
+  try {
+    const t = when.getTime(), k = 'ev_tlm_' + user.id, m = LS(k, {}) || {};
+    const iv = (tl || []).filter(x => x.n === subject).map(x => [x.s, Math.min(x.e, t)]).filter(x => x[1] - x[0] >= 1000);
+    if (iv.length) m[t + '|' + subject] = iv;
+    const cut = Date.now() - 4 * 864e5; Object.keys(m).forEach(q => { if (+q.split('|')[0] < cut) delete m[q]; });
+    localStorage.setItem(k, JSON.stringify(m));
+  } catch (e) {}
+}
 let duelSyncFlag = null;
 let focusActive = false, wakeLock = null, roomRows = [], roomAt = 0, pushErr = '', presenceSecs = 0, askOpen = false;
 const PRES_EVERY = 3 * 3600, PRES_GRACE = 10 * 60;
@@ -1790,7 +1802,7 @@ function rollover(d) {
   const before = Math.min(raw, Math.max(0, PRES_EVERY - (presenceSecs - d)));
   if (pState === 'study' && before > 0) { base += before; segs[curSub] = (segs[curSub] || 0) + before; }
   const parts = Object.entries(segs), tp = tops, ts = tseg;
-  base = 0; segs = {}; tseg = {}; alerted = {};
+  base = 0; segs = {}; tseg = {}; tlRun = []; alerted = {};
   const at = new Date(cutMs - 60000);
   (async () => {
     for (const [subject, secs] of parts)
@@ -1802,7 +1814,7 @@ function rollover(d) {
 function persist() {
   if (runId && (isStale(runId) || localStorage.getItem('ev_timer_done') === runId)) return abandon();
   if (!running && base === 0) return localStorage.removeItem('ev_timer');
-  localStorage.setItem('ev_timer', JSON.stringify({ rd: runDay, id: runId, running, base, lastTick, act: actAt, subject: curSub, segs, tops, tseg, pres: presenceSecs }));
+  localStorage.setItem('ev_timer', JSON.stringify({ rd: runDay, id: runId, running, base, lastTick, act: actAt, subject: curSub, segs, tops, tseg, tl: tlRun, pres: presenceSecs }));
 }
 let remAt = 0, remote = null, pullLast = 0;
 const DEV = localStorage.getItem('ev_dev') || (() => { const d = Math.random().toString(36).slice(2, 10); localStorage.setItem('ev_dev', d); return d; })();
@@ -1839,7 +1851,7 @@ async function remotePull() {
     if (st.id && st.id === localStorage.getItem('ev_timer_done')) { remote = null; return remBar(); }
     if (runId && runId === st.id) {
       if (t <= remAt + 1500) return; remAt = t;
-      clearInterval(tInt); running = false; base = 0; segs = {}; tops = {}; tseg = {}; alerted = {};
+      clearInterval(tInt); running = false; base = 0; segs = {}; tops = {}; tseg = {}; tlRun = []; alerted = {};
       localStorage.setItem('ev_timer', JSON.stringify(st)); restoreTimer(); persist(); remote = null; return remBar();
     }
     remote = (running || base > 0) ? null : st; remBar();
@@ -1875,7 +1887,7 @@ async function remFinish() {
 }
 setInterval(() => { if (!document.hidden) remBar(); }, 1000);
 function abandon() {
-  clearInterval(tInt); running = false; askOpen = false; presenceSecs = 0; modal('presence', 0); base = 0; segs = {}; tops = {}; tseg = {}; runId = null; pLeft = 0; pState = 'study'; alerted = {};
+  clearInterval(tInt); running = false; askOpen = false; presenceSecs = 0; modal('presence', 0); base = 0; segs = {}; tops = {}; tseg = {}; tlRun = []; runId = null; pLeft = 0; pState = 'study'; alerted = {};
   $('swTopic').value = '';
   localStorage.removeItem('ev_timer'); showTopic(); ui();
 }
@@ -1931,7 +1943,8 @@ function tick() {
   const d = Math.floor((Date.now() - lastTick) / 1000);
   if (d < 1) return;
   lastTick += d * 1000; presenceSecs += d; actAt = Date.now();
-  const dd = rollover(d); if (pState === 'study') { base += dd; segs[curSub] = (segs[curSub] || 0) + dd; const tp = tops[curSub] || ''; (tseg[curSub] = tseg[curSub] || {})[tp] = (tseg[curSub][tp] || 0) + dd; }
+  const dd = rollover(d); if (pState === 'study' && dd > 0) tlAdd(curSub, lastTick - d * 1000, lastTick - d * 1000 + dd * 1000);
+  if (pState === 'study') { base += dd; segs[curSub] = (segs[curSub] || 0) + dd; const tp = tops[curSub] || ''; (tseg[curSub] = tseg[curSub] || {})[tp] = (tseg[curSub][tp] || 0) + dd; }
   if (pomo) {
     pLeft -= d;
     if (pLeft <= 0) {
@@ -2007,15 +2020,15 @@ async function finishTimer(at, dedupe) {
   localStorage.setItem('ev_timer_finished_at', Date.now());
   runId = null;
   pushClear();
-  const parts = Object.entries(segs), topics = tops, tsg = tseg;
-  base = 0; segs = {}; tops = {}; tseg = {}; $('swTopic').value = ''; showTopic(); pLeft = 0; pState = 'study'; alerted = {};
+  const parts = Object.entries(segs), topics = tops, tsg = tseg, tlSnap = tlRun;
+  base = 0; segs = {}; tops = {}; tseg = {}; tlRun = []; $('swTopic').value = ''; showTopic(); pLeft = 0; pState = 'study'; alerted = {};
   localStorage.removeItem('ev_timer');
   ui(); $('swStatus').textContent = 'Finished & Saved!';
   for (const [subject, secs] of parts)
     if (secs >= 15) {
       const mins = Math.max(1, Math.round(secs / 60));
       if (dedupe && D.sessions.some(x => x.type !== 'manual' && x.subject === subject && dayKey(x.created_at) === dayKey(when) && Math.abs((+x.duration_minutes || 0) - mins) <= 1)) continue;
-      const tp = topicPack(topics, tsg, subject, secs); await save('study_sessions', { subject, duration_minutes: mins, type: 'stopwatch', created_at: when.toISOString(), ...(tp ? { topic: tp } : {}) });
+      const tp = topicPack(topics, tsg, subject, secs); tlStore(when, subject, tlSnap); await save('study_sessions', { subject, duration_minutes: mins, type: 'stopwatch', created_at: when.toISOString(), ...(tp ? { topic: tp } : {}) });
     }
   localStorage.removeItem('ev_timer');
   await leaveRoom();
@@ -2031,7 +2044,7 @@ function restoreTimer() {
   [[600, '10'], [1800, '30']].forEach(([sec, m]) => { if (base >= sec) alerted[m] = 1; });
   curSub = s.subject || 'General Study';
   segs = s.segs || { [curSub]: base };
-  tops = s.tops || {}; tseg = s.tseg || {}; $('swTopic').value = tops[curSub] || ''; showTopic();
+  tops = s.tops || {}; tseg = s.tseg || {}; tlRun = Array.isArray(s.tl) ? s.tl : []; $('swTopic').value = tops[curSub] || ''; showTopic();
   if (s.running) { const gap = Math.max(0, Math.floor((Date.now() - s.lastTick) / 1000)); running = true; lastTick = s.lastTick || Date.now(); clearInterval(tInt); tInt = setInterval(tick, 1000); tick(); }
   setTimeout(() => { if ([...$('swSubject').options].some(o => o.value === s.subject)) $('swSubject').value = s.subject; }, 600);
   ui(); presenceStep();
@@ -2100,7 +2113,7 @@ async function checkUpdate(auto) {
   lastUpdChk = Date.now();
   try {
     const r = await fetch(location.pathname + location.search, { cache: 'reload' });
-    const m = (await r.text()).match(/<meta name="build" content="([^"]+)"/);
+    const m = (await r.text()).match(/<meta name="build" content="20261231-1"]+)"/);
     if (!m || m[1] === BUILD) return;
     if ((!window.evBooted || document.hidden) && sessionStorage.getItem('ev_upd') !== m[1]) { sessionStorage.setItem('ev_upd', m[1]); location.reload(); return; }
     $('updBar').classList.remove('hidden');
@@ -2515,7 +2528,22 @@ function repCollect() {
 }
 // "Day at a glance": drawn from the sessions already on the device, nothing extra is stored or downloaded
 function glanceHTML(ses) {
-  const t = ses.filter(x => x.type !== 'manual' && (+x.duration_minutes || 0) > 0).map(x => { const e = new Date(x.created_at).getTime(), d = (+x.duration_minutes) * 60000; return { s: e - d, e, n: x.subject, d: +x.duration_minutes }; }).sort((a, b) => a.s - b.s);
+  // real clock times come from the local timeline kept while the stopwatch ran; sessions saved before that (or on another device) are laid end to end instead of piling up on the same minute
+  let TM = {}; try { TM = LS('ev_tlm_' + user.id, {}) || {}; } catch (e) {}
+  const t = [], rest = [];
+  ses.filter(x => x.type !== 'manual' && (+x.duration_minutes || 0) > 0).forEach(x => {
+    const e = new Date(x.created_at).getTime(), iv = TM[e + '|' + x.subject];
+    if (iv && iv.length) iv.forEach(p => t.push({ s: p[0], e: p[1], n: x.subject, d: Math.max(1, Math.round((p[1] - p[0]) / 60000)) }));
+    else rest.push({ e, x });
+  });
+  rest.sort((a, b) => a.e - b.e);
+  for (let i = 0; i < rest.length;) {
+    let j = i + 1; while (j < rest.length && rest[j].e - rest[j - 1].e < 120000) j++;
+    let cur = rest[j - 1].e;
+    for (let k = j - 1; k >= i; k--) { const d = +rest[k].x.duration_minutes, s0 = cur - d * 60000; t.push({ s: s0, e: cur, n: rest[k].x.subject, d }); cur = s0; }
+    i = j;
+  }
+  t.sort((a, b) => a.s - b.s);
   const head = '<div style="margin:4px 0 22px"><div style="font-size:22px;font-weight:800;color:#1e1b4b;letter-spacing:.2px">Day at a glance</div><div style="font-size:11px;color:#64748b;margin-top:2px">See you here again tomorrow 👋</div>';
   if (!t.length) return head + '<div style="font-size:12px;color:#94a3b8;margin-top:10px">No stopwatch sessions yet.</div></div>';
   const H = 3600e3, a0 = Math.floor(t[0].s / H) * H, a1 = Math.max(Math.ceil(Math.max(...t.map(x => x.e)) / H) * H, a0 + 3 * H), span = a1 - a0;
