@@ -2113,7 +2113,7 @@ async function checkUpdate(auto) {
   lastUpdChk = Date.now();
   try {
     const r = await fetch(location.pathname + location.search, { cache: 'reload' });
-    const m = (await r.text()).match(/<meta name="build" content="20261231-1"]+)"/);
+    const m = (await r.text()).match(/<meta name="build" content="([^"]+)"/);
     if (!m || m[1] === BUILD) return;
     if ((!window.evBooted || document.hidden) && sessionStorage.getItem('ev_upd') !== m[1]) { sessionStorage.setItem('ev_upd', m[1]); location.reload(); return; }
     $('updBar').classList.remove('hidden');
