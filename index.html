@@ -3705,18 +3705,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (state === 2) { then && then(); return; }
     if (state === 1) return; state = 1;
     const b = document.getElementById('rv3d'); if (b) b.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 3D';
-    const sc = document.createElement('script'); sc.src = 'eduvex-3d.js?v=2';
+    const sc = document.createElement('script'); sc.src = 'eduvex-3d.js?v=3';
     sc.onload = () => { state = 2; then && then(); };
     sc.onerror = () => { state = 0; try { localStorage.setItem(VK, 'hall'); } catch (e) {} const x = document.getElementById('rv3d'); if (x) x.innerHTML = '<i class="fa-solid fa-cube"></i> 3D'; try { flashTopic('3D room could not load. Check your connection.', false); } catch (e) {} };
     document.head.appendChild(sc);
   }
-  window.setRoom3d = function () { try { localStorage.setItem(VK, '3d'); } catch (e) {} load(() => window.renderRoom()); };
+  const started = () => { try { return !!(running || base > 0); } catch (e) { return false; } };
+  const needTimer = () => { try { flashTopic('Start your timer first to enter the 3D room', false); } catch (e) {} };
+  window.setRoom3d = function () { if (!started()) return needTimer(); try { localStorage.setItem(VK, '3d'); } catch (e) {} load(() => window.renderRoom()); };
+  window.ev3dLeave = function () { try { localStorage.setItem(VK, 'hall'); } catch (e) {} try { window.renderRoom(); } catch (e) {} };
   const prev = window.renderRoom;
   window.renderRoom = function () {
     prev();
     if (state === 2) return;                       /* the real 3D file wraps renderRoom itself once loaded */
     try { addBtn(); } catch (e) {}
-    if (saved3d() && tabOn()) load(() => window.renderRoom());
+    if (saved3d() && tabOn() && started()) load(() => window.renderRoom());
   };
 })();
 </script>
@@ -3943,6 +3946,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (error) return console.error('room_counts', error);
     counts = {}; data.forEach(r => counts[r.room] = r.n);
   }
+  window.evRoomTotal = () => Object.values(counts).reduce((a, b) => a + (+b || 0), 0);
   async function writeCount() {   // only ONE person per room writes: the one who has been there longest
     if (!presTracked || !no || !(running || base > 0)) return;
     const others = presRows();

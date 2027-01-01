@@ -280,7 +280,7 @@
   }
   function books(x, y, z, n) { for (let i = 0; i < n; i++) soft(x + (i % 2) * .05, z, .55 - i * .04, .38, y + i * .09, y + i * .09 + .085, .03, BOOKS[(i * 3 + (x * 7 & 7)) & 7]); }
   const seenAt = (x, z) => { const c = cam(x, .8, z); return c[2] > -1.5 && Math.abs(c[0]) < Math.max(0, c[2]) * W / (2 * FOC) + 3; };
-  const far = (x, z) => Math.hypot(x - C.x, z - C.z) > (busy ? 8 : 13);
+  const far = (x, z) => Math.hypot(x - C.x, z - C.z) > (busy ? 11 : 16);
   function table(t) {
     if (!seenAt(t.x, t.z)) return;
     if (far(t.x, t.z)) { for (const i of [-1.45, 1.45]) drawBox(t.x + i, t.z, .2, 1.1, 0, .9, '#5a2c19'); drawBox(t.x, t.z, t.w, t.d, .9, 1.03, '#8b4f2b'); for (const i of [-1, 1]) lamp(t.x + i * 1.35, 1.03, t.z + .2, true); return; }
@@ -606,7 +606,8 @@
     for (let i = 0; i < (busy ? 0 : 36); i++) oval((i * 97 + now / 90) % W, (i * 53 + Math.sin(now / 1500 + i) * 14 + H) % (H * .75), 1.1, 1.1, 'rgba(255,230,180,.35)');
     const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75);
     v.addColorStop(0, 'rgba(30,10,4,0)'); v.addColorStop(1, 'rgba(30,10,4,.6)'); R(ctx, v, 0, 0, W, H);
-    top.textContent = T(scene.total + ' studying', scene.total + ' نفر اینجا هستند') + (scene.more ? '  +' + scene.more : '');
+    { const here = scene.total + 1 + (scene.more || 0), all = Math.max(here, (window.evRoomTotal && window.evRoomTotal()) || 0);
+      top.textContent = T(all + ' people are studying - ' + here + ' here', all + ' نفر در حال مطالعه - ' + here + ' نفر اینجا'); }
   }
 
   function sprite(src, x, y, z, wU, zoom) {
@@ -631,7 +632,10 @@
     if (far(x, z)) {       // distant: a flat little blob is enough
       const b = at(x, y0 + .25, z), h = at(x, hy + .27, z); if (!b || !h) return null;
       oval(b[0], b[1], .3 * b[2], .3 * b[2], BLUE2); oval(h[0], h[1], .45 * h[2], .33 * h[2], BLUE);
-      oval(h[0] - .17 * h[2], h[1], .13 * h[2], .13 * h[2], '#fff3dc'); oval(h[0] + .17 * h[2], h[1], .13 * h[2], .13 * h[2], '#fff3dc');
+      if (fx * (C.x - x) + fz * (C.z - z) > 0) for (const d of [-1, 1]) {   // eyes with a dark rim and a pupil (plain white discs looked like ghosts); none when the face is turned away
+        const ex2 = h[0] + d * .17 * h[2];
+        oval(ex2, h[1], .155 * h[2], .165 * h[2], '#3a1a0c'); oval(ex2, h[1], .125 * h[2], .135 * h[2], '#fff3dc'); oval(ex2 - d * .012 * h[2], h[1] + .01 * h[2], .075 * h[2], .085 * h[2], '#3a1a0c'); oval(ex2 + .02 * h[2], h[1] - .035 * h[2], .02 * h[2], .02 * h[2], '#fff');
+      }
       if (cap) oval(h[0], h[1] - .36 * h[2], .45 * h[2], .06 * h[2], '#16161a');
       return at(x, topY, z);
     }
@@ -769,13 +773,14 @@
     ['Well done, you are studying!', 'آفرین، داری درس می‌خونی!'],
     ['Keep going, you are doing great', 'ادامه بده، عالی داری پیش می‌ری'],
     ['The exam is hard, but you are harder', 'امتحان سخته، ولی تو سخت‌تری'],
-    ['Five more minutes, then a break?', 'پنج دقیقه‌ی دیگه، بعد استراحت؟'],
     ['Your streak looks good!', 'استریکت داره قشنگ می‌شه!'],
-    ['No phone, eyes on the book', 'گوشی نه، چشم به کتاب'],
-    ['Drink some water', 'یه لیوان آب بخور'],
     ['I believe in you', 'بهت ایمان دارم'],
+    ['You are closer than you think', 'از اون چیزی که فکر می‌کنی نزدیک‌تری'],
+    ['Every hour you study counts', 'هر ساعتی که می‌خونی به حساب میاد'],
+    ['Proud of you, keep it up', 'بهت افتخار می‌کنم، ادامه بده'],
+    ['Small steps, big results', 'قدم‌های کوچیک، نتیجه‌های بزرگ'],
+    ['You can do this', 'تو از پسش برمیای'],
     ['Just one more page!', 'فقط یه صفحه‌ی دیگه!']];
-  const VVAR = ['calm', 'angry', 'spark', 'sprout', 'black', 'red'];
   let vis = null, visWait = 0, visLast = 0, visPick = -1, bubble = null;
   const freeAt = (px, pz) => { const c = collide(px, pz); return Math.abs(c[0] - px) < .01 && Math.abs(c[1] - pz) < .01; };
   const lineFree = (ax, az, bx, bz) => { for (let i = 0; i <= 10; i++) if (!freeAt(ax + (bx - ax) * i / 10, az + (bz - az) * i / 10)) return false; return true; };
@@ -783,13 +788,13 @@
     const dt = visLast ? Math.min(.5, (t - visLast) / 1000) : 0; visLast = t;
     if (!scene) return;
     if (!vis) {
-      if (!visWait) visWait = 16 + Math.random() * 10;
+      if (!visWait) visWait = 15 * 60 + Math.random() * 10 * 60;   // first visit after 15-25 min
       visWait -= dt; if (visWait > 0) return;
       for (let i = 0; i < 16; i++) {
         const fw = Math.atan2(P.z - C.z, P.x - C.x), a = fw + (Math.random() - .5) * 1.3, sx = P.x + Math.cos(a) * 6.5, sz = P.z + Math.sin(a) * 6.5, gx = P.x + Math.cos(a) * 1.6, gz = P.z + Math.sin(a) * 1.6;
         if (!freeAt(sx, sz) || !freeAt(gx, gz) || !lineFree(sx, sz, gx, gz)) continue;
         let k; do { k = Math.floor(Math.random() * VLINES.length); } while (k === visPick); visPick = k;
-        vis = { x: sx, z: sz, sx, sz, gx, gz, face: Math.atan2(gx - sx, gz - sz), v: VVAR[Math.floor(Math.random() * VVAR.length)], st: 0, tm: 0, text: VLINES[k][fa() ? 1 : 0] };
+        vis = { x: sx, z: sz, sx, sz, gx, gz, face: Math.atan2(gx - sx, gz - sz), v: Math.floor(Math.random() * 4), st: 0, tm: 0, text: VLINES[k][fa() ? 1 : 0] };
         return;
       }
       visWait = 6; return;
@@ -798,13 +803,32 @@
     const go = (tx, tz) => { const dx = tx - vis.x, dz = tz - vis.z, d = Math.hypot(dx, dz); if (d < .06) return true; const sp = Math.min(d, 1.7 * dt); vis.x += dx / d * sp; vis.z += dz / d * sp; vis.face = Math.atan2(dx, dz); return false; };
     if (vis.st === 0) { if (go(vis.gx, vis.gz)) { vis.st = 1; vis.tm = 0; } }
     else if (vis.st === 1) { vis.face = Math.atan2(P.x - vis.x, P.z - vis.z); vis.tm += dt; if (vis.tm > 5) vis.st = 2; }
-    else if (go(vis.sx, vis.sz)) { vis = null; visWait = 40 + Math.random() * 50; }
+    else if (go(vis.sx, vis.sz)) { vis = null; visWait = 50 * 60 + Math.random() * 20 * 60; }   // then about once an hour
+  }
+  // a cat that trots over, sits... and says something kind (side view, mirrored toward where it is going)
+  function catWalker(x, z, now, kc, tx, tz, walking) {
+    const K = CATS[(kc || 0) % 4], a = at(x, 0, z), t2 = at(tx, 0, tz); if (!a) return null;
+    const sx = t2 && t2[0] < a[0] - 1 ? -1 : 1, ph = now / 95, sw = walking ? Math.sin(ph) * 16 : 0, bob = walking ? -Math.abs(Math.sin(ph)) * 3 : Math.sin(now / 700) * 1.2;
+    ctx.save(); ctx.translate(a[0], a[1]); ctx.scale(a[2] * sx, a[2]); ctx.scale(.012, .012); ctx.translate(0, bob);
+    const path = (d, c) => { ctx.fillStyle = c; ctx.fill(new Path2D(d)); }, line = (d, c, w) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.stroke(new Path2D(d)); };
+    const ts = Math.sin(now / 420) * 10;
+    line(`M-46 -42Q-78 -50 -70 ${-92 + ts}`, K[2], 12); line(`M-70 ${-92 + ts}l-1 -6`, K[3], 12);
+    line(`M-34 -22L${-34 - sw} 0`, K[1], 10); line(`M-20 -22L${-20 + sw} 0`, K[1], 10);       // far legs
+    path('M-52 -36C-54 -64 40 -66 46 -38C48 -14 -48 -12 -52 -36Z', K[0]);
+    ['M-30 -60q6 12 2 24', 'M-12 -62q7 12 3 26', 'M6 -60q7 11 4 24'].forEach(d => line(d, K[1], 5));
+    line(`M30 -22L${30 + sw} 0`, K[0], 10); line(`M18 -22L${18 - sw} 0`, K[0], 10);          // near legs
+    path('M56 -78a23 21 0 1 0 .1 0Z', K[4]); path('M40 -92l-2 -22l17 13Z M64 -96l12 -19l5 24Z', K[4]); path('M42 -95l-1 -12l8 7Z M67 -97l7 -11l2 12Z', K[6]);
+    path('M43 -58q10 14 26 4q-6 10 -14 10q-10 0 -12 -14Z', K[5]);
+    for (const ex of [48, 65]) { path(`M${ex} -69a6 6.5 0 1 0 .1 0Z`, '#e3e07a'); line(`M${ex} -75v12`, '#1e1a14', 3); }
+    path('M75 -62l7 2-7 5Z', K[7]); line('M76 -56q-4 5 -9 3', K[8], 2); line('M76 -63l17 -4M76 -59l18 1M76 -56l15 6', K[9], 1.3);
+    ctx.restore();
+    return at(x, .98, z);
   }
   function visitorDraw(now) {
     if (!vis) return null;
-    const walking = vis.st !== 1, bob = walking ? Math.abs(Math.sin(now / 130)) * .07 : 0;
-    const sh = cam(vis.x, 0, vis.z); if (sh[2] > NEAR) { const q = scr(sh), s = FOC / sh[2]; ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(q[0], q[1], .6 * s, .22 * s, 0, 0, 7); ctx.fill(); }
-    const r = char3d(vis.x, vis.z, bob, vis.face, vis.v, now);
+    const walking = vis.st !== 1, tx = vis.st === 1 ? P.x : vis.st === 0 ? vis.gx : vis.sx, tz = vis.st === 1 ? P.z : vis.st === 0 ? vis.gz : vis.sz;
+    const sh = cam(vis.x, 0, vis.z); if (sh[2] > NEAR) { const q = scr(sh), s = FOC / sh[2]; ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(q[0], q[1], .55 * s, .2 * s, 0, 0, 7); ctx.fill(); }
+    const r = catWalker(vis.x, vis.z, now, vis.v, tx, tz, walking);
     if (r && vis.st === 1) bubble = { x: r[0], y: r[1], s: r[2], text: vis.text, a: Math.min(1, vis.tm * 3, (5 - vis.tm) * 3) };
     return null;
   }
@@ -940,6 +964,7 @@
   function sync() {
     addBtn();
     const b = document.getElementById('rv3d'); if (b) { b.innerHTML = '<i class="fa-solid fa-cube"></i> 3D'; b.classList.toggle('on', is3d()); }
+    if (is3d() && !(running || base > 0)) { try { localStorage.setItem(VKEY, 'hall'); } catch (e) {} prevRender(); }
     if (!is3d()) { box.style.display = 'none'; stop(); return; }
     ['rvList', 'rvLib', 'rvHall'].forEach(id => { const x = document.getElementById(id); if (x) x.classList.remove('on'); });
     const hb = document.getElementById('hallBox'); if (hb) hb.style.display = 'none';
