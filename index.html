@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20261231-1">
+<meta name="build" content="20270101-1">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -988,7 +988,11 @@ function noticeRender() {
     const d = document.createElement('div'); d.className = 'rounded-xl border p-3 space-y-1 ' + (seen.indexOf(n.id) < 0 ? 'border-rose-500/40 bg-rose-500/5' : 'border-slate-800 bg-slate-950/40');
     if (n.date) { const t = document.createElement('div'); t.className = 'text-[10px] text-slate-500'; t.textContent = n.date; d.appendChild(t); }
     if (n.en) { const e = document.createElement('div'); e.className = 'text-sm text-slate-100 leading-relaxed whitespace-pre-line'; e.textContent = n.en; d.appendChild(e); }
-    if (n.fa) { const f = document.createElement('div'); f.dir = 'rtl'; f.className = 'text-[11px] text-slate-400 leading-6 text-right whitespace-pre-line'; f.textContent = n.fa; d.appendChild(f); }
+    if (n.fa) {   // a line that starts with "## " is shown big (for the important parts)
+      const f = document.createElement('div'); f.dir = 'rtl'; f.className = 'text-right space-y-1';
+      String(n.fa).split('\n').forEach(ln => { const big = ln.indexOf('## ') === 0, r = document.createElement('div'); r.className = big ? 'leading-8 font-extrabold text-slate-50' : 'text-[11px] text-slate-400 leading-6'; if (big) r.style.fontSize = '17px'; r.textContent = big ? ln.slice(3) : ln; f.appendChild(r); });
+      d.appendChild(f);
+    }
     box.appendChild(d);
   });
 }
