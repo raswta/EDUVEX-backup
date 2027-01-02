@@ -3996,5 +3996,27 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 
 
+<script>
+/* Weekly keep-alive: one tiny read (1 row) about every 6 days per device, so the free database is never paused for inactivity.
+   Silent and never blocks anything: skipped when offline, 8 s timeout, a failure is simply tried again later (at most once per hour). */
+(function () {
+  var K = 'ev_keepalive', KT = 'ev_keepalive_try', WEEK = 6 * 864e5, busy = 0;
+  function num(k) { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } }
+  function put(k) { try { localStorage.setItem(k, String(Date.now())); } catch (e) {} }
+  async function ping() {
+    if (busy || !navigator.onLine || typeof sb === 'undefined' || typeof user === 'undefined' || !user) return;
+    if (Date.now() - num(K) < WEEK || Date.now() - num(KT) < 3600000) return;
+    busy = 1; put(KT);
+    try {
+      var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 8000);
+      var r = await sb.from('room_counts').select('room').limit(1).abortSignal(ctl.signal);
+      clearTimeout(t); if (!r.error) put(K);
+    } catch (e) {}
+    busy = 0;
+  }
+  setTimeout(ping, 45000);
+  window.addEventListener('online', function () { setTimeout(ping, 5000); });
+})();
+</script>
 </body>
 </html>
