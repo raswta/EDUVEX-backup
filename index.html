@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://kuescglkkpvsqqxnubww.supabase.co" crossorigin>
 <title>EDUVEX - Live Study Planner</title>
-<meta name="build" content="20270101-1">
+<meta name="build" content="20270102-1">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -120,8 +120,9 @@ html[data-theme] .via-indigo-500{--tw-gradient-stops:var(--tw-gradient-from),var
   var isAndroid=/Android/i.test(ua);
   var inApp=/FBAN|FBAV|Instagram|Line\/|Telegram|Twitter|MicroMessenger|; wv\)|WebView/i.test(ua);
   var dp=null, box=null;
-  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;if(box)paint();else if(document.readyState!=='loading')maybeShow()});
-  window.addEventListener('appinstalled',function(){set(KEY_INST,'1');dp=null;close()});
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;try{window.dispatchEvent(new Event('evcaninstall'))}catch(x){}if(box)paint();else if(document.readyState!=='loading')maybeShow()});
+  window.evCanInstall=function(){return !!dp};
+  window.addEventListener('appinstalled',function(){set(KEY_INST,'1');dp=null;close();try{window.dispatchEvent(new Event('evcaninstall'))}catch(x){}});
   var skipped=function(){var t=+get(KEY_SKIP)||0;return t&&Date.now()-t<SNOOZE};
   function close(){if(box){box.remove();box=null}document.documentElement.style.overflow=''}
   function row(n,t){return '<div style="display:flex;gap:10px;align-items:flex-start;margin:8px 0"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:#10b981;color:#022c22;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center">'+n+'</span><span style="font-size:13px;color:#cbd5e1;line-height:1.5">'+t+'</span></div>'}
@@ -307,6 +308,7 @@ html.ev-save #welcome .wl-f,html.ev-save #welcome .wl-phone,html.ev-save #welcom
       <button class="wl-btn wl-go" onclick="evWelcomeGo('up')"><span class="wl-en">Start for free</span><span class="wl-fa">شروع رایگان</span><span class="fa-solid fa-arrow-right" style="font-size:12px"></span></button>
       <button class="wl-btn wl-has" onclick="document.getElementById('wlFeat').scrollIntoView({behavior:'smooth'})"><span class="wl-en">See features</span><span class="wl-fa">امکانات را ببین</span></button>
     </div>
+    <div style="margin-top:12px"><button id="wlInst" class="wl-btn wl-has" style="display:none" onclick="evA2hsShow()"><span class="fa-solid fa-download" style="font-size:12px"></span><span class="wl-en">Install the app</span><span class="wl-fa">نصب اپ روی دستگاه</span></button></div>
     <p style="margin-top:12px;font-size:12px"><a href="#" onclick="evWelcomeGo('in');return false" style="color:#94a3b8;text-decoration:underline"><span class="wl-en">I already have an account</span><span class="wl-fa">قبلاً ثبت‌نام کرده‌ام</span></a></p>
   </div>
   <div class="wl-stage wl-in" style="transition-delay:.2s">
@@ -366,7 +368,10 @@ function evAuthOrWelcome() {
   if (evWelcomeSeen()) { w.classList.add('hidden'); a.classList.remove('hidden'); return; }
   evWelcomeShow();
 }
+function evWelcomeInst() { const b = document.getElementById('wlInst'); if (b) b.style.display = (window.evCanInstall && window.evCanInstall()) ? '' : 'none'; }
+window.addEventListener('evcaninstall', evWelcomeInst);
 function evWelcomeShow() {
+  evWelcomeInst();
   const w = document.getElementById('welcome'); document.getElementById('auth').classList.add('hidden'); w.classList.remove('hidden');
   w.classList.remove('go'); void w.offsetWidth; requestAnimationFrame(() => { w.classList.add('go'); evWelcomeFx(w); });
 }
@@ -793,7 +798,7 @@ function evWelcomeGo(m) {
 <div id="install" class="modal"><div class="card max-w-md w-full space-y-4 relative">
   <button onclick="modal('install',0)" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
   <h3 class="text-lg font-bold text-emerald-400">Add to Home Screen</h3>
-  <p class="text-xs text-slate-300 leading-relaxed">iOS Safari: tap Share, then Add to Home Screen.<br>Android Chrome: tap Menu (⋮), then Add to Home screen.</p>
+  <p class="text-xs text-slate-300 leading-relaxed">iOS Safari: tap Share, then Add to Home Screen.<br>Android Chrome: tap Menu (⋮), then Add to Home screen.<br><b class="text-emerald-300">Computer (Chrome or Edge):</b> click the install icon at the right end of the address bar, or open the menu (⋮) and choose <b>Install EDUVEX</b> (or Save and share, then Install page as app). Firefox and Safari on a computer cannot install it: open EDUVEX in Chrome or Edge.</p>
 </div></div>
 <div id="confirm" class="modal"><div class="card max-w-sm w-full text-center space-y-4"><div class="text-amber-400 text-4xl"><i class="fa-solid fa-circle-exclamation"></i></div>
   <div class="text-2xl font-black leading-snug text-red-400 uppercase">ONLY FINISH AT THE END OF THE DAY, WHEN YOU ARE REALLY DONE!!!</div>
